@@ -244,4 +244,21 @@ do $$ declare p payouts; begin
 end $$;
 \echo 'ok 14 - payouts deduct refunds, commission and TDS'
 
+-- 15. Only admins review events; rejecting needs a reason; reports get resolved once
+\set admin '00000000-0000-0000-0000-0000000000d4'
+select pg_temp.act_as(:'asha');
+select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), true)$$, 'not_allowed');
+select pg_temp.act_as(:'admin');
+select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), false)$$, 'reason_required');
+do $$ begin assert review_event((select id from events where slug = 'paid-show'), true) = 'published', 'admin approves'; end $$;
+select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), true)$$, 'not_in_review');
+select pg_temp.act_as(:'ravi');
+insert into reports (reporter_id, target_type, target_id, reason) values (:'ravi', 'event', (select id from events where slug = 'paid-show'), 'spam');
+select pg_temp.act_as(:'admin');
+do $$ begin assert (select status from resolve_report((select id from reports where reason = 'spam'), false, 'not spam')) = 'dismissed'; end $$;
+select pg_temp.expect_error($$select resolve_report((select id from reports where reason = 'spam'), true, 'again')$$, 'not_found_or_resolved');
+reset role;
+do $$ begin assert exists (select 1 from notifications where kind = 'event_approved'), 'organizer told'; end $$;
+\echo 'ok 15 - admin review and report resolution'
+
 \echo 'ALL TESTS PASSED'
