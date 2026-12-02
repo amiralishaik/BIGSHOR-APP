@@ -1,0 +1,62 @@
+/* GENERATED from packages/design-tokens/tokens.json. Do not edit by hand. */
+:root {
+  --bs-background: #FFFFFF;
+  --bs-surface: #F5F5F8;
+  --bs-primary: #3B2FD9;
+  --bs-on-primary: #FFFFFF;
+  --bs-accent: #FF5A4E;
+  --bs-on-accent: #FFFFFF;
+  --bs-text-primary: #14141F;
+  --bs-text-secondary: #5C5C70;
+  --bs-border: #E3E3EA;
+  --bs-success: #1F9D55;
+  --bs-warning: #D98E04;
+  --bs-error: #D7263D;
+  --bs-space-xs: 4px;
+  --bs-space-sm: 8px;
+  --bs-space-md: 12px;
+  --bs-space-lg: 16px;
+  --bs-space-xl: 24px;
+  --bs-space-xxl: 32px;
+  --bs-radius-chip: 8px;
+  --bs-radius-card: 12px;
+  --bs-radius-sheet: 20px;
+  --bs-font-size-caption: 12px;
+  --bs-font-size-body: 14px;
+  --bs-font-size-body-large: 16px;
+  --bs-font-size-title: 20px;
+  --bs-font-size-headline: 24px;
+  --bs-font-size-display: 32px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bs-background: #0E0E14;
+    --bs-surface: #1A1A24;
+    --bs-primary: #8C84FF;
+    --bs-on-primary: #0E0E14;
+    --bs-accent: #FF7A70;
+    --bs-on-accent: #0E0E14;
+    --bs-text-primary: #F2F2F7;
+    --bs-text-secondary: #A0A0B4;
+    --bs-border: #2C2C3A;
+    --bs-success: #4ACB80;
+    --bs-warning: #F2B33D;
+    --bs-error: #FF6B7D;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bs-background: #0E0E14;
+  --bs-surface: #1A1A24;
+  --bs-primary: #8C84FF;
+  --bs-on-primary: #0E0E14;
+  --bs-accent: #FF7A70;
+  --bs-on-accent: #0E0E14;
+  --bs-text-primary: #F2F2F7;
+  --bs-text-secondary: #A0A0B4;
+  --bs-border: #2C2C3A;
+  --bs-success: #4ACB80;
+  --bs-warning: #F2B33D;
+  --bs-error: #FF6B7D;
+}
