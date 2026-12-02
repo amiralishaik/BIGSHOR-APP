@@ -1,0 +1,46 @@
+# Supabase CLI settings for local development (`supabase start`).
+# Hosted projects (staging, production) are configured in the Supabase dashboard.
+project_id = "bigshor"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 16
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["bigshor://auth-callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+
+[auth.external.google]
+enabled = false # set client id and secret per environment
+
+[auth.external.apple]
+enabled = false # required by the App Store once Google sign-in is offered
+
+# Webhooks and scheduled jobs authenticate themselves (signature or x-cron-secret header),
+# so they must not require a user JWT.
+[functions.razorpay-webhook]
+verify_jwt = false
+
+[functions.refund-worker]
+verify_jwt = false
+
+[functions.payout-run]
+verify_jwt = false
+
+[functions.news-sync]
+verify_jwt = false

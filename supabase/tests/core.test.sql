@@ -225,4 +225,23 @@ do $$ begin
 end $$;
 \echo 'ok 13 - cancellation refunds everyone in full and closes chat'
 
+-- 14. Payouts: the ended comedy night pays the organizer ticket revenue minus refunds, 8% commission and 0.1% TDS
+update events set starts_at = now() - interval '2 days', ends_at = now() - interval '2 days' + interval '3 hours', status = 'ended'
+where id = '00000000-0000-0000-0000-00000000e102';
+set role service_role;
+create temp table t_p as select * from compute_due_payouts();
+reset role;
+do $$ declare p payouts; begin
+  select * into p from t_p where event_id = '00000000-0000-0000-0000-00000000e102';
+  -- one 299 ticket sold (order_C), then 50% refunded
+  assert p.gross_paise = 29900, 'gross';
+  assert p.refunds_paise = 14950, 'buyer refund deducted';
+  assert p.commission_paise = 1196, '8% of 149.50';
+  assert p.tds_paise = 14, '0.1% of 149.50';
+  assert p.net_paise = 29900 - 14950 - 1196 - 14, 'net';
+  assert p.status = 'scheduled', 'verified organizer';
+  assert not exists (select 1 from t_p where event_id = '00000000-0000-0000-0000-00000000e101'), 'cancelled event pays nothing';
+end $$;
+\echo 'ok 14 - payouts deduct refunds, commission and TDS'
+
 \echo 'ALL TESTS PASSED'

@@ -649,6 +649,49 @@ begin
   return v_n;
 end $$;
 
+-- Service only (nightly): create payout rows for events that ended more than the organizer's hold period ago.
+-- gross = ticket revenue after discounts; buyer refunds come out of it; commission and TDS on what remains.
+create or replace function compute_due_payouts() returns setof payouts
+language plpgsql security definer set search_path = public as $$
+declare
+  v_event record;
+  v_gross int;
+  v_refunded int;
+  v_commission int;
+  v_tds int;
+  v_bps int;
+begin
+  for v_event in
+    select e.id, e.organizer_id, e.ends_at, o.commission_bps, o.payout_hold_days, o.kyc_status
+    from events e join organizers o on o.id = e.organizer_id
+    where e.status in ('ended', 'published') and e.ends_at < now()
+      and not exists (select 1 from payouts p where p.event_id = e.id)
+  loop
+    select coalesce(sum(subtotal_paise - discount_paise), 0) into v_gross
+    from orders where event_id = v_event.id and status in ('paid', 'partially_refunded', 'refunded');
+    select coalesce(sum(r.amount_paise), 0) into v_refunded
+    from refunds r join orders o on o.id = r.order_id
+    where o.event_id = v_event.id and r.reason like 'buyer_cancelled%';
+    -- full refunds (cancelled events, failed payments) never reached the organizer's share
+    v_gross := v_gross - coalesce((select sum(subtotal_paise - discount_paise) from orders o
+                                   where o.event_id = v_event.id and o.status = 'refunded'
+                                     and not exists (select 1 from refunds r where r.order_id = o.id and r.reason like 'buyer_cancelled%')), 0);
+    if v_gross - v_refunded <= 0 then continue; end if;
+
+    v_bps := coalesce(v_event.commission_bps, setting_int('commission_bps'), 0);
+    v_commission := ((v_gross - v_refunded) * v_bps) / 10000;
+    v_tds := ((v_gross - v_refunded) * coalesce(setting_int('payout_tds_bps'), 0)) / 10000;
+
+    return query
+    insert into payouts (organizer_id, event_id, gross_paise, commission_paise, refunds_paise, tds_paise, net_paise, status, release_after)
+    values (v_event.organizer_id, v_event.id, v_gross, v_commission, v_refunded, v_tds,
+            v_gross - v_refunded - v_commission - v_tds,
+            case when v_event.kyc_status = 'verified' then 'scheduled'::payout_status else 'on_hold'::payout_status end,
+            v_event.ends_at + make_interval(days => v_event.payout_hold_days))
+    returning *;
+  end loop;
+end $$;
+
 -- Scanner check-in. Returns the result the scanner screen shows.
 create or replace function check_in_ticket(p_ticket uuid, p_event uuid)
 returns jsonb
@@ -808,5 +851,5 @@ grant execute on function has_ticket(uuid, uuid), are_connected(uuid, uuid), is_
 to anon;
 -- service_role only (Edge Functions and cron): issue_tickets, record_payment, settle_payment, release_expired_holds
 grant execute on function issue_tickets(uuid), record_payment(text, text, int, text, jsonb),
-  settle_payment(text, text, int, text, jsonb), release_expired_holds(), queue_full_refunds() to service_role;
+  settle_payment(text, text, int, text, jsonb), release_expired_holds(), queue_full_refunds(), compute_due_payouts() to service_role;
 -- trigger functions are invoked by the trigger regardless of grants

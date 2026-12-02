@@ -501,6 +501,7 @@ insert into platform_settings (key, value) values
   ('convenience_fee_bps', '250'),          -- 2.5% charged to the buyer
   ('convenience_fee_tax_bps', '1800'),     -- 18% GST on the fee
   ('hold_minutes', '10'),
+  ('payout_tds_bps', '10'),                -- 0.1% TDS under section 194-O; confirm with your CA
   ('min_app_version', '"1.0.0"'),
   ('features', '{"meetings":false,"polls":false,"seat_maps":false,"communities":false}');
 
