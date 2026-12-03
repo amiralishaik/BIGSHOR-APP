@@ -1,0 +1,38 @@
+name: Deploy database
+
+# Applies supabase/migrations to the hosted Supabase project. Run it from the Actions tab.
+# Needs one repository secret, SUPABASE_DB_URL: the "Session pooler" connection string from
+# Supabase > Connect, with your database password filled in.
+on:
+  workflow_dispatch:
+    inputs:
+      demo_data:
+        description: "Also load the demo organizer, events and news (preview projects only)"
+        type: boolean
+        default: false
+
+concurrency: deploy-database
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Check the connection string is set
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Add the SUPABASE_DB_URL repository secret first (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - name: Apply migrations
+        run: supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+      - name: Load demo data
+        if: ${{ inputs.demo_data }}
+        run: |
+          sudo apt-get install -y postgresql-client >/dev/null
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql

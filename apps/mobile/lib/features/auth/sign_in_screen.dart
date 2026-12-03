@@ -6,7 +6,8 @@ import '../../core/format.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/tokens.g.dart';
 
-/// Phone number + one-time code. Google and Apple sign-in buttons go here once their keys are set up.
+/// Phone or email + one-time code. Phone needs an SMS provider in Supabase; email works on the free plan.
+/// Google and Apple sign-in buttons go here once their keys are set up.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -16,6 +17,8 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _phone = TextEditingController();
+  final _email = TextEditingController();
+  bool _useEmail = false;
   final _code = TextEditingController();
   String? _sentTo;
   bool _busy = false;
@@ -23,6 +26,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   String? _error;
 
   Future<void> _sendCode() async {
+    if (_useEmail) {
+      final email = _email.text.trim();
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return setState(() => _error = 'Enter a valid email address');
+      if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
+      return _run(() async {
+        await ref.read(supabaseProvider).auth.signInWithOtp(email: email);
+        setState(() => _sentTo = email);
+      });
+    }
     final phone = normalizeIndianPhone(_phone.text);
     if (phone == null) return setState(() => _error = 'Enter a 10-digit Indian mobile number');
     if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
@@ -33,7 +45,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _verify() async {
-    await _run(() => ref.read(supabaseProvider).auth.verifyOTP(type: OtpType.sms, phone: _sentTo!, token: _code.text.trim()));
+    final auth = ref.read(supabaseProvider).auth;
+    final token = _code.text.trim();
+    await _run(() => _useEmail
+        ? auth.verifyOTP(type: OtpType.email, email: _sentTo!, token: token)
+        : auth.verifyOTP(type: OtpType.sms, phone: _sentTo!, token: token));
     // The router sends signed-in users on; new users are taken to onboarding.
   }
 
@@ -65,11 +81,31 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             Text('Life, Connected.', style: theme.textTheme.titleLarge),
             const SizedBox(height: BsSpace.xxl),
             if (_sentTo == null) ...[
-              TextField(
-                controller: _phone,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Phone'), icon: Icon(Icons.phone_android)),
+                  ButtonSegment(value: true, label: Text('Email'), icon: Icon(Icons.mail_outline)),
+                ],
+                selected: {_useEmail},
+                onSelectionChanged: (v) => setState(() {
+                  _useEmail = v.first;
+                  _error = null;
+                }),
               ),
+              const SizedBox(height: BsSpace.lg),
+              if (_useEmail)
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'Email address'),
+                )
+              else
+                TextField(
+                  controller: _phone,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
+                ),
               const SizedBox(height: BsSpace.md),
               CheckboxListTile(
                 value: _agreed,
@@ -81,16 +117,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               const SizedBox(height: BsSpace.md),
               FilledButton(onPressed: _busy ? null : _sendCode, child: const Text('Send code')),
             ] else ...[
-              Text('Enter the 6-digit code sent to $_sentTo'),
+              Text('Enter the code sent to $_sentTo'),
               const SizedBox(height: BsSpace.md),
               TextField(
                 controller: _code,
                 keyboardType: TextInputType.number,
-                maxLength: 6,
                 decoration: const InputDecoration(labelText: 'Code'),
               ),
               FilledButton(onPressed: _busy ? null : _verify, child: const Text('Continue')),
-              TextButton(onPressed: _busy ? null : () => setState(() => _sentTo = null), child: const Text('Use a different number')),
+              TextButton(onPressed: _busy ? null : () => setState(() => _sentTo = null), child: Text(_useEmail ? 'Use a different email' : 'Use a different number')),
             ],
             if (_error != null) ...[
               const SizedBox(height: BsSpace.md),

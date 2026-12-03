@@ -30,7 +30,7 @@ jobs:
       - run: flutter pub get
       - name: Build release APK
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://nffczugzifbvydxcnmel.supabase.co' }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           flutter build apk --release \
