@@ -38,3 +38,12 @@ begin
     execute format('alter function %s set search_path = public, private, extensions', f.sig);
   end loop;
 end $$;
+
+-- The grant loop in 20261202000300 also removed the geo search grant from 20261202000200.
+-- Put it back where that function exists (it needs PostGIS, so plain-Postgres test runs skip it).
+do $$
+begin
+  if to_regprocedure('public.events_near(double precision, double precision, integer, text, integer, integer)') is not null then
+    execute 'grant execute on function public.events_near(double precision, double precision, integer, text, integer, integer) to anon, authenticated';
+  end if;
+end $$;
