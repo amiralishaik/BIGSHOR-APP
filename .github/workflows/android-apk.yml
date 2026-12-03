@@ -11,6 +11,9 @@ on:
     branches: [main]
     paths: ["apps/mobile/**", ".github/workflows/android-apk.yml"]
 
+permissions:
+  contents: write # lets the last step publish the APK to the apk-latest branch
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -43,3 +46,19 @@ jobs:
           name: bigshor-android-apk
           path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+      # Also keep the newest APK on its own branch, so it can be fetched with plain git
+      # (artifact downloads need a browser sign-in). Same-repository runs only.
+      - name: Publish to the apk-latest branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: ${{ runner.temp }}
+        env:
+          APK: ${{ github.workspace }}/apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir apk-latest && cd apk-latest
+          git init -q -b apk-latest
+          cp "$APK" bigshor.apk
+          echo "Built from ${GITHUB_SHA} on $(date -u +%F)" > README.md
+          git add bigshor.apk README.md
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "APK from ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-latest
