@@ -51,7 +51,7 @@ flutter run --dart-define-from-file=config/development.json
 ```
 
 Seed accounts (local only): Asha owns the organizer "Asha Events", Ravi and Meera are attendees,
-and one admin account. The seed has a startup mixer and a comedy night.
+and one admin account. The seed has a startup mixer, a comedy night and a free community meetup (to try booking without Razorpay).
 
 ## Local secrets
 
@@ -88,7 +88,7 @@ These were decided by default during setup. Each one is easy to change.
 1. **News comes from a WordPress site** at `news.bigshor.com`, synced every 15 minutes. If the newsroom uses something else, only `supabase/functions/news-sync` changes.
 2. **Seed data, not real organizers.** The organizers, events and people in `supabase/seed.sql` are made up for local development and are never loaded into production.
 3. **Tax figures are placeholders until a CA confirms them**: 18% GST on the convenience fee, 0.1% TDS under section 194-O on organizer payouts, 8% commission. They live in `platform_settings`, so changing them needs no code change.
-4. **Security functions need one check on the first hosted deploy.** Booking and refund functions run as the database owner so they can update stock. Locally that owner bypasses row-level security; on the first Supabase deploy, run `scripts/test-db.sh` against the staging database to confirm the same.
+4. **Security functions were checked on the first hosted deploy (2026-12-03).** Booking and refund functions run as the database owner so they can update stock. On the hosted preview project a signed-in buyer could reserve seats and see only their own order, as locally. The Supabase security advisor then led to `20261203000600_private_helpers.sql`, which moves the row-level security helpers out of the public API.
 5. **Razorpay Route** pays organizers (linked accounts). Organizers must complete Razorpay KYC before selling paid tickets; unverified organizers can run free events only.
 6. **Sign-in** is phone OTP in the app and email link in the admin dashboard. Google sign-in is configured off until the client ids exist.
 

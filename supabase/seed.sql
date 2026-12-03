@@ -46,12 +46,17 @@ insert into events (id, organizer_id, venue_id, category_id, title, slug, summar
   ('00000000-0000-0000-0000-00000000e102', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000e001',
    (select id from categories where slug = 'comedy'), 'Open Mic Comedy Night', 'open-mic-comedy-night',
    'Ten new comics, ten minutes each.',
-   now() + interval '3 days', now() + interval '3 days 3 hours', 'Bengaluru', 'published', now());
+   now() + interval '3 days', now() + interval '3 days 3 hours', 'Bengaluru', 'published', now()),
+  ('00000000-0000-0000-0000-00000000e103', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000e001',
+   (select id from categories where slug = 'meetups'), 'BIGSHOR Community Meetup (free)', 'bigshor-community-meetup',
+   'A free evening to meet other early BIGSHOR members. Book a free ticket to try the app.',
+   now() + interval '14 days', now() + interval '14 days 3 hours', 'Bengaluru', 'published', now());
 
 insert into ticket_tiers (id, event_id, name, price_paise, quantity, max_per_order, sort) values
   ('00000000-0000-0000-0000-00000000a101', '00000000-0000-0000-0000-00000000e101', 'Early bird', 49900, 50, 4, 1),
   ('00000000-0000-0000-0000-00000000a102', '00000000-0000-0000-0000-00000000e101', 'Regular', 79900, 150, 4, 2),
-  ('00000000-0000-0000-0000-00000000a201', '00000000-0000-0000-0000-00000000e102', 'Entry', 29900, 2, 2, 1);
+  ('00000000-0000-0000-0000-00000000a201', '00000000-0000-0000-0000-00000000e102', 'Entry', 29900, 2, 2, 1),
+  ('00000000-0000-0000-0000-00000000a301', '00000000-0000-0000-0000-00000000e103', 'Free entry', 0, 500, 2, 1);
 
 insert into promo_codes (event_id, code, kind, value, max_uses) values
   ('00000000-0000-0000-0000-00000000e101', 'BUILDERS20', 'percent', 20, 100);
