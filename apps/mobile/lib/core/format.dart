@@ -35,3 +35,7 @@ String? normalizeIndianPhone(String input) {
   if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(local)) return null;
   return '+91$local';
 }
+
+/// Username sign-in accounts are kept in Supabase Auth under an internal address, because Supabase
+/// keys that kind of sign-in by email. Nothing is ever sent to this address.
+String usernameSignInEmail(String username) => '${username.trim().toLowerCase()}@users.bigshor.app';

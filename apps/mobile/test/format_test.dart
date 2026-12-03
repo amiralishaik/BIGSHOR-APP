@@ -30,4 +30,8 @@ void main() {
     test('rejects numbers not starting 6-9', () => expect(normalizeIndianPhone('5876543210'), isNull));
     test('rejects short numbers', () => expect(normalizeIndianPhone('98765'), isNull));
   });
+
+  group('usernameSignInEmail', () {
+    test('trims and lowercases', () => expect(usernameSignInEmail('  AmirAliShaik '), 'amiralishaik@users.bigshor.app'));
+  });
 }

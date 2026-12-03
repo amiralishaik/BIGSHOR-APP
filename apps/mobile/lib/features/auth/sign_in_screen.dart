@@ -6,7 +6,8 @@ import '../../core/format.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/tokens.g.dart';
 
-/// Phone or email + one-time code. Phone needs an SMS provider in Supabase; email works on the free plan.
+/// Username + password, or phone / email + one-time code.
+/// Phone needs an SMS provider in Supabase; email works on the free plan.
 /// Google and Apple sign-in buttons go here once their keys are set up.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
@@ -16,14 +17,38 @@ class SignInScreen extends ConsumerStatefulWidget {
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _username = TextEditingController();
+  final _secret = TextEditingController();
   final _phone = TextEditingController();
   final _email = TextEditingController();
-  bool _useEmail = false;
   final _code = TextEditingController();
+  _Method _method = _Method.username;
+  bool _hideSecret = true;
   String? _sentTo;
   bool _busy = false;
   bool _agreed = false;
   String? _error;
+
+  bool get _useEmail => _method == _Method.email;
+
+  @override
+  void dispose() {
+    for (final c in [_username, _secret, _phone, _email, _code]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _signInWithUsername() async {
+    final username = _username.text.trim();
+    if (username.isEmpty) return setState(() => _error = 'Enter your username');
+    if (_secret.text.isEmpty) return setState(() => _error = 'Enter your password');
+    await _run(() => ref
+        .read(supabaseProvider)
+        .auth
+        .signInWithPassword(email: usernameSignInEmail(username), password: _secret.text));
+    // The router sends signed-in users on; new users are taken to onboarding.
+  }
 
   Future<void> _sendCode() async {
     if (_useEmail) {
@@ -61,11 +86,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     try {
       await action();
     } catch (e) {
-      setState(() => _error = e is AuthException ? e.message : friendlyError(e));
+      if (!mounted) return;
+      setState(() => _error = e is AuthException ? _authMessage(e) : friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  String _authMessage(AuthException e) =>
+      e.message.toLowerCase().contains('invalid login credentials') ? 'Wrong username or password' : e.message;
 
   @override
   Widget build(BuildContext context) {
@@ -81,41 +110,74 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             Text('Life, Connected.', style: theme.textTheme.titleLarge),
             const SizedBox(height: BsSpace.xxl),
             if (_sentTo == null) ...[
-              SegmentedButton<bool>(
+              SegmentedButton<_Method>(
                 segments: const [
-                  ButtonSegment(value: false, label: Text('Phone'), icon: Icon(Icons.phone_android)),
-                  ButtonSegment(value: true, label: Text('Email'), icon: Icon(Icons.mail_outline)),
+                  ButtonSegment(value: _Method.username, label: Text('Username'), icon: Icon(Icons.person_outline)),
+                  ButtonSegment(value: _Method.phone, label: Text('Phone'), icon: Icon(Icons.phone_android)),
+                  ButtonSegment(value: _Method.email, label: Text('Email'), icon: Icon(Icons.mail_outline)),
                 ],
-                selected: {_useEmail},
+                selected: {_method},
+                showSelectedIcon: false,
                 onSelectionChanged: (v) => setState(() {
-                  _useEmail = v.first;
+                  _method = v.first;
                   _error = null;
                 }),
               ),
               const SizedBox(height: BsSpace.lg),
-              if (_useEmail)
+              if (_method == _Method.username) ...[
                 TextField(
-                  controller: _email,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'Email address'),
-                )
-              else
-                TextField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
+                  controller: _username,
+                  autocorrect: false,
+                  textCapitalization: TextCapitalization.none,
+                  autofillHints: const [AutofillHints.username],
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(labelText: 'Username'),
                 ),
-              const SizedBox(height: BsSpace.md),
-              CheckboxListTile(
-                value: _agreed,
-                onChanged: (v) => setState(() => _agreed = v ?? false),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('I am 18 or older and accept the Terms, Privacy Policy and Community Guidelines'),
-              ),
-              const SizedBox(height: BsSpace.md),
-              FilledButton(onPressed: _busy ? null : _sendCode, child: const Text('Send code')),
+                const SizedBox(height: BsSpace.md),
+                TextField(
+                  controller: _secret,
+                  obscureText: _hideSecret,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  autofillHints: const [AutofillHints.password],
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _busy ? null : _signInWithUsername(),
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    suffixIcon: IconButton(
+                      tooltip: _hideSecret ? 'Show password' : 'Hide password',
+                      icon: Icon(_hideSecret ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _hideSecret = !_hideSecret),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: BsSpace.lg),
+                FilledButton(onPressed: _busy ? null : _signInWithUsername, child: const Text('Sign in')),
+              ] else ...[
+                if (_useEmail)
+                  TextField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [AutofillHints.email],
+                    decoration: const InputDecoration(labelText: 'Email address'),
+                  )
+                else
+                  TextField(
+                    controller: _phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
+                  ),
+                const SizedBox(height: BsSpace.md),
+                CheckboxListTile(
+                  value: _agreed,
+                  onChanged: (v) => setState(() => _agreed = v ?? false),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('I am 18 or older and accept the Terms, Privacy Policy and Community Guidelines'),
+                ),
+                const SizedBox(height: BsSpace.md),
+                FilledButton(onPressed: _busy ? null : _sendCode, child: const Text('Send code')),
+              ],
             ] else ...[
               Text('Enter the code sent to $_sentTo'),
               const SizedBox(height: BsSpace.md),
@@ -137,3 +199,5 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     );
   }
 }
+
+enum _Method { username, phone, email }
