@@ -3,10 +3,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/supabase.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/shape_chip.dart';
 import '../connect/chat_view.dart';
 import 'checkout_sheet.dart';
+import 'event_cover.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
 
@@ -21,24 +24,211 @@ class EventScreen extends ConsumerWidget {
     return AsyncView(
       value: event,
       onRetry: () => ref.invalidate(eventProvider(eventId)),
-      builder: (e) => DefaultTabController(
-        length: 5,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            bottom: const TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: [Tab(text: 'About'), Tab(text: 'Tickets'), Tab(text: 'People'), Tab(text: 'Feed'), Tab(text: 'Chat')],
+      builder: (e) => _EventPage(event: e),
+    );
+  }
+}
+
+class _EventPage extends StatefulWidget {
+  const _EventPage({required this.event});
+  final EventSummary event;
+
+  @override
+  State<_EventPage> createState() => _EventPageState();
+}
+
+class _EventPageState extends State<_EventPage> with SingleTickerProviderStateMixin {
+  static const _ticketsTab = 1;
+  late final TabController _tabs = TabController(length: 5, vsync: this)..addListener(_onTab);
+
+  /// The small title in the app bar shows only once the cover has scrolled away.
+  bool _collapsed = false;
+
+  void _onTab() {
+    if (!_tabs.indexIsChanging) setState(() {});
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0) {
+      final collapsed = n.metrics.pixels > 200;
+      if (collapsed != _collapsed) setState(() => _collapsed = collapsed);
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.event;
+    final price = e.fromPricePaise;
+    final bookable = !e.isCancelled && !e.isPast && price != null;
+    return Scaffold(
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: NestedScrollView(
+          headerSliverBuilder: (context, _) => [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 240,
+              leading: const Padding(padding: EdgeInsets.all(BsSpace.sm), child: _RoundBack()),
+              title: AnimatedOpacity(
+                opacity: _collapsed ? 1 : 0,
+                duration: BsMotion.fast,
+                child: Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge),
+              ),
+              flexibleSpace: FlexibleSpaceBar(
+                collapseMode: CollapseMode.parallax,
+                background: EventCover(
+                  event: e,
+                  child: Align(
+                    alignment: Alignment.bottomRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(BsSpace.lg),
+                      child: DateBadge(when: e.startsAt),
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+            SliverToBoxAdapter(child: _Header(event: e)),
+            SliverPersistentHeader(pinned: true, delegate: _TabsHeader(_tabs)),
+          ],
           body: TabBarView(
+            controller: _tabs,
             children: [
               _AboutTab(event: e),
               _TicketsTab(event: e),
               _PeopleTab(event: e),
               _FeedTab(event: e),
               _ChatTab(event: e),
+            ],
+          ),
+        ),
+      ),
+      // The Tickets tab has its own Continue button, so the booking bar hides there.
+      bottomNavigationBar: bookable && _tabs.index != _ticketsTab
+          ? _BookingBar(fromPaise: price, onBook: () => _tabs.animateTo(_ticketsTab))
+          : null,
+    );
+  }
+}
+
+class _RoundBack extends StatelessWidget {
+  const _RoundBack();
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: const CircleBorder(),
+    child: BackButton(color: BsLightColors.textPrimary, onPressed: () => Navigator.of(context).maybePop()),
+  );
+}
+
+/// Title, when, where and host under the cover.
+class _Header extends StatelessWidget {
+  const _Header({required this.event});
+  final EventSummary event;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final where = event.mode == 'online' ? 'Online event' : [event.venueName, event.city].whereType<String>().join(', ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.lg, BsSpace.lg, BsSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(event.title, style: theme.textTheme.headlineSmall),
+          const SizedBox(height: BsSpace.sm),
+          Text(
+            [
+              formatEventDate(event.startsAt),
+              if (where.isNotEmpty) where,
+              if (event.organizerName != null) 'by ${event.organizerName}',
+            ].join(' · '),
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The five community areas as pill tabs, pinned under the app bar while scrolling.
+class _TabsHeader extends SliverPersistentHeaderDelegate {
+  _TabsHeader(this.controller);
+  final TabController controller;
+
+  static const _height = 56.0;
+
+  @override
+  double get minExtent => _height;
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: BsSpace.sm),
+      child: TabBar(
+        controller: controller,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        padding: const EdgeInsets.symmetric(horizontal: BsSpace.md),
+        tabs: const [
+          Tab(text: 'About'),
+          Tab(text: 'Tickets'),
+          Tab(text: 'People'),
+          Tab(text: 'Feed'),
+          Tab(text: 'Chat'),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(covariant _TabsHeader old) => old.controller != controller;
+}
+
+class _BookingBar extends StatelessWidget {
+  const _BookingBar({required this.fromPaise, required this.onBook});
+  final int fromPaise;
+  final VoidCallback onBook;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        border: Border(top: BorderSide(color: theme.colorScheme.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.md, BsSpace.lg, BsSpace.md),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(formatPaise(fromPaise), style: AppTheme.display(22)),
+                    Text('onwards', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 148,
+                child: FilledButton(onPressed: onBook, child: const Text('Book')),
+              ),
             ],
           ),
         ),
@@ -65,11 +255,10 @@ class _AboutTab extends StatelessWidget {
               child: Text('This event was cancelled. Everyone who booked gets a full refund automatically.'),
             ),
           ),
-        Text(event.title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: BsSpace.sm),
-        _Line(icon: Icons.schedule, text: formatEventDate(event.startsAt)),
-        _Line(icon: event.mode == 'online' ? Icons.videocam_outlined : Icons.place_outlined, text: event.mode == 'online' ? 'Online event' : [event.venueName, event.venueAddress].whereType<String>().join(', ')),
-        if (event.organizerName != null) _Line(icon: Icons.storefront_outlined, text: 'Hosted by ${event.organizerName}'),
+        _Line(
+          icon: event.mode == 'online' ? Icons.videocam_outlined : Icons.place_outlined,
+          text: event.mode == 'online' ? 'Online event' : [event.venueName, event.venueAddress].whereType<String>().join(', '),
+        ),
         const SizedBox(height: BsSpace.lg),
         if (event.summary != null) Text(event.summary!, style: theme.textTheme.bodyLarge),
         if (event.description != null) ...[const SizedBox(height: BsSpace.md), Text(event.description!)],
@@ -85,9 +274,15 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
-        child: Row(children: [Icon(icon, size: 18), const SizedBox(width: BsSpace.sm), Expanded(child: Text(text))]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
+    child: Row(
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: BsSpace.sm),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }
 
 class _TicketsTab extends StatefulWidget {
@@ -147,7 +342,9 @@ class _TicketsTabState extends State<_TicketsTab> {
             padding: const EdgeInsets.all(BsSpace.lg),
             child: FilledButton(
               onPressed: canBuy ? () => showCheckoutSheet(context, event: e, selection: selection) : null,
-              child: Text(selection.count == 0 ? 'Choose tickets' : 'Continue · ${formatPaise(selection.subtotalPaise(e.tiers), freeLabel: false)}'),
+              child: Text(
+                selection.count == 0 ? 'Choose tickets' : 'Continue · ${formatPaise(selection.subtotalPaise(e.tiers), freeLabel: false)}',
+              ),
             ),
           ),
         ),
@@ -182,7 +379,10 @@ class _PeopleTab extends ConsumerWidget {
           for (final row in list)
             if (row['profile_id'] != me)
               ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.person)),
+                leading: ShapeAvatar(
+                  seed: row['profile_id'] as String,
+                  initials: ShapeAvatar.initialsOf(row['profiles']['full_name'] as String),
+                ),
                 title: Text(row['profiles']['full_name'] as String),
                 subtitle: Text((row['profiles']['headline'] as String?) ?? '@${row['profiles']['username']}'),
                 trailing: TextButton(
@@ -241,7 +441,9 @@ class _VisibilityToggleState extends ConsumerState<_VisibilityToggle> {
 }
 
 final _postsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, id) => ref.watch(eventRepositoryProvider).posts(id));
-final _announcementsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, id) => ref.watch(eventRepositoryProvider).announcements(id));
+final _announcementsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>(
+  (ref, id) => ref.watch(eventRepositoryProvider).announcements(id),
+);
 
 class _FeedTab extends ConsumerWidget {
   const _FeedTab({required this.event});
@@ -266,12 +468,13 @@ class _FeedTab extends ConsumerWidget {
               ),
             ),
           if (list.isEmpty && announcements.isEmpty)
-            const EmptyState(icon: Icons.dynamic_feed_outlined, title: 'No posts yet', message: 'Ticket holders can post photos and updates here.'),
-          for (final p in list)
-            ListTile(
-              title: Text((p['profiles']?['full_name'] as String?) ?? 'Attendee'),
-              subtitle: Text((p['body'] as String?) ?? ''),
+            const EmptyState(
+              icon: Icons.dynamic_feed_outlined,
+              title: 'No posts yet',
+              message: 'Ticket holders can post photos and updates here.',
             ),
+          for (final p in list)
+            ListTile(title: Text((p['profiles']?['full_name'] as String?) ?? 'Attendee'), subtitle: Text((p['body'] as String?) ?? '')),
         ],
       ),
     );
@@ -279,7 +482,13 @@ class _FeedTab extends ConsumerWidget {
 }
 
 final _eventChatIdProvider = FutureProvider.family<String?, String>((ref, eventId) async {
-  final row = await ref.watch(supabaseProvider).from('conversations').select('id').eq('event_id', eventId).eq('kind', 'event_group').maybeSingle();
+  final row = await ref
+      .watch(supabaseProvider)
+      .from('conversations')
+      .select('id')
+      .eq('event_id', eventId)
+      .eq('kind', 'event_group')
+      .maybeSingle();
   return row?['id'] as String?;
 });
 
