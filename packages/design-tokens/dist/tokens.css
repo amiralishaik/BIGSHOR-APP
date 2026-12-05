@@ -1,11 +1,17 @@
 /* GENERATED from packages/design-tokens/tokens.json. Do not edit by hand. */
 :root {
   --bs-background: #FFFFFF;
-  --bs-surface: #F5F5F8;
+  --bs-surface: #F3F2FB;
   --bs-primary: #3B2FD9;
   --bs-on-primary: #FFFFFF;
-  --bs-accent: #FF5A4E;
+  --bs-primary-container: #E4E1FF;
+  --bs-on-primary-container: #1C1499;
+  --bs-accent: #E8473B;
   --bs-on-accent: #FFFFFF;
+  --bs-accent-container: #FFE1DD;
+  --bs-on-accent-container: #7A140C;
+  --bs-highlight: #FFB627;
+  --bs-on-highlight: #3D2900;
   --bs-text-primary: #14141F;
   --bs-text-secondary: #5C5C70;
   --bs-border: #E3E3EA;
@@ -18,15 +24,19 @@
   --bs-space-lg: 16px;
   --bs-space-xl: 24px;
   --bs-space-xxl: 32px;
-  --bs-radius-chip: 8px;
-  --bs-radius-card: 12px;
-  --bs-radius-sheet: 20px;
+  --bs-radius-chip: 999px;
+  --bs-radius-field: 16px;
+  --bs-radius-card: 24px;
+  --bs-radius-sheet: 28px;
+  --bs-radius-button: 999px;
+  --bs-radius-button-pressed: 14px;
   --bs-font-size-caption: 12px;
-  --bs-font-size-body: 14px;
+  --bs-font-size-label: 13px;
+  --bs-font-size-body: 15px;
   --bs-font-size-body-large: 16px;
-  --bs-font-size-title: 20px;
-  --bs-font-size-headline: 24px;
-  --bs-font-size-display: 32px;
+  --bs-font-size-title: 18px;
+  --bs-font-size-headline: 28px;
+  --bs-font-size-display: 36px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,8 +45,14 @@
     --bs-surface: #1A1A24;
     --bs-primary: #8C84FF;
     --bs-on-primary: #0E0E14;
+    --bs-primary-container: #2E2A66;
+    --bs-on-primary-container: #E4E1FF;
     --bs-accent: #FF7A70;
     --bs-on-accent: #0E0E14;
+    --bs-accent-container: #5A1C17;
+    --bs-on-accent-container: #FFE1DD;
+    --bs-highlight: #FFB627;
+    --bs-on-highlight: #3D2900;
     --bs-text-primary: #F2F2F7;
     --bs-text-secondary: #A0A0B4;
     --bs-border: #2C2C3A;
@@ -51,8 +67,14 @@
   --bs-surface: #1A1A24;
   --bs-primary: #8C84FF;
   --bs-on-primary: #0E0E14;
+  --bs-primary-container: #2E2A66;
+  --bs-on-primary-container: #E4E1FF;
   --bs-accent: #FF7A70;
   --bs-on-accent: #0E0E14;
+  --bs-accent-container: #5A1C17;
+  --bs-on-accent-container: #FFE1DD;
+  --bs-highlight: #FFB627;
+  --bs-on-highlight: #3D2900;
   --bs-text-primary: #F2F2F7;
   --bs-text-secondary: #A0A0B4;
   --bs-border: #2C2C3A;

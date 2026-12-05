@@ -21,11 +21,50 @@ final _searchResultsProvider = FutureProvider<List<EventSummary>>((ref) {
   return q.isEmpty ? repo.upcoming(limit: 50) : repo.search(q);
 });
 
-class ExploreScreen extends ConsumerWidget {
-  const ExploreScreen({super.key});
+class ExploreScreen extends ConsumerStatefulWidget {
+  const ExploreScreen({super.key, this.initialQuery});
+
+  /// Search to run on open, for example from a category on Home (`/explore?q=Music`).
+  final String? initialQuery;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ExploreScreen> createState() => _ExploreScreenState();
+}
+
+class _ExploreScreenState extends ConsumerState<ExploreScreen> {
+  late final _controller = TextEditingController(text: widget.initialQuery);
+
+  @override
+  void initState() {
+    super.initState();
+    _apply(widget.initialQuery);
+  }
+
+  @override
+  void didUpdateWidget(ExploreScreen old) {
+    super.didUpdateWidget(old);
+    if (widget.initialQuery != old.initialQuery) {
+      _controller.text = widget.initialQuery ?? '';
+      _apply(widget.initialQuery);
+    }
+  }
+
+  void _apply(String? q) {
+    if (q == null) return;
+    // Providers can't be changed during build, so set the query just after.
+    Future.microtask(() {
+      if (mounted) ref.read(_searchQueryProvider.notifier).set(q);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final results = ref.watch(_searchResultsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Explore')),
@@ -34,6 +73,7 @@ class ExploreScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md),
             child: TextField(
+              controller: _controller,
               textInputAction: TextInputAction.search,
               decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Comedy, startups, trekking…'),
               onSubmitted: (v) => ref.read(_searchQueryProvider.notifier).set(v),

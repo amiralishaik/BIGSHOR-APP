@@ -14,6 +14,7 @@ import '../features/organizer/scanner_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/tickets/tickets_screen.dart';
 import 'supabase.dart';
+import 'widgets/adaptive_scaffold.dart';
 
 /// Five tabs: Home, Explore, Tickets, Connect, Profile. Event pages open on top of the current tab.
 /// Deep links: `/e/<event-id>` opens an event (bigshor.com/e/... on the web maps here).
@@ -41,7 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => _TabShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, _) => const ExploreScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, s) => ExploreScreen(initialQuery: s.uri.queryParameters['q']))]),
           StatefulShellBranch(routes: [GoRoute(path: '/tickets', builder: (_, _) => const TicketsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/connect', builder: (_, _) => const ConnectScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
@@ -64,22 +65,22 @@ class _TabShell extends ConsumerWidget {
         if (context.mounted) context.go('/onboarding');
       });
     }
-    return Scaffold(
+    return AdaptiveScaffold(
+      selectedIndex: shell.currentIndex,
+      onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      destinations: _destinations,
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.search), label: 'Explore'),
-          NavigationDestination(icon: Icon(Icons.confirmation_number_outlined), selectedIcon: Icon(Icons.confirmation_number), label: 'Tickets'),
-          NavigationDestination(icon: Icon(Icons.people_outline), selectedIcon: Icon(Icons.people), label: 'Connect'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
-        ],
-      ),
     );
   }
 }
+
+const _destinations = [
+  AdaptiveDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
+  AdaptiveDestination(icon: Icons.search_rounded, selectedIcon: Icons.search_rounded, label: 'Explore'),
+  AdaptiveDestination(icon: Icons.confirmation_number_outlined, selectedIcon: Icons.confirmation_number_rounded, label: 'Tickets'),
+  AdaptiveDestination(icon: Icons.people_outline_rounded, selectedIcon: Icons.people_rounded, label: 'Connect'),
+  AdaptiveDestination(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Profile'),
+];
 
 class _StreamListenable extends ChangeNotifier {
   _StreamListenable(Stream<dynamic> stream) {

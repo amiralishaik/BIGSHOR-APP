@@ -19,12 +19,12 @@ for (const mode of ["light", "dark"]) {
   for (const [name, v] of Object.entries(t.color)) dart += `  static const ${name} = Color(${argb(v[mode])});\n`;
   dart += "}\n\n";
 }
-for (const [group, cls] of [["space", "BsSpace"], ["radius", "BsRadius"], ["fontSize", "BsFontSize"]]) {
+for (const [group, cls] of [["space", "BsSpace"], ["radius", "BsRadius"], ["fontSize", "BsFontSize"], ["fontWidth", "BsFontWidth"]]) {
   dart += `abstract final class ${cls} {\n`;
   for (const [name, v] of Object.entries(t[group])) dart += `  static const double ${name} = ${v};\n`;
   dart += "}\n\n";
 }
-dart += `abstract final class BsMotion {\n  static const fast = Duration(milliseconds: ${t.motion.fastMs});\n  static const standard = Duration(milliseconds: ${t.motion.standardMs});\n}\n`;
+dart += `/// Durations for fades and colour changes. Movement uses the Material [Springs] tokens instead (see core/theme/motion.dart).\nabstract final class BsMotion {\n  static const fast = Duration(milliseconds: ${t.motion.fastMs});\n  static const standard = Duration(milliseconds: ${t.motion.standardMs});\n}\n`;
 const dartOut = join(root, "apps/mobile/lib/core/theme/tokens.g.dart");
 mkdirSync(dirname(dartOut), { recursive: true });
 writeFileSync(dartOut, dart);
