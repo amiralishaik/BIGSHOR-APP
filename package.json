@@ -1,0 +1,11 @@
+{
+  "name": "bigshor",
+  "private": true,
+  "workspaces": ["apps/web", "apps/admin", "packages/design-tokens"],
+  "scripts": {
+    "tokens": "npm run build -w @bigshor/design-tokens",
+    "build:web": "npm run build -w @bigshor/web",
+    "build:admin": "npm run build -w @bigshor/admin",
+    "test:db": "scripts/test-db.sh"
+  }
+}

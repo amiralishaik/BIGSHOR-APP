@@ -1,0 +1,15 @@
+# Secrets stay local. See README "Local secrets" for the variables to set.
+.env
+.env.*
+apps/mobile/config/*.json
+!apps/mobile/config/*.example.json
+supabase/functions/.env
+
+# Build output
+node_modules/
+.next/
+.turbo/
+coverage/
+supabase/.temp/
+.DS_Store
+supabase/functions/deno.lock
