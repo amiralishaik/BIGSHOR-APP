@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,49 +8,71 @@ import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../core/format.dart';
 import '../../core/supabase.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/widgets/adaptive_scaffold.dart';
+import '../../core/widgets/screen_header.dart';
 import '../tickets/tickets_screen.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
 
+/// Opens checkout as a bottom sheet on phones and as a side sheet from the right on wide windows.
 Future<void> showCheckoutSheet(BuildContext context, {required EventSummary event, required Selection selection}) {
-  return showModalBottomSheet(
+  final sheet = CheckoutSheet(event: event, selection: selection);
+  if (WindowSize.of(context) != WindowSize.expanded) {
+    return showModalBottomSheet(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => sheet);
+  }
+  return showGeneralDialog(
     context: context,
-    isScrollControlled: true,
-    builder: (_) => _CheckoutSheet(event: event, selection: selection),
+    barrierDismissible: true,
+    barrierLabel: 'Close checkout',
+    barrierColor: Colors.black54,
+    transitionDuration: MediaQuery.maybeOf(context)?.reduceMotion ?? false ? Duration.zero : const Duration(milliseconds: 380),
+    pageBuilder: (context, _, _) => Align(
+      alignment: Alignment.centerRight,
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(left: Radius.circular(BsRadius.sheet))),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(width: 420, height: double.infinity, child: SafeArea(child: SingleChildScrollView(child: sheet))),
+      ),
+    ),
+    transitionBuilder: (_, anim, _, child) => SlideTransition(
+      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn)),
+      child: child,
+    ),
   );
 }
 
 /// Reserves the tickets, shows the price breakdown, then opens Razorpay.
 /// The app never marks an order paid itself: the server's webhook does that, and Tickets refreshes.
-class _CheckoutSheet extends ConsumerStatefulWidget {
-  const _CheckoutSheet({required this.event, required this.selection});
+class CheckoutSheet extends ConsumerStatefulWidget {
+  const CheckoutSheet({super.key, required this.event, required this.selection});
   final EventSummary event;
   final Selection selection;
 
   @override
-  ConsumerState<_CheckoutSheet> createState() => _CheckoutSheetState();
+  ConsumerState<CheckoutSheet> createState() => _CheckoutSheetState();
 }
 
-class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
+class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
   final _promo = TextEditingController();
-  final _razorpay = Razorpay();
+  Razorpay? _razorpay;
   Map<String, dynamic>? _order;
   bool _busy = false;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, (_) => _done());
-    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
-      setState(() => _error = 'Payment didn\'t go through. Your tickets are held for a few more minutes.');
+  Razorpay get _rzp => _razorpay ??= Razorpay()
+    ..on(Razorpay.EVENT_PAYMENT_SUCCESS, (_) => _done())
+    ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
+      HapticFeedback.heavyImpact();
+      if (mounted) setState(() => _error = 'Payment didn\'t go through. Your tickets are still held, so you can try again.');
     });
-  }
 
   @override
   void dispose() {
-    _razorpay.clear();
+    _razorpay?.clear();
+    _promo.dispose();
     super.dispose();
   }
 
@@ -59,6 +84,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
     try {
       final order = await ref.read(eventRepositoryProvider).startCheckout(widget.event.id, widget.selection, promoCode: _promo.text);
       if (order['status'] == 'paid') return _done(); // free tickets
+      HapticFeedback.selectionClick();
       setState(() => _order = order);
     } catch (e) {
       setState(() => _error = friendlyError(e));
@@ -69,7 +95,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
 
   void _pay() {
     final o = _order!;
-    _razorpay.open({
+    _rzp.open({
       'key': o['razorpay_key_id'],
       'order_id': o['razorpay_order_id'],
       'amount': o['amount_paise'],
@@ -81,49 +107,130 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
   }
 
   void _done() {
+    HapticFeedback.mediumImpact();
     ref.invalidate(myTicketsProvider);
     if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    context.go('/tickets');
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('You\'re going! Your tickets will appear in a moment.')));
+    router.go('/tickets');
+    messenger.showSnackBar(const SnackBar(content: Text('You\'re going! Your tickets will appear in a moment.')));
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final o = _order;
     final breakdown = (o?['breakdown'] as Map?)?.cast<String, dynamic>();
+    final subtotal = widget.selection.subtotalPaise(widget.event.tiers);
+    final holdUntil = DateTime.tryParse((o?['hold_expires_at'] as String?) ?? '');
+    final muted = theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
+
     return Padding(
-      padding: EdgeInsets.fromLTRB(BsSpace.xl, BsSpace.xl, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
+      padding: EdgeInsets.fromLTRB(BsSpace.xl, BsSpace.sm, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Checkout', style: theme.textTheme.titleLarge),
+          Semantics(header: true, child: Text(o == null ? 'Checkout' : 'Review and pay', style: AppTheme.display(BsFontSize.headline))),
+          const SizedBox(height: BsSpace.xs),
+          Text('${widget.event.title} · ${formatEventDate(widget.event.startsAt)}', style: muted, maxLines: 2, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: BsSpace.lg),
+          _Panel(
+            children: [
+              for (final t in widget.event.tiers)
+                if ((widget.selection.quantities[t.id] ?? 0) > 0)
+                  _LineItem(
+                    title: '${widget.selection.quantities[t.id]} × ${t.name}',
+                    subtitle: t.description,
+                    amount: formatPaise(t.pricePaise * widget.selection.quantities[t.id]!, freeLabel: false),
+                  ),
+            ],
+          ),
           const SizedBox(height: BsSpace.md),
-          for (final t in widget.event.tiers)
-            if ((widget.selection.quantities[t.id] ?? 0) > 0)
-              Text('${widget.selection.quantities[t.id]} × ${t.name}  ·  ${formatPaise(t.pricePaise * widget.selection.quantities[t.id]!)}'),
-          const SizedBox(height: BsSpace.md),
-          if (o == null) ...[
-            TextField(controller: _promo, decoration: const InputDecoration(labelText: 'Promo code (optional)')),
-            const SizedBox(height: BsSpace.lg),
-            FilledButton(onPressed: _busy ? null : _reserve, child: const Text('Reserve tickets')),
-          ] else ...[
-            _Row('Tickets', breakdown!['subtotal'] as int),
-            if ((breakdown['discount'] as int) > 0) _Row('Discount', -(breakdown['discount'] as int)),
-            _Row('Convenience fee', breakdown['convenience_fee'] as int),
-            _Row('GST on fee', breakdown['fee_tax'] as int),
-            const Divider(),
-            _Row('Total', o['amount_paise'] as int, bold: true),
-            const SizedBox(height: BsSpace.sm),
-            Text('Tickets are held for 10 minutes.', style: theme.textTheme.bodySmall),
-            const SizedBox(height: BsSpace.lg),
-            FilledButton(onPressed: _pay, child: Text('Pay ${formatPaise(o['amount_paise'] as int)}')),
-          ],
+          AnimatedSize(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: o == null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: _promo,
+                        textCapitalization: TextCapitalization.characters,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _busy ? null : _reserve(),
+                        decoration: InputDecoration(
+                          hintText: 'Promo code (optional)',
+                          prefixIcon: Icon(Icons.local_offer_outlined),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(BsRadius.chip)), borderSide: BorderSide.none),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: const BorderRadius.all(Radius.circular(BsRadius.chip)),
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                        ),
+                        ),
+                      ),
+                      const SizedBox(height: BsSpace.lg),
+                      Text('Fees and GST are added on the next step, before you pay.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      const SizedBox(height: BsSpace.md),
+                      FilledButton.icon(
+                        onPressed: _busy ? null : _reserve,
+                        icon: _busy
+                            ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onSurfaceVariant))
+                            : const Icon(Icons.event_seat_rounded),
+                        label: Text(subtotal == 0 ? 'Get free tickets' : 'Reserve · ${formatPaise(subtotal, freeLabel: false)}'),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Panel(
+                        children: [
+                          _Row('Tickets', breakdown!['subtotal'] as int),
+                          if ((breakdown['discount'] as int) > 0) _Row('Discount', -(breakdown['discount'] as int), color: BsLightColors.success),
+                          _Row('Booking fee', breakdown['convenience_fee'] as int),
+                          _Row('GST on fee (18%)', breakdown['fee_tax'] as int),
+                          const Padding(padding: EdgeInsets.symmetric(vertical: BsSpace.sm), child: Divider()),
+                          Row(
+                            children: [
+                              Expanded(child: Text('Total', style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary))),
+                              Text(formatPaise(o['amount_paise'] as int, freeLabel: false), style: AppTheme.display(24, color: scheme.primary)),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: BsSpace.md),
+                      if (holdUntil != null) Center(child: HoldCountdown(until: holdUntil)),
+                      const SizedBox(height: BsSpace.lg),
+                      FilledButton.icon(
+                        onPressed: _pay,
+                        icon: const Icon(Icons.lock_rounded),
+                        label: Text('Pay ${formatPaise(o['amount_paise'] as int)}'),
+                      ),
+                      const SizedBox(height: BsSpace.sm),
+                      Text('Secure payment by Razorpay. UPI, cards and netbanking.', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                    ],
+                  ),
+          ),
           if (_error != null) ...[
             const SizedBox(height: BsSpace.md),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            Semantics(
+              liveRegion: true,
+              child: Container(
+                padding: const EdgeInsets.all(BsSpace.md),
+                decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: BorderRadius.circular(BsRadius.field)),
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline_rounded, color: scheme.onSecondaryContainer),
+                    const SizedBox(width: BsSpace.sm),
+                    Expanded(child: Text(_error!, style: TextStyle(color: scheme.onSecondaryContainer))),
+                  ],
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -131,18 +238,104 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
   }
 }
 
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.paise, {this.bold = false});
-  final String label;
-  final int paise;
-  final bool bold;
+/// "Held for 9:41" in marigold, counting down to when the reserved seats are released.
+class HoldCountdown extends StatefulWidget {
+  const HoldCountdown({super.key, required this.until, this.now});
+  final DateTime until;
+
+  /// For tests.
+  final DateTime Function()? now;
+
+  @override
+  State<HoldCountdown> createState() => _HoldCountdownState();
+}
+
+class _HoldCountdownState extends State<HoldCountdown> {
+  late final Timer _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final style = bold ? const TextStyle(fontWeight: FontWeight.w700) : null;
+    final left = widget.until.difference((widget.now ?? DateTime.now)());
+    final expired = left.isNegative;
+    final mm = left.inMinutes.toString();
+    final ss = (left.inSeconds % 60).toString().padLeft(2, '0');
+    return StatusPill(
+      icon: expired ? Icons.timer_off_outlined : Icons.timer_outlined,
+      label: expired ? 'Hold expired. Reserve again to pay.' : 'Tickets held for $mm:$ss',
+      background: BsLightColors.highlight,
+      foreground: BsLightColors.onHighlight,
+    );
+  }
+}
+
+class _Panel extends StatelessWidget {
+  const _Panel({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(color: Theme.of(context).cardTheme.color, borderRadius: BorderRadius.circular(BsRadius.card)),
+        child: Padding(
+          padding: const EdgeInsets.all(BsSpace.lg),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      );
+}
+
+class _LineItem extends StatelessWidget {
+  const _LineItem({required this.title, required this.amount, this.subtitle});
+  final String title;
+  final String? subtitle;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: theme.textTheme.titleMedium),
+                if (subtitle != null) Text(subtitle!, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+          Text(amount, style: theme.textTheme.titleMedium),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.paise, {this.color});
+  final String label;
+  final int paise;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(color: color ?? Theme.of(context).colorScheme.onSurfaceVariant);
     final amount = paise < 0 ? '−${formatPaise(-paise, freeLabel: false)}' : formatPaise(paise, freeLabel: false);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(children: [Expanded(child: Text(label, style: style)), Text(amount, style: style)]),
     );
   }
