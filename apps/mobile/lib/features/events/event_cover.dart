@@ -21,6 +21,11 @@ class EventCover extends StatelessWidget {
     [Color(0xFFFFB627), Color(0xFF3B2FD9)],
   ];
 
+  static int _seedOf(String id) => id.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+
+  /// The two artwork colours for an event id, so tickets and covers of one event match.
+  static List<Color> paletteOf(String eventId) => _palettes[_seedOf(eventId) % _palettes.length];
+
   @override
   Widget build(BuildContext context) {
     final seed = event.id.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0x7fffffff);

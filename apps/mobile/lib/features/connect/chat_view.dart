@@ -58,19 +58,25 @@ class _ChatViewState extends ConsumerState<ChatView> {
               itemBuilder: (_, i) {
                 final m = list[i];
                 final mine = m['sender_id'] == me;
+                // Bubbles in a run from the same person tuck their inner corner.
+                final r = Radius.circular(BsRadius.card);
+                const tail = Radius.circular(6);
                 return Align(
                   alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: BsSpace.xs),
-                    padding: const EdgeInsets.symmetric(horizontal: BsSpace.md, vertical: BsSpace.sm),
-                    constraints: const BoxConstraints(maxWidth: 300),
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg, vertical: BsSpace.md - 2),
+                    constraints: const BoxConstraints(maxWidth: 320),
                     decoration: BoxDecoration(
                       color: mine ? theme.colorScheme.primary : theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(BsRadius.card),
+                      borderRadius: BorderRadius.only(topLeft: r, topRight: r, bottomLeft: mine ? r : tail, bottomRight: mine ? tail : r),
                     ),
                     child: Text(
                       m['deleted_at'] == null ? m['body'] as String : 'Message deleted',
-                      style: TextStyle(color: mine ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface),
+                      style: TextStyle(
+                        color: mine ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+                        fontStyle: m['deleted_at'] == null ? null : FontStyle.italic,
+                      ),
                     ),
                   ),
                 );
@@ -79,23 +85,37 @@ class _ChatViewState extends ConsumerState<ChatView> {
           ),
         ),
         if (widget.readOnly)
-          const Padding(padding: EdgeInsets.all(BsSpace.md), child: Text('This chat is closed.'))
+          Padding(
+            padding: const EdgeInsets.all(BsSpace.lg),
+            child: Text('This chat is closed.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+          )
         else
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.all(BsSpace.sm),
+              padding: const EdgeInsets.fromLTRB(BsSpace.md, BsSpace.sm, BsSpace.sm, BsSpace.sm),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _text,
                       minLines: 1,
                       maxLines: 4,
-                      decoration: const InputDecoration(hintText: 'Message'),
+                      textCapitalization: TextCapitalization.sentences,
+                      decoration: InputDecoration(
+                        hintText: 'Message',
+                        contentPadding: EdgeInsets.symmetric(horizontal: BsSpace.lg, vertical: BsSpace.md),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(BsRadius.sheet)), borderSide: BorderSide.none),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: const BorderRadius.all(Radius.circular(BsRadius.sheet)),
+                          borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
+                        ),
+                      ),
                     ),
                   ),
-                  IconButton(onPressed: _send, tooltip: 'Send', icon: const Icon(Icons.send)),
+                  const SizedBox(width: BsSpace.sm),
+                  IconButton.filled(onPressed: _send, tooltip: 'Send', icon: const Icon(Icons.arrow_upward_rounded)),
                 ],
               ),
             ),

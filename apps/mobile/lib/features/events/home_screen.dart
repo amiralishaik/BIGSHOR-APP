@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/adaptive_scaffold.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
 import 'event_card.dart';
 import 'event_cover.dart';
@@ -23,6 +24,8 @@ final _categories = [
   (label: 'Networking', icon: Icons.handshake_rounded, shape: MaterialShapes.gem, color: const Color(0xFF7B3FE4)),
   (label: 'Food', icon: Icons.restaurant_rounded, shape: MaterialShapes.sunny, color: const Color(0xFF0B7FA3)),
 ];
+
+const _titlePad = EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md);
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -88,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
                       _Featured(events: featured, wide: wide),
                       if (rest.isNotEmpty) ...[
                         const SizedBox(height: BsSpace.xl),
-                        _SectionTitle('Happening near you'),
+                        SectionTitle(padding: _titlePad, 'Happening near you'),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                           child: _Grid(columns: wide ? 2 : 1, children: [for (final e in rest) EventCard(event: e)]),
@@ -106,7 +109,7 @@ class HomeScreen extends ConsumerWidget {
                 builder: (list) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _SectionTitle('BIGSHOR News'),
+                    SectionTitle(padding: _titlePad, 'BIGSHOR News'),
                     for (final a in list)
                       ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -240,17 +243,6 @@ class _FeaturedItem extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md),
-        child: Text(text, style: AppTheme.display(22)),
-      );
 }
 
 /// Simple grid of equal columns that sizes to its content.
