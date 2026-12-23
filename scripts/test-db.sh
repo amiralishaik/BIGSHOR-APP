@@ -29,6 +29,6 @@ run supabase/demo_content.sql
 run supabase/demo_content.sql
 counts=$(psql "$URL" -Atqc "select count(*), count(*) filter (where exists (select 1 from ticket_tiers t where t.event_id = e.id)
   and exists (select 1 from event_details d where d.event_id = e.id) and exists (select 1 from event_faqs f where f.event_id = e.id)
-  and starts_at > now()) from events e where id::text like '%d0__'")
+  and starts_at > now()) from events e where id::text like '00000000-0000-0000-0000-00000000d0__'")
 [ "$counts" = "30|30" ] || { echo "demo content is incomplete: $counts"; exit 1; }
 echo "ok demo content - 30 events with tickets, details and answers"

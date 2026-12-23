@@ -1,9 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/haptics.dart';
 import '../../core/format.dart';
+import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
@@ -39,13 +40,28 @@ final connectionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) asy
       .order('created_at', ascending: false);
 });
 
-class ConnectScreen extends ConsumerWidget {
+/// Connections in name order, keeping the first letter's case out of it.
+List<Map<String, dynamic>> byName(List<Map<String, dynamic>> people) =>
+    [...people]..sort((a, b) => ((a['full_name'] as String?) ?? '').toLowerCase().compareTo(((b['full_name'] as String?) ?? '').toLowerCase()));
+
+class ConnectScreen extends ConsumerStatefulWidget {
   const ConnectScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConnectScreen> createState() => _ConnectScreenState();
+}
+
+class _ConnectScreenState extends ConsumerState<ConnectScreen> {
+  String _find = '';
+  bool _az = false;
+  bool _unreadOnly = false;
+
+  @override
+  Widget build(BuildContext context) {
     final me = ref.watch(currentUserIdProvider);
-    final chats = (ref.watch(inboxProvider).value ?? const []).where((c) => c['last_at'] != null).toList();
+    final allChats = (ref.watch(inboxProvider).value ?? const []).where((c) => c['last_at'] != null).toList();
+    final unread = allChats.where((c) => ((c['unread'] as int?) ?? 0) > 0).length;
+    final chats = _unreadOnly && unread > 0 ? allChats.where((c) => ((c['unread'] as int?) ?? 0) > 0).toList() : allChats;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -56,6 +72,13 @@ class ConnectScreen extends ConsumerWidget {
             final incoming = rows.where((r) => r['status'] == 'pending' && r['addressee_id'] == me).toList();
             final sent = rows.where((r) => r['status'] == 'pending' && r['requester_id'] == me).toList();
             final accepted = rows.where((r) => r['status'] == 'accepted').toList();
+            final ids = {for (final r in accepted) _other(r, me)['id']: r['id'] as String};
+            final notes = ref.watch(personNotesProvider);
+            var people = [for (final r in accepted) _other(r, me)];
+            if (_az) people = byName(people);
+            if (_find.isNotEmpty) {
+              people = [for (final p in people) if (matchesPerson(p, _find) || matchesPerson({'headline': notes[p['id']]}, _find)) p];
+            }
             return RefreshIndicator(
               onRefresh: () {
                 ref.invalidate(inboxProvider);
@@ -69,12 +92,18 @@ class ConnectScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const ScreenHeader(title: 'Connect', subtitle: 'People you\'ve met at events.'),
+                        ScreenHeader(
+                          title: 'Connect',
+                          subtitle: 'People you\'ve met at events.',
+                          trailing: IconButton(tooltip: 'My code', onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded)),
+                        ),
                         if (rows.isEmpty)
-                          const EmptyState(
+                          EmptyState(
                             icon: Icons.people_outline,
                             title: 'Meet people at events',
-                            message: 'Open an event you\'re going to, then tap People to connect with other attendees.',
+                            message: 'Open an event you\'re going to and tap People, or scan the code on someone\'s phone.',
+                            actionLabel: 'Scan a code',
+                            onAction: () => context.push('/scan-code'),
                           ),
                         if (incoming.isNotEmpty) ...[
                           SectionTitle('Requests', count: incoming.length, padding: _titlePad),
@@ -82,6 +111,14 @@ class ConnectScreen extends ConsumerWidget {
                         ],
                         if (chats.isNotEmpty) ...[
                           const SectionTitle('Chats', padding: _titlePad),
+                          if (unread > 0 && unread < allChats.length)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+                              child: Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: FilterChip(label: Text('Unread · $unread'), selected: _unreadOnly, onSelected: (v) => setState(() => _unreadOnly = v)),
+                              ),
+                            ),
                           for (final c in chats) _ChatRow(chat: c, person: rows.map((r) => _other(r, me)).where((p) => p['id'] == c['other_id']).firstOrNull),
                         ],
                         if (rows.isNotEmpty) ...[
@@ -94,7 +131,24 @@ class ConnectScreen extends ConsumerWidget {
                                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                             ),
-                          for (final r in accepted) _ConnectionTile(connectionId: r['id'] as String, other: _other(r, me)),
+                          if (accepted.length > 5)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.sm),
+                              child: TextField(
+                                onChanged: (v) => setState(() => _find = v),
+                                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Name, headline or your note'),
+                              ),
+                            ),
+                          if (accepted.length > 1)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+                              child: Wrap(spacing: BsSpace.sm, children: [
+                                ChoiceChip(label: const Text('Newest'), selected: !_az, onSelected: (_) => setState(() => _az = false)),
+                                ChoiceChip(label: const Text('A to Z'), selected: _az, onSelected: (_) => setState(() => _az = true)),
+                              ]),
+                            ),
+                          if (accepted.isNotEmpty && people.isEmpty) const EmptyState(icon: Icons.person_search_rounded, title: 'Nobody matches that'),
+                          for (final p in people) _ConnectionTile(connectionId: ids[p['id']]!, other: p, note: notes[p['id']]),
                         ],
                         if (sent.isNotEmpty) ...[
                           SectionTitle('Sent', padding: _titlePad),
@@ -193,7 +247,7 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
     setState(() => _busy = true);
     try {
       await ref.read(supabaseProvider).rpc('respond_to_connection', params: {'p_connection': widget.row['id'], 'p_accept': accept});
-      if (accept) HapticFeedback.mediumImpact();
+      if (accept) BsHaptics.medium();
       ref.invalidate(connectionsProvider);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -310,7 +364,8 @@ class _ChatRow extends ConsumerWidget {
 }
 
 class _ConnectionTile extends ConsumerWidget {
-  const _ConnectionTile({required this.connectionId, required this.other});
+  const _ConnectionTile({required this.connectionId, required this.other, this.note});
+  final String? note;
   final String connectionId;
   final Map<String, dynamic> other;
 
@@ -331,6 +386,7 @@ class _ConnectionTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return PersonRow(
       person: other,
+      subtitle: note == null ? null : 'Note: $note',
       onTap: () => context.push('/p/${other['id']}'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -373,6 +429,7 @@ class GroupChatScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(title, overflow: TextOverflow.ellipsis),
         actions: [
+          _SearchButton(conversationId: conversationId),
           if (eventId != null) IconButton(tooltip: 'Event page', icon: const Icon(Icons.event_rounded), onPressed: () => context.push('/e/$eventId')),
         ],
       ),
@@ -395,6 +452,7 @@ class DirectChatScreen extends ConsumerWidget {
       appBar: AppBar(
         titleSpacing: 0,
         actions: [
+          _SearchButton(conversationId: conversationId),
           PopupMenuButton<String>(
             tooltip: 'More',
             onSelected: (v) async {
@@ -436,4 +494,16 @@ class DirectChatScreen extends ConsumerWidget {
       body: ContentWidth(child: ChatView(conversationId: conversationId)),
     );
   }
+}
+
+class _SearchButton extends ConsumerWidget {
+  const _SearchButton({required this.conversationId});
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+        tooltip: 'Search this chat',
+        icon: const Icon(Icons.search_rounded),
+        onPressed: () => showSearch<void>(context: context, delegate: ChatSearch(ref.read(messagesProvider(conversationId)).value ?? const [], ref.read(currentUserIdProvider))),
+      );
 }

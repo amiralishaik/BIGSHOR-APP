@@ -107,7 +107,7 @@ class StatusPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[Icon(icon, size: 14, color: foreground), const SizedBox(width: BsSpace.xs)],
-              Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w700, fontSize: BsFontSize.caption)),
+              Flexible(child: Text(label, style: TextStyle(color: foreground, fontWeight: FontWeight.w700, fontSize: BsFontSize.caption))),
             ],
           ),
         ),

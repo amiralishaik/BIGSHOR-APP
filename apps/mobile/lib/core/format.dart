@@ -9,10 +9,14 @@ String formatPaise(int paise, {bool freeLabel = true}) {
   return f.format(rupees);
 }
 
-/// "Sat, 14 Dec · 7:00 pm" in the device's local time.
-String formatEventDate(DateTime when) => DateFormat("EEE, d MMM · h:mm a").format(when.toLocal()).replaceAll('AM', 'am').replaceAll('PM', 'pm');
+/// Shows 19:00 instead of 7:00 pm. Set from the person's setting when the app draws.
+bool use24HourClock = false;
 
-String _clock(DateTime local) => DateFormat('h:mm a').format(local).replaceAll('AM', 'am').replaceAll('PM', 'pm');
+/// "Sat, 14 Dec · 7:00 pm" in the device's local time.
+String formatEventDate(DateTime when) => '${DateFormat('EEE, d MMM').format(when.toLocal())} · ${_clock(when.toLocal())}';
+
+String _clock(DateTime local) =>
+    use24HourClock ? DateFormat('HH:mm').format(local) : DateFormat('h:mm a').format(local).replaceAll('AM', 'am').replaceAll('PM', 'pm');
 
 /// "Sat, 14 Dec · 7:00 pm to 10:00 pm", with the second date too when it ends on another day.
 String formatEventRange(DateTime start, DateTime end) {
@@ -75,6 +79,16 @@ String _before(int hours) => switch (hours) {
       < 24 => hours == 1 ? '1 hour before' : '$hours hours before',
       _ => hours % 24 == 0 ? (hours == 24 ? '1 day before' : '${hours ~/ 24} days before') : '$hours hours before',
     };
+
+/// The next moment the refund gets smaller, and what comes back until then. Null when nothing comes back any more.
+({DateTime by, int percent})? nextRefundDeadline(Map<String, dynamic> policy, DateTime startsAt, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  for (final w in _refundWindows(policy)) {
+    final by = startsAt.subtract(Duration(hours: w.hours));
+    if (by.isAfter(n)) return (by: by, percent: w.percent);
+  }
+  return null;
+}
 
 /// How much of a booking comes back if it's cancelled at [now]. Same rule as request_cancellation() on the server.
 int refundPercent(Map<String, dynamic> policy, DateTime startsAt, {DateTime? now}) {
@@ -197,3 +211,58 @@ String? normalizeHandle(String input) {
   final t = input.trim().replaceFirst(RegExp(r'^(https?://)?(www\.)?[a-z]+\.com/(in/)?', caseSensitive: false), '').replaceFirst('@', '').replaceFirst(RegExp(r'[/?].*$'), '');
   return RegExp(r'^[A-Za-z0-9._-]{2,60}$').hasMatch(t) ? t : null;
 }
+
+/// Shares [totalPaise] between [people] to the paisa. The first few pay one paisa more when it doesn't divide evenly,
+/// so the parts always add up to the total.
+List<int> splitPaise(int totalPaise, int people) {
+  if (people < 1) return const [];
+  final each = totalPaise ~/ people, over = totalPaise % people;
+  return [for (var i = 0; i < people; i++) each + (i < over ? 1 : 0)];
+}
+
+/// True when every word typed starts a word in the person's name or headline.
+bool matchesPerson(Map<String, dynamic> person, String query) {
+  List<String> words(String s) => s.toLowerCase().split(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true)).where((w) => w.isNotEmpty).toList();
+  final have = words('${person['full_name'] ?? ''} ${person['username'] ?? ''} ${person['headline'] ?? ''}');
+  return words(query).every((q) => have.any((w) => w.startsWith(q)));
+}
+
+/// True for a message made only of a few emoji, which chats show larger.
+bool isOnlyEmoji(String text) {
+  final t = text.trim();
+  if (t.isEmpty || t.runes.length > 8) return false;
+  // Joiners, variation selectors and spaces may sit between the pictures.
+  bool ok(int r) => r >= 0x1F000 && r <= 0x1FAFF || r >= 0x2600 && r <= 0x27BF || r >= 0x2B00 && r <= 0x2BFF || r == 0x200D || r == 0xFE0F || r == 0x20;
+  return t.runes.every(ok);
+}
+
+/// True when a message asks for something nobody honest needs in a chat: a one-time code, a card or UPI PIN, or an advance.
+bool asksForSecrets(String text) {
+  final t = text.toLowerCase();
+  return RegExp(r'\b(otp|one[- ]time (code|password)|upi pin|atm pin|cvv|card number|net ?banking password)\b').hasMatch(t) ||
+      RegExp(r'\b(gift card|advance payment|send (me )?money|anydesk|teamviewer)\b').hasMatch(t);
+}
+
+/// Usernames to suggest from a full name: "asha.rao", "asharao", "asha_rao", "rao.asha". Each one passes [validateUsername].
+List<String> usernameIdeas(String fullName) {
+  final parts = fullName.toLowerCase().split(RegExp('[^a-z0-9]+')).where((p) => p.isNotEmpty).toList();
+  if (parts.isEmpty) return const [];
+  final first = parts.first, last = parts.length > 1 ? parts.last : '';
+  final ideas = last.isEmpty ? ['$first.events', 'hey.$first', '${first}_here'] : ['$first.$last', '$first$last', '${first}_$last', '$last.$first'];
+  return [for (final i in ideas) if (validateUsername(i) == null) i];
+}
+
+/// "gmial.com" is almost always "gmail.com". Returns the address with the likely fix, or null when it looks fine.
+String? emailFix(String email) {
+  const fixes = {
+    'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gmal.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.in': 'gmail.com',
+    'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'yahooo.com': 'yahoo.com', 'hotmial.com': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com',
+  };
+  final at = email.trim().lastIndexOf('@');
+  if (at < 1) return null;
+  final fixed = fixes[email.trim().substring(at + 1).toLowerCase()];
+  return fixed == null ? null : '${email.trim().substring(0, at)}@$fixed';
+}
+
+/// 125000 as "1,25,000", the way it is written in India.
+String formatCount(int n) => NumberFormat.decimalPattern('en_IN').format(n);

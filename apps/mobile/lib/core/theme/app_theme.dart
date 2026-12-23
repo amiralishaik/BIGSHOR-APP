@@ -9,7 +9,7 @@ abstract final class AppTheme {
   /// The bundled variable font. Its width axis gives headlines their wide, heavy look.
   static const fontFamily = 'RobotoFlex';
 
-  static ThemeData light() => _build(const _Palette(
+  static ThemeData light({bool highContrast = false}) => _build((const _Palette(
         brightness: Brightness.light,
         background: BsLightColors.background,
         surface: BsLightColors.surface,
@@ -27,9 +27,9 @@ abstract final class AppTheme {
         textSecondary: BsLightColors.textSecondary,
         border: BsLightColors.border,
         error: BsLightColors.error,
-      ));
+      )).contrast(highContrast));
 
-  static ThemeData dark() => _build(const _Palette(
+  static ThemeData dark({bool highContrast = false}) => _build((const _Palette(
         brightness: Brightness.dark,
         background: BsDarkColors.background,
         surface: BsDarkColors.surface,
@@ -47,7 +47,7 @@ abstract final class AppTheme {
         textSecondary: BsDarkColors.textSecondary,
         border: BsDarkColors.border,
         error: BsDarkColors.error,
-      ));
+      )).contrast(highContrast));
 
   /// Wide, heavy display style. Use for event names, greetings and big numbers.
   static TextStyle display(double size, {Color? color, double width = BsFontWidth.display}) => TextStyle(
@@ -238,4 +238,29 @@ class _Palette {
   final Color textSecondary;
   final Color border;
   final Color error;
+
+  /// Stronger contrast: pure black and white text, and borders and hints dark enough to see easily.
+  _Palette contrast(bool on) {
+    if (!on) return this;
+    final light = brightness == Brightness.light;
+    return _Palette(
+      brightness: brightness,
+      background: light ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+      surface: light ? const Color(0xFFF2F2F7) : const Color(0xFF16161F),
+      primary: light ? const Color(0xFF2318A8) : const Color(0xFFD5D0FF),
+      onPrimary: light ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+      primaryContainer: primaryContainer,
+      onPrimaryContainer: light ? const Color(0xFF0C0657) : const Color(0xFFFFFFFF),
+      accent: light ? const Color(0xFFB3261E) : const Color(0xFFFFB4A8),
+      onAccent: light ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+      accentContainer: accentContainer,
+      onAccentContainer: light ? const Color(0xFF410002) : const Color(0xFFFFFFFF),
+      highlight: highlight,
+      onHighlight: onHighlight,
+      text: light ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+      textSecondary: light ? const Color(0xFF2E2E3A) : const Color(0xFFE2E2EC),
+      border: light ? const Color(0xFF6A6A7A) : const Color(0xFF9A9AAC),
+      error: light ? const Color(0xFF9B1C13) : const Color(0xFFFFB4AB),
+    );
+  }
 }

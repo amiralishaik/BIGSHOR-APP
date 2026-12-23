@@ -26,6 +26,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Without this every build downloads all libraries again, and Maven Central answers 429 (too many requests).
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

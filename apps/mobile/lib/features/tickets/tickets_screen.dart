@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/haptics.dart';
 import '../../core/format.dart';
+import '../../core/links.dart';
 import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
@@ -184,6 +186,13 @@ Color _stubColor(String eventId) {
   return p.first.computeLuminance() > 0.4 ? p.last : p.first;
 }
 
+/// What gets sent when someone shares a ticket's details. Never the code or the QR: either of those lets someone in.
+String ticketShareText({required String title, required String eventId, DateTime? startsAt, String? place, int count = 1}) => [
+      'I\'m going to $title${count > 1 ? ' with ${plural(count - 1, 'other')}' : ''}.',
+      [if (startsAt != null) formatEventDate(startsAt), ?place].join(' · '),
+      BigshorLinks.event(eventId),
+    ].where((l) => l.isNotEmpty).join('\n');
+
 enum _Filter { upcoming, past }
 
 class TicketsScreen extends ConsumerStatefulWidget {
@@ -195,6 +204,7 @@ class TicketsScreen extends ConsumerStatefulWidget {
 
 class _TicketsScreenState extends ConsumerState<TicketsScreen> {
   _Filter _filter = _Filter.upcoming;
+  String _find = '';
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +219,10 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             builder: (rows) {
               final all = _numbered(rows);
               final offline = rows.any((r) => r['_cached'] == true);
-              final shown = all.where((t) => t.past == (_filter == _Filter.past)).toList();
+              final inTab = all.where((t) => t.past == (_filter == _Filter.past)).toList();
+              final q = _find.trim().toLowerCase();
+              final shown = q.isEmpty ? inTab : inTab.where((t) => '${t.title} ${t.place ?? ''} ${t.tier} ${ticketCode(t.id)}'.toLowerCase().contains(q)).toList();
+              final upcoming = all.where((t) => !t.past).length;
               if (_filter == _Filter.upcoming) {
                 shown.sort((a, b) => (a.startsAt ?? DateTime(9999)).compareTo(b.startsAt ?? DateTime(9999)));
               }
@@ -237,9 +250,9 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: SegmentedButton<_Filter>(
                         showSelectedIcon: false,
-                        segments: const [
-                          ButtonSegment(value: _Filter.upcoming, label: Text('Upcoming')),
-                          ButtonSegment(value: _Filter.past, label: Text('Past')),
+                        segments: [
+                          ButtonSegment(value: _Filter.upcoming, label: Text(upcoming == 0 ? 'Upcoming' : 'Upcoming · $upcoming')),
+                          const ButtonSegment(value: _Filter.past, label: Text('Past')),
                         ],
                         selected: {_filter},
                         onSelectionChanged: (s) => setState(() => _filter = s.first),
@@ -247,7 +260,17 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                     ),
                   ),
                   const SizedBox(height: BsSpace.lg),
-                  if (shown.isEmpty)
+                  if (all.length > 5)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+                      child: TextField(
+                        onChanged: (v) => setState(() => _find = v),
+                        decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Event, venue or ticket code'),
+                      ),
+                    ),
+                  if (shown.isEmpty && inTab.isNotEmpty)
+                    const EmptyState(icon: Icons.search_off_rounded, title: 'No tickets match that')
+                  else if (shown.isEmpty)
                     _filter == _Filter.upcoming
                         ? EmptyState(
                             icon: Icons.confirmation_number_outlined,
@@ -369,7 +392,7 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      HapticFeedback.mediumImpact();
+      BsHaptics.medium();
       BsMotionX.springTo(context, _drop, 1, spring: Springs.expressiveDefaultSpatial);
     });
   }
@@ -515,7 +538,9 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
-              const SizedBox(height: BsSpace.lg),
+              const SizedBox(height: BsSpace.md),
+              _TicketActions(ticket: t),
+              const SizedBox(height: BsSpace.md),
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: theme.colorScheme.primaryContainer, foregroundColor: theme.colorScheme.onPrimaryContainer),
                 onPressed: () {
@@ -534,6 +559,193 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Things to do with a ticket besides showing it.
+class _TicketActions extends ConsumerWidget {
+  const _TicketActions({required this.ticket});
+  final _Ticket ticket;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = ticket;
+    final paid = t.paidPaise ?? 0;
+    final start = t.startsAt;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: BsSpace.sm,
+      runSpacing: BsSpace.sm,
+      children: [
+        if (!t.checkedIn && !t.past)
+          ActionChip(
+            avatar: const Icon(Icons.fullscreen_rounded, size: 18),
+            label: const Text('Full screen'),
+            onPressed: () {
+              final rows = ref.read(myTicketsProvider).value ?? [t.row];
+              final mine = _numbered(rows).where((o) => o.row['order_id'] == t.row['order_id'] && !o.cancelled && !o.checkedIn).toList();
+              final list = mine.any((o) => o.id == t.id) ? mine : [t];
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => _DoorView(tickets: list, start: list.indexWhere((o) => o.id == t.id)),
+              ));
+            },
+          ),
+        if (start != null && !t.past)
+          ActionChip(
+            avatar: const Icon(Icons.event_available_rounded, size: 18),
+            label: const Text('Add to calendar'),
+            onPressed: () {
+              final entry = CalendarEntry(id: t.eventId, title: t.title, start: start, end: t.endsAt ?? start.add(const Duration(hours: 2)), place: t.place);
+              showCalendarSheet(context, entry, googleLink: googleCalendarLink(entry));
+            },
+          ),
+        ActionChip(
+          avatar: const Icon(Icons.ios_share_rounded, size: 18),
+          label: const Text('Tell a friend'),
+          onPressed: () => shareTextFrom(context, ticketShareText(title: t.title, eventId: t.eventId, startsAt: start, place: t.place, count: t.count), subject: t.title),
+        ),
+        if (paid > 0)
+          ActionChip(
+            avatar: const Icon(Icons.call_split_rounded, size: 18),
+            label: const Text('Split the cost'),
+            onPressed: () => showSplitSheet(context, title: t.title, totalPaise: paid, people: t.count < 2 ? 2 : t.count),
+          ),
+      ],
+    );
+  }
+}
+
+/// One ticket at a time on plain white, as large as the phone allows. Swipe for the rest of the booking.
+class _DoorView extends StatefulWidget {
+  const _DoorView({required this.tickets, required this.start});
+  final List<_Ticket> tickets;
+  final int start;
+
+  @override
+  State<_DoorView> createState() => _DoorViewState();
+}
+
+class _DoorViewState extends State<_DoorView> {
+  late final _pages = PageController(initialPage: widget.start);
+  late int _at = widget.start;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.tickets;
+    const ink = TextStyle(color: BsLightColors.textPrimary);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: BsLightColors.textPrimary,
+        title: Text(list.length == 1 ? 'Your ticket' : 'Ticket ${_at + 1} of ${list.length}'),
+      ),
+      body: SafeArea(
+        child: Consumer(
+          builder: (context, ref, _) => PageView.builder(
+            controller: _pages,
+            itemCount: list.length,
+            onPageChanged: (i) {
+              BsHaptics.tick();
+              setState(() => _at = i);
+            },
+            itemBuilder: (_, i) {
+              final t = list[i];
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(BsSpace.xl),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      spacing: BsSpace.md,
+                      children: [
+                        Text(t.title, style: AppTheme.display(22, color: BsLightColors.textPrimary), textAlign: TextAlign.center),
+                        AspectRatio(
+                          aspectRatio: 1,
+                          child: AsyncView(
+                            value: ref.watch(ticketQrProvider(t.id)),
+                            onRetry: () => ref.invalidate(ticketQrProvider(t.id)),
+                            builder: (qr) => QrImageView(data: qr, padding: EdgeInsets.zero, semanticsLabel: 'Ticket QR code'),
+                          ),
+                        ),
+                        Text(t.tierLine, style: ink.copyWith(fontWeight: FontWeight.w800, fontSize: 18)),
+                        Text(ticketCode(t.id), style: ink.copyWith(fontSize: 22, letterSpacing: 1)),
+                        Text(list.length == 1 ? 'Turn your screen brightness up if it won\'t scan.' : 'Swipe for the next ticket.', style: ink, textAlign: TextAlign.center),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Works out what each person owes and makes a message to send them.
+Future<void> showSplitSheet(BuildContext context, {required String title, required int totalPaise, int people = 2}) => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _SplitSheet(title: title, totalPaise: totalPaise, people: people),
+    );
+
+/// "Your share for Monsoon Beats Live is ₹499 (₹998 between 2)."
+String splitMessage(String title, int totalPaise, int people) {
+  final parts = splitPaise(totalPaise, people);
+  return 'Your share for $title is ${formatPaise(parts.first, freeLabel: false)} (${formatPaise(totalPaise, freeLabel: false)} between $people).';
+}
+
+class _SplitSheet extends StatefulWidget {
+  const _SplitSheet({required this.title, required this.totalPaise, required this.people});
+  final String title;
+  final int totalPaise;
+  final int people;
+
+  @override
+  State<_SplitSheet> createState() => _SplitSheetState();
+}
+
+class _SplitSheetState extends State<_SplitSheet> {
+  late int _people = widget.people;
+
+  @override
+  Widget build(BuildContext context) {
+    final each = splitPaise(widget.totalPaise, _people).first;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, BsSpace.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: BsSpace.md,
+        children: [
+          Text('Split the cost', style: AppTheme.display(24)),
+          Text('${formatPaise(widget.totalPaise, freeLabel: false)} for the tickets, without the booking fee.'),
+          Row(children: [
+            const Expanded(child: Text('People, with you')),
+            IconButton(tooltip: 'One fewer', onPressed: _people > 2 ? () => setState(() => _people--) : null, icon: const Icon(Icons.remove_circle_outline)),
+            Text('$_people', style: Theme.of(context).textTheme.titleLarge),
+            IconButton(tooltip: 'One more', onPressed: _people < 50 ? () => setState(() => _people++) : null, icon: const Icon(Icons.add_circle_outline)),
+          ]),
+          Semantics(liveRegion: true, child: Text('${formatPaise(each, freeLabel: false)} each', style: AppTheme.display(32))),
+          FilledButton.icon(
+            onPressed: () => shareTextFrom(context, splitMessage(widget.title, widget.totalPaise, _people)),
+            icon: const Icon(Icons.ios_share_rounded),
+            label: const Text('Send the message'),
+          ),
+          const Text('BIGSHOR doesn\'t collect this money. Your friends pay you directly.', textAlign: TextAlign.center),
+        ],
       ),
     );
   }

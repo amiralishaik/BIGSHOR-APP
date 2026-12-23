@@ -3,12 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../../core/content.g.dart';
 import '../../core/format.dart';
 import '../../core/links.dart';
+import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/linked_text.dart';
+import '../../core/widgets/note_sheet.dart';
 import '../../core/widgets/report_sheet.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
@@ -16,15 +20,19 @@ import '../connect/chat_view.dart';
 import '../connect/connect_screen.dart';
 import '../connect/person_screen.dart';
 import '../tickets/tickets_screen.dart';
+import 'categories.dart';
 import 'checkout_sheet.dart';
+import 'community_repository.dart' hide Row;
 import 'event_card.dart';
 import 'event_cover.dart';
+import 'event_filter.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
 
 part 'event_about_tab.dart';
 part 'event_tickets_tab.dart';
 part 'event_community_tabs.dart';
+part 'event_extras.dart';
 
 /// My live tickets for one event, from the wallet that's already loaded.
 final myTicketsForEventProvider = Provider.family<List<Map<String, dynamic>>, String>((ref, eventId) => [
@@ -79,6 +87,28 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
     if (!_tabs.indexIsChanging) setState(() {});
   }
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(recentlyViewedProvider.notifier).add(widget.event.id);
+    });
+  }
+
+  void _onMenu(String choice) {
+    final e = widget.event;
+    switch (choice) {
+      case 'copy':
+        copyText(context, BigshorLinks.event(e.id), 'Link copied.');
+      case 'calendar':
+        showCalendarSheet(context, CalendarEntry.of(e), googleLink: calendarLink(e));
+      case 'note':
+        _editNote(context, ref, e);
+      case 'report':
+        showReportSheet(context, type: 'event', id: e.id, title: 'Report this event');
+    }
+  }
+
   bool _onScroll(ScrollNotification n) {
     if (n.depth == 0) {
       final collapsed = n.metrics.pixels > 200;
@@ -123,8 +153,13 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
                   child: PopupMenuButton<String>(
                     tooltip: 'More',
                     icon: const Icon(Icons.more_vert_rounded, color: BsLightColors.textPrimary),
-                    onSelected: (_) => showReportSheet(context, type: 'event', id: e.id, title: 'Report this event'),
-                    itemBuilder: (_) => const [PopupMenuItem(value: 'report', child: Text('Report event'))],
+                    onSelected: _onMenu,
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(value: 'copy', child: Text('Copy link')),
+                      if (!e.isPast && !e.isCancelled) const PopupMenuItem(value: 'calendar', child: Text('Add to calendar')),
+                      const PopupMenuItem(value: 'note', child: Text('Private note')),
+                      const PopupMenuItem(value: 'report', child: Text('Report event')),
+                    ],
                   ),
                 ),
                 const SizedBox(width: BsSpace.sm),
@@ -136,7 +171,7 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
               ),
               flexibleSpace: FlexibleSpaceBar(
                 collapseMode: CollapseMode.parallax,
-                background: EventCover(
+                background: _TapToEnlarge(event: e, child: EventCover(
                   event: e,
                   child: Align(
                     alignment: Alignment.bottomRight,
@@ -145,7 +180,7 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
                       child: DateBadge(when: e.startsAt),
                     ),
                   ),
-                ),
+                )),
               ),
             ),
             SliverToBoxAdapter(child: _Header(event: e)),
@@ -199,8 +234,9 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(event.title, style: theme.textTheme.headlineSmall),
+          Semantics(header: true, child: Text(event.title, style: theme.textTheme.headlineSmall)),
           const SizedBox(height: BsSpace.sm),
+          _FactPills(event: event),
           Text(
             [
               formatEventRange(event.startsAt, event.endsAt),
@@ -266,7 +302,7 @@ class _BookingBar extends StatelessWidget {
     final sale = event.saleState;
     final (title, subtitle) = switch (sale) {
       _ when going && sale != SaleState.cancelled && sale != SaleState.ended => ('You\'re going', 'Your tickets are in the wallet'),
-      SaleState.onSale => (formatPaise(event.fromPricePaise!), 'onwards'),
+      SaleState.onSale => (_priceRange(event), event.ticketsLeft <= 10 ? 'Only ${plural(event.ticketsLeft, 'ticket')} left' : _saleEnds(event)),
       SaleState.cancelled => ('Cancelled', 'Everyone who booked gets a full refund'),
       SaleState.ended => ('This event has ended', formatEventDate(event.startsAt)),
       SaleState.soldOut => ('Sold out', 'Save it in case tickets come back'),
@@ -302,6 +338,20 @@ class _BookingBar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// "₹499", or "₹499 to ₹1,499" when ticket types differ.
+  static String _priceRange(EventSummary e) {
+    final prices = [for (final t in e.tiers) if (t.onSale) t.pricePaise]..sort();
+    return prices.first == prices.last ? formatPaise(prices.first) : '${formatPaise(prices.first)} to ${formatPaise(prices.last)}';
+  }
+
+  /// When booking closes, if that is within a week. Otherwise a plain line about fees.
+  static String _saleEnds(EventSummary e) {
+    final ends = [for (final t in e.tiers) if (t.onSale) t.salesEnd ?? e.startsAt]..sort();
+    final last = ends.last;
+    if (last.difference(DateTime.now()) < const Duration(days: 7)) return 'Booking closes ${formatEventDate(last)}';
+    return e.tiers.any((t) => t.onSale && t.pricePaise > 0) ? 'Plus a booking fee' : 'No booking fee';
   }
 
   static DateTime _firstSale(EventSummary e) =>

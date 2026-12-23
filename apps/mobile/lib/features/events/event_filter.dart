@@ -155,6 +155,40 @@ class EventFilter {
         sort: sort ?? this.sort,
       );
 
+  /// For a search kept on the phone. Sorting is kept too; fields at their default are left out.
+  Map<String, dynamic> toJson() => {
+        if (text.trim().isNotEmpty) 'text': text.trim(),
+        'category': ?categoryId,
+        if (date != DateFilter.any) 'date': date.name,
+        'from': ?from?.toIso8601String(),
+        'to': ?to?.toIso8601String(),
+        if (freeOnly) 'free': true,
+        if (onlineOnly) 'online': true,
+        if (inPersonOnly) 'in_person': true,
+        if (availableOnly) 'available': true,
+        'max_price': ?maxPricePaise,
+        'part': ?dayPart?.name,
+        'city': ?city,
+        if (sort != EventSort.soonest) 'sort': sort.name,
+      };
+
+  /// Reads a kept search. Anything this version doesn't know is ignored.
+  factory EventFilter.fromJson(Map<String, dynamic> j) => EventFilter(
+        text: (j['text'] as String?) ?? '',
+        categoryId: j['category'] as int?,
+        date: DateFilter.values.asNameMap()[j['date']] ?? DateFilter.any,
+        from: DateTime.tryParse((j['from'] as String?) ?? ''),
+        to: DateTime.tryParse((j['to'] as String?) ?? ''),
+        freeOnly: j['free'] == true,
+        onlineOnly: j['online'] == true,
+        inPersonOnly: j['in_person'] == true,
+        availableOnly: j['available'] == true,
+        maxPricePaise: j['max_price'] as int?,
+        dayPart: DayPart.values.asNameMap()[j['part']],
+        city: j['city'] as String?,
+        sort: EventSort.values.asNameMap()[j['sort']] ?? EventSort.soonest,
+      );
+
   /// The parts the database query doesn't do: price lives on ticket types, not on the event.
   List<EventSummary> refine(List<EventSummary> events) {
     final out = events.where((e) {

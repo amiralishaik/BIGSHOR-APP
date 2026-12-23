@@ -10,6 +10,7 @@ import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/screen_header.dart';
+import '../../core/widgets/suggestion_chips.dart';
 import '../profile/settings_screen.dart';
 
 /// Creates the profile row: name, username, date of birth (18+), city.
@@ -121,12 +122,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 spacing: BsSpace.lg,
                 children: [
                   Text('Set up your profile', style: AppTheme.display(BsFontSize.headline)),
+                  const Text('Four things, about a minute. You can change your name and city later.'),
                   TextFormField(
                     controller: _name,
                     maxLength: 80,
                     textCapitalization: TextCapitalization.words,
                     autofillHints: const [AutofillHints.name],
                     textInputAction: TextInputAction.next,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(labelText: 'Full name', counterText: ''),
                     validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                   ),
@@ -144,6 +147,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ),
                     validator: (v) => validateUsername(v) ?? (_free == false ? 'That username is taken' : null),
                   ),
+                  if ((_username.text.isEmpty || _free == false) && usernameIdeas(_name.text).isNotEmpty)
+                    SuggestionChips(
+                      label: 'Username ideas',
+                      values: [for (final i in usernameIdeas(_name.text)) if (i != _username.text) i],
+                      onPick: (v) {
+                        _username.text = v;
+                        _onUsername(v);
+                      },
+                    ),
                   TextFormField(
                     controller: _city,
                     maxLength: 60,
@@ -151,6 +163,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     autofillHints: const [AutofillHints.addressCity],
                     decoration: const InputDecoration(labelText: 'City', helperText: 'Home shows events here first', counterText: ''),
                   ),
+                  CityChips(controller: _city, onPicked: () {}),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: _pickDob,

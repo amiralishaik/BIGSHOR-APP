@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../haptics.dart';
 import '../theme/motion.dart';
 
 /// Wraps a tappable surface so it squashes slightly on press and springs back, with a light haptic.
@@ -41,7 +41,7 @@ class _PressableState extends State<Pressable> with SingleTickerProviderStateMix
       onTapCancel: enabled ? _up : null,
       onTap: enabled
           ? () {
-              if (widget.haptic) HapticFeedback.lightImpact();
+              if (widget.haptic) BsHaptics.light();
               widget.onTap!();
             }
           : null,

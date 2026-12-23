@@ -1,11 +1,19 @@
 part of 'event_screen.dart';
 
-class _PeopleTab extends ConsumerWidget {
+class _PeopleTab extends ConsumerStatefulWidget {
   const _PeopleTab({required this.event});
   final EventSummary event;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PeopleTab> createState() => _PeopleTabState();
+}
+
+class _PeopleTabState extends ConsumerState<_PeopleTab> {
+  String _find = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.event;
     if (!event.attendeeListEnabled) {
       return const EmptyState(icon: Icons.visibility_off_outlined, title: 'The organizer turned off the attendee list');
     }
@@ -15,7 +23,8 @@ class _PeopleTab extends ConsumerWidget {
       value: ref.watch(attendeesProvider(event.id)),
       onRetry: () => ref.invalidate(attendeesProvider(event.id)),
       builder: (all) {
-        final list = all.where((r) => r['profile_id'] != me).toList();
+        final others = all.where((r) => r['profile_id'] != me).toList();
+        final list = [for (final r in others) if (matchesPerson((r['profiles'] as Map).cast<String, dynamic>(), _find)) r];
         return RefreshIndicator(
           onRefresh: () => ref.refresh(attendeesProvider(event.id).future),
           child: ListView(
@@ -26,7 +35,16 @@ class _PeopleTab extends ConsumerWidget {
                 child: Column(
                   children: [
                     if (me != null) _VisibilityToggle(eventId: event.id, userId: me),
-                    if (list.isEmpty)
+                    if (others.length > 5)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.sm, BsSpace.lg, BsSpace.sm),
+                        child: TextField(
+                          onChanged: (v) => setState(() => _find = v),
+                          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Name or what they do · ${plural(others.length, 'person', 'people')}'),
+                        ),
+                      ),
+                    if (others.isNotEmpty && list.isEmpty) const EmptyState(icon: Icons.person_search_rounded, title: 'Nobody matches that'),
+                    if (others.isEmpty)
                       going
                           ? const EmptyState(icon: Icons.groups_outlined, title: 'Nobody else is visible yet', message: 'People who choose to be seen show up here.')
                           : const EmptyState(
@@ -133,7 +151,7 @@ class _FeedTab extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (going && me != null) _PostComposer(eventId: event.id, me: me),
+                  if (going && me != null) _PostComposer(event: event, me: me),
                   for (final a in announcements)
                     Padding(
                       padding: const EdgeInsets.only(bottom: BsSpace.sm),
@@ -187,7 +205,7 @@ class _PostRow extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ])),
-      subtitle: Text((post['body'] as String?) ?? '', style: Theme.of(context).textTheme.bodyMedium),
+      subtitle: LinkedText((post['body'] as String?) ?? '', style: Theme.of(context).textTheme.bodyMedium, foldAfter: 10),
       trailing: PopupMenuButton<String>(
         tooltip: 'More',
         onSelected: (_) => mine ? _delete(context, ref) : showReportSheet(context, type: 'post', id: post['id'] as String, title: 'Report this post'),
@@ -198,8 +216,9 @@ class _PostRow extends ConsumerWidget {
 }
 
 class _PostComposer extends ConsumerStatefulWidget {
-  const _PostComposer({required this.eventId, required this.me});
-  final String eventId;
+  const _PostComposer({required this.event, required this.me});
+  final EventSummary event;
+  String get eventId => event.id;
   final String me;
 
   @override
@@ -231,7 +250,12 @@ class _PostComposerState extends ConsumerState<_PostComposer> {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: BsSpace.lg),
-        child: TextField(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
+          StarterChips(
+            moment: starterMoment(widget.event),
+            onPick: (s) => _text.value = TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length)),
+          ),
+          TextField(
           controller: _text,
           minLines: 1,
           maxLines: 5,
@@ -243,6 +267,7 @@ class _PostComposerState extends ConsumerState<_PostComposer> {
             suffixIcon: IconButton(tooltip: 'Post', onPressed: _busy ? null : _post, icon: const Icon(Icons.send_rounded)),
           ),
         ),
+        ]),
       );
 }
 

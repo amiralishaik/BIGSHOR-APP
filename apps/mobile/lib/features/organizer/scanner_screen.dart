@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/haptics.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
@@ -86,7 +87,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
     } catch (e) {
       _lastCode = null; // let the same ticket be tried again straight away
       if (mounted) {
-        HapticFeedback.heavyImpact();
+        BsHaptics.heavy();
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Not checked in. ${friendlyError(e)}')));
       }
     } finally {
@@ -104,9 +105,9 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
 
   void _reveal({required bool good}) {
     if (good) {
-      HapticFeedback.mediumImpact();
+      BsHaptics.medium();
     } else {
-      HapticFeedback.heavyImpact();
+      BsHaptics.heavy();
       if (!BsMotionX.reduced(context)) _shake.forward(from: 0);
     }
     _panel.value = 0;
