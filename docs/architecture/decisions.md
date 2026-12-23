@@ -1,0 +1,17 @@
+# Architecture decisions
+
+Approved by Amir on 23 December 2026 with the BIGSHOR Super App Plan. A changed decision gets a new entry that
+names the one it replaces.
+
+1. **Cloud SQL for PostgreSQL holds people, bookings, money and the audit log.** The rules against overselling and
+   the access rules already work there. Firestore would mean rewriting them. Cost: a second database to run.
+2. **Firestore holds the feed, chat, notifications and public copies.** They need live updates and offline use.
+3. **Apps reach PostgreSQL only through one API.** It checks the Firebase token and App Check, then acts as that
+   person inside a transaction, so row-level security still applies underneath.
+4. **The API's login has no rights until it takes a role.** A query that forgets to is refused, not over-trusted.
+5. **People keep their UUID.** Firebase accounts link to it in `private.firebase_accounts`. They are never matched by
+   email or phone, because that could hand one person's tickets to another.
+6. **Firebase SQL Connect is not the main path.** Its raw SQL was in preview when we looked, in December 2026.
+7. **Mumbai (`asia-south1`).** A Firestore database can never change region.
+8. **Customer and provider apps are separate, on shared packages.** Next.js stays for public pages and admin.
+9. **Payments sit behind an adapter, and there is no wallet.** A licensed gateway holds and splits the money.
