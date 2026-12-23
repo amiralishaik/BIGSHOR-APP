@@ -80,5 +80,6 @@ jobs:
       - name: Help and guide text is finished, and generated files are up to date
         run: node packages/content/build.mjs --check && npm test -w @bigshor/content
       - run: npm test -w @bigshor/web
+      - run: npm test -w @bigshor/admin
       - run: npm run build:web
       - run: npm run build:admin
