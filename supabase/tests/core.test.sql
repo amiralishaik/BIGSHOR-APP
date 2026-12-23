@@ -252,6 +252,7 @@ select pg_temp.act_as(:'admin');
 select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), false)$$, 'reason_required');
 do $$ begin assert review_event((select id from events where slug = 'paid-show'), true) = 'published', 'admin approves'; end $$;
 select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), true)$$, 'not_in_review');
+do $$ begin assert (select count(*) from audit_logs where action = 'REVIEW' and after ->> 'status' = 'published') = 1, 'review is in the audit log'; end $$;
 select pg_temp.act_as(:'ravi');
 insert into reports (reporter_id, target_type, target_id, reason) values (:'ravi', 'event', (select id from events where slug = 'paid-show'), 'spam');
 select pg_temp.act_as(:'admin');

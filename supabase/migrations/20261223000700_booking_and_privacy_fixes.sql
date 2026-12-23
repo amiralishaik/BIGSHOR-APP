@@ -708,6 +708,19 @@ begin
   values (auth.uid(), 'FEATURE', 'events', p_event::text, jsonb_build_object('is_featured', p_featured));
 end $$;
 
+-- Publishing an event or sending it back is an admin decision, so it belongs in the audit log.
+create or replace function private.audit_event_review() returns trigger
+language plpgsql security definer set search_path = public, private, extensions as $$
+begin
+  insert into audit_logs (actor_id, action, target_type, target_id, before, after)
+  values (auth.uid(), 'REVIEW', 'events', new.id::text, jsonb_build_object('status', old.status),
+          jsonb_build_object('status', new.status, 'reason', new.review_note));
+  return new;
+end $$;
+create trigger events_audit_review after update on events for each row
+  when (old.status = 'in_review' and new.status is distinct from old.status and new.status in ('published', 'draft'))
+  execute function private.audit_event_review();
+
 -- Take a reported post, review or message out of view.
 create or replace function hide_content(p_type report_target, p_id uuid) returns void
 language plpgsql security definer set search_path = public, private, extensions as $$

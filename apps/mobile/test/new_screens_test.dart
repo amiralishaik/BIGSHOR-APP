@@ -145,12 +145,12 @@ void main() {
 
   testWidgets('home lets you look at another city', (t) async {
     await _pump(t, const HomeScreen(), events: [sampleEvent(featured: true)]);
-    expect(find.text('Bengaluru  ▾'), findsOneWidget);
-    await t.tap(find.text('Bengaluru  ▾'));
+    expect(find.byTooltip('Choose a city'), findsOneWidget);
+    await t.tap(find.byTooltip('Choose a city'));
     await t.pumpAndSettle();
     await t.tap(find.text('All cities'));
     await t.pumpAndSettle();
-    expect(find.text('All cities  ▾'), findsOneWidget);
+    expect(find.text('All cities'), findsOneWidget);
   });
 
   testWidgets('checkout: closing gives the seats back', (t) async {

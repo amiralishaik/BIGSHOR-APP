@@ -6,47 +6,52 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
 
-export type Tier = { id: string; name: string; price_paise: number; quantity: number; sold: number };
-export type EventRow = {
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://bigshor.com").replace(/\/$/, "");
+
+export type Tier = {
+  id: string;
+  name: string;
+  description: string | null;
+  price_paise: number;
+  quantity: number;
+  sold: number;
+  sales_start: string | null;
+  sales_end: string | null;
+  sort: number;
+};
+
+/** What a list of events needs. */
+export type EventCard = {
   id: string;
   title: string;
   summary: string | null;
-  description: string | null;
   cover_url: string | null;
   starts_at: string;
   ends_at: string;
-  status: string;
   mode: string;
   city: string | null;
-  venues: { name: string; address: string | null } | null;
-  organizers: { name: string } | null;
-  ticket_tiers: Tier[];
+  venues: { name: string } | null;
+  ticket_tiers: Omit<Tier, "description" | "name">[];
 };
 
-export const EVENT_COLUMNS =
-  "id, title, summary, description, cover_url, starts_at, ends_at, status, mode, city, venues(name, address), organizers(name), ticket_tiers(id, name, price_paise, quantity, sold)";
+/** What the event page needs. */
+export type EventDetail = Omit<EventCard, "venues" | "ticket_tiers"> & {
+  description: string | null;
+  status: string;
+  cancelled_reason: string | null;
+  refund_policy: { windows?: { hours_before: number; percent: number }[] } | null;
+  venues: { name: string; address: string | null } | null;
+  organizers: { name: string; description: string | null } | null;
+  ticket_tiers: Tier[];
+  event_sessions: { id: string; title: string; description: string | null; starts_at: string; ends_at: string; location: string | null }[];
+  speakers: { id: string; name: string; title: string | null; photo_url: string | null }[];
+};
 
-export function formatPaise(paise: number): string {
-  if (paise === 0) return "Free";
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
-  }).format(paise / 100);
-}
+export const CARD_COLUMNS =
+  "id, title, summary, cover_url, starts_at, ends_at, mode, city, venues(name), ticket_tiers(id, price_paise, quantity, sold, sales_start, sales_end, sort)";
 
-export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
-}
-
-export function fromPrice(tiers: Tier[]): number | null {
-  const onSale = tiers.filter((t) => t.sold < t.quantity).map((t) => t.price_paise);
-  return onSale.length ? Math.min(...onSale) : null;
-}
+export const DETAIL_COLUMNS =
+  "id, title, summary, description, cover_url, starts_at, ends_at, status, mode, city, cancelled_reason, refund_policy, " +
+  "venues(name, address), organizers(name, description), " +
+  "ticket_tiers(id, name, description, price_paise, quantity, sold, sales_start, sales_end, sort), " +
+  "event_sessions(id, title, description, starts_at, ends_at, location), speakers(id, name, title, photo_url)";

@@ -1,14 +1,30 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { errorText, inr, supabase, when } from "@/lib/supabase";
+import { errorText, supabase } from "@/lib/supabase";
+import { Activity, Events, Money, Organizers, Overview, People, Reports } from "./tabs";
 
-type Tab = "review" | "reports" | "payouts";
+export type Role = "super_admin" | "moderator" | "finance" | "support";
+
+// Which roles the database lets into each tab. The database is what enforces it; this only hides dead ends.
+const tabs: { id: string; label: string; roles: Role[]; view: (p: { role: Role }) => React.ReactNode }[] = [
+  { id: "overview", label: "Overview", roles: ["super_admin", "moderator", "finance", "support"], view: Overview },
+  { id: "events", label: "Events", roles: ["super_admin", "moderator"], view: Events },
+  { id: "reports", label: "Reports", roles: ["super_admin", "moderator"], view: Reports },
+  { id: "organizers", label: "Organizers", roles: ["super_admin", "moderator", "finance"], view: Organizers },
+  { id: "people", label: "People", roles: ["super_admin", "moderator"], view: People },
+  { id: "money", label: "Payouts and refunds", roles: ["super_admin", "finance"], view: Money },
+  { id: "activity", label: "Activity log", roles: ["super_admin"], view: Activity },
+];
+
+type Access = { state: "checking" } | { state: "none" } | { state: "error"; text: string } | { state: "ok"; role: Role };
 
 export default function AdminHome() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [tab, setTab] = useState<Tab>("review");
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [access, setAccess] = useState<Access>({ state: "checking" });
+  const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useState("overview");
+  const userId = session?.user.id;
 
   useEffect(() => {
     if (!supabase) return;
@@ -18,188 +34,79 @@ export default function AdminHome() {
   }, []);
 
   useEffect(() => {
-    if (!supabase || !session) return setIsAdmin(null);
-    supabase.rpc("is_admin").then(({ data }) => setIsAdmin(data === true));
-  }, [session]);
+    if (!supabase || !userId) return;
+    let current = true;
+    setAccess({ state: "checking" });
+    supabase.from("admin_users").select("role").eq("profile_id", userId).maybeSingle<{ role: Role }>().then(({ data, error }) => {
+      if (!current) return;
+      setAccess(error ? { state: "error", text: errorText(error) } : data ? { state: "ok", role: data.role } : { state: "none" });
+    });
+    return () => { current = false; };
+  }, [userId, attempt]);
 
   if (!supabase) return <main><p className="notice">Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.</p></main>;
+  if (session === undefined) return <main><p className="muted" role="status">Loading…</p></main>;
   if (!session) return <SignIn />;
-  if (isAdmin === false) {
+  if (access.state !== "ok") {
     return (
       <main>
-        <p className="notice">This account doesn&apos;t have admin access.</p>
+        <h1>BIGSHOR Admin</h1>
+        {access.state === "checking" && <p className="muted" role="status">Checking your access…</p>}
+        {access.state === "none" && <p className="notice">{session.user.email} doesn&apos;t have admin access.</p>}
+        {access.state === "error" && <p className="error" role="alert">{access.text} <button className="ghost" onClick={() => setAttempt(attempt + 1)}>Try again</button></p>}
         <button className="ghost" onClick={() => supabase!.auth.signOut()}>Sign out</button>
       </main>
     );
   }
 
+  const mine = tabs.filter((t) => t.roles.includes(access.role));
+  const View = (mine.find((t) => t.id === tab) ?? mine[0]).view;
   return (
     <main>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
+      <div className="row between">
         <h1>BIGSHOR Admin</h1>
-        <button className="ghost" onClick={() => supabase!.auth.signOut()}>Sign out</button>
+        <div className="row"><span className="muted">{session.user.email}</span><button className="ghost" onClick={() => supabase!.auth.signOut()}>Sign out</button></div>
       </div>
-      <nav className="tabs" role="tablist">
-        {(["review", "reports", "payouts"] as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-            {{ review: "Event review", reports: "Reports", payouts: "Payouts" }[t]}
-          </button>
-        ))}
+      <nav className="tabs" aria-label="Sections">
+        {mine.map((t) => <button key={t.id} aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>{t.label}</button>)}
       </nav>
-      {tab === "review" && <ReviewQueue />}
-      {tab === "reports" && <Reports />}
-      {tab === "payouts" && <Payouts />}
+      <View role={access.role} />
     </main>
   );
 }
 
 function SignIn() {
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
+  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
   const [error, setError] = useState<string | null>(null);
   return (
     <main style={{ maxWidth: 420 }}>
       <h1>BIGSHOR Admin</h1>
-      {sent ? (
-        <p>Check {email} for a sign-in link.</p>
+      {state === "sent" ? (
+        <>
+          <p role="status">If {email} has an admin account, a sign-in link is on its way.</p>
+          <button className="ghost" onClick={() => setState("idle")}>Use another email</button>
+        </>
       ) : (
         <form
           onSubmit={async (ev) => {
             ev.preventDefault();
-            const { error } = await supabase!.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-            if (error) setError(errorText(error));
-            else setSent(true);
+            setState("busy");
+            setError(null);
+            const { error } = await supabase!.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } });
+            // Never say whether an address has an account.
+            if (error && error.code !== "otp_disabled" && error.code !== "user_not_found") {
+              setError(errorText(error));
+              setState("idle");
+            } else setState("sent");
           }}
         >
           <label htmlFor="email">Work email</label>
-          <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <p><button className="button" type="submit">Send sign-in link</button></p>
-          {error && <p className="error">{error}</p>}
+          <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <p><button className="button" disabled={state === "busy"}>{state === "busy" ? "Sending…" : "Send sign-in link"}</button></p>
+          {error && <p className="error" role="alert">{error}</p>}
         </form>
       )}
     </main>
-  );
-}
-
-function useRows<T>(load: () => PromiseLike<{ data: T[] | null; error: unknown }>) {
-  const [rows, setRows] = useState<T[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reload = useCallback(() => {
-    load().then(({ data, error }) => {
-      if (error) setError(errorText(error));
-      else setRows(data ?? []);
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(reload, [reload]);
-  return { rows, error, setError, reload };
-}
-
-type ReviewRow = { id: string; title: string; starts_at: string; mode: string; organizers: { name: string; kyc_status: string } | null };
-
-function ReviewQueue() {
-  const { rows, error, setError, reload } = useRows<ReviewRow>(() =>
-    supabase!.from("events").select("id, title, starts_at, mode, organizers(name, kyc_status)").eq("status", "in_review").order("starts_at").returns<ReviewRow[]>(),
-  );
-  const [notes, setNotes] = useState<Record<string, string>>({});
-
-  async function decide(id: string, approve: boolean) {
-    const { error } = await supabase!.rpc("review_event", { p_event: id, p_approve: approve, p_note: notes[id] || null });
-    if (error) setError(errorText(error));
-    else reload();
-  }
-
-  if (!rows) return <p className="muted">Loading…</p>;
-  return (
-    <>
-      {error && <p className="error">{error}</p>}
-      {rows.length === 0 ? (
-        <p className="muted">Nothing waiting for review.</p>
-      ) : (
-        <table>
-          <thead><tr><th>Event</th><th>Organizer</th><th>Starts</th><th>Note to organizer</th><th /></tr></thead>
-          <tbody>
-            {rows.map((e) => (
-              <tr key={e.id}>
-                <td>{e.title}<div className="muted">{e.mode}</div></td>
-                <td>{e.organizers?.name}<div className="muted">KYC: {e.organizers?.kyc_status}</div></td>
-                <td>{when(e.starts_at)}</td>
-                <td><input aria-label={`Note for ${e.title}`} value={notes[e.id] ?? ""} onChange={(ev) => setNotes({ ...notes, [e.id]: ev.target.value })} /></td>
-                <td className="row">
-                  <button className="button" onClick={() => decide(e.id, true)}>Approve</button>
-                  <button className="ghost" onClick={() => decide(e.id, false)}>Request changes</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </>
-  );
-}
-
-type ReportRow = { id: string; target_type: string; target_id: string; reason: string; details: string | null; severity: number; created_at: string };
-
-function Reports() {
-  const { rows, error, setError, reload } = useRows<ReportRow>(() =>
-    supabase!.from("reports").select("id, target_type, target_id, reason, details, severity, created_at").eq("status", "open")
-      .order("severity").order("created_at").returns<ReportRow[]>(),
-  );
-
-  async function resolve(id: string, actioned: boolean) {
-    const action = actioned ? window.prompt("What action did you take?") : "dismissed";
-    if (!action) return;
-    const { error } = await supabase!.rpc("resolve_report", { p_report: id, p_actioned: actioned, p_action: action });
-    if (error) setError(errorText(error));
-    else reload();
-  }
-
-  if (!rows) return <p className="muted">Loading…</p>;
-  return (
-    <>
-      {error && <p className="error">{error}</p>}
-      {rows.length === 0 ? (
-        <p className="muted">No open reports.</p>
-      ) : (
-        <table>
-          <thead><tr><th>Priority</th><th>What</th><th>Reason</th><th>Reported</th><th /></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id}>
-                <td>{r.severity === 1 ? "Safety" : r.severity === 2 ? "Normal" : "Low"}</td>
-                <td>{r.target_type}<div className="muted">{r.target_id}</div></td>
-                <td>{r.reason}{r.details && <div className="muted">{r.details}</div>}</td>
-                <td>{when(r.created_at)}</td>
-                <td className="row">
-                  <button className="button" onClick={() => resolve(r.id, true)}>Action taken</button>
-                  <button className="ghost" onClick={() => resolve(r.id, false)}>Dismiss</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </>
-  );
-}
-
-type PayoutRow = { id: string; status: string; net_paise: number; created_at: string; organizers: { name: string } | null };
-
-function Payouts() {
-  const { rows, error } = useRows<PayoutRow>(() =>
-    supabase!.from("payouts").select("id, status, net_paise, created_at, organizers(name)").order("created_at", { ascending: false }).limit(100).returns<PayoutRow[]>(),
-  );
-  if (error) return <p className="error">{error}</p>;
-  if (!rows) return <p className="muted">Loading…</p>;
-  if (rows.length === 0) return <p className="muted">No payouts yet. They are created after events end and the hold period passes.</p>;
-  return (
-    <table>
-      <thead><tr><th>Organizer</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead>
-      <tbody>
-        {rows.map((p) => (
-          <tr key={p.id}><td>{p.organizers?.name}</td><td>{inr(p.net_paise)}</td><td>{p.status}</td><td>{when(p.created_at)}</td></tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

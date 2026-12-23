@@ -145,9 +145,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             if (_sentTo == null) ...[
               SegmentedButton<_Method>(
                 segments: const [
-                  ButtonSegment(value: _Method.username, label: Text('Username'), icon: Icon(Icons.person_outline)),
-                  ButtonSegment(value: _Method.phone, label: Text('Phone'), icon: Icon(Icons.phone_android)),
-                  ButtonSegment(value: _Method.email, label: Text('Email'), icon: Icon(Icons.mail_outline)),
+                  ButtonSegment(value: _Method.username, label: Text('Username', maxLines: 1)),
+                  ButtonSegment(value: _Method.phone, label: Text('Phone', maxLines: 1)),
+                  ButtonSegment(value: _Method.email, label: Text('Email', maxLines: 1)),
                 ],
                 selected: {_method},
                 showSelectedIcon: false,

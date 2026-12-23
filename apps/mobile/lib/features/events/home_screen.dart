@@ -226,7 +226,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// "Bengaluru ▾" above the events, to look at another city or all of them.
+/// The city button above the events, to look at another city or all of them.
 class _CityPicker extends StatelessWidget {
   const _CityPicker({required this.city, required this.cities, required this.onChanged});
   final String? city;
@@ -245,7 +245,20 @@ class _CityPicker extends StatelessWidget {
               const PopupMenuItem(value: '', child: Text('All cities')),
               for (final c in cities) PopupMenuItem(value: c, child: Text(c)),
             ],
-            child: Chip(avatar: const Icon(Icons.place_outlined, size: 18), label: Text('${city ?? 'All cities'}  ▾')),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(horizontal: BsSpace.md, vertical: BsSpace.xs),
+              decoration: ShapeDecoration(shape: StadiumBorder(side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant))),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.place_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: BsSpace.sm),
+                  Flexible(child: Text(city ?? 'All cities', overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge)),
+                  const Icon(Icons.arrow_drop_down_rounded),
+                ],
+              ),
+            ),
           ),
         ),
       );
