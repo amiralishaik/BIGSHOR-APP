@@ -172,7 +172,7 @@ export default async function EventPage({ params }: Props) {
 
       {guide && !ended && !cancelled && (
         <section aria-labelledby="first">
-          <h2 id="first">First time at {guide.name.toLowerCase()}?</h2>
+          <h2 id="first">If this is your first time</h2>
           <p>{guide.expect} {guide.firstTime}</p>
           <p className="muted">Worth bringing: {guide.bring.join(", ").toLowerCase()}.</p>
         </section>
