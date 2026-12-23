@@ -10,8 +10,14 @@ const securityHeaders = [
 ];
 
 const config: NextConfig = {
-  transpilePackages: ["@bigshor/design-tokens"],
+  transpilePackages: ["@bigshor/design-tokens", "@bigshor/content"],
   poweredByHeader: false,
+  // Older links and the app's settings use these names.
+  redirects: async () => [
+    { source: "/support", destination: "/help", permanent: false },
+    { source: "/community-guidelines", destination: "/guidelines", permanent: false },
+    { source: "/faq", destination: "/help", permanent: false },
+  ],
   headers: async () => [{ source: "/:path*", headers: securityHeaders }],
 };
 

@@ -323,9 +323,13 @@ class _TimeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => OutlinedButton(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(64), alignment: AlignmentDirectional.centerStart),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.all(BsSpace.lg),
+          alignment: AlignmentDirectional.centerStart,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BsRadius.field)),
+        ),
         onPressed: onTap,
-        child: Text(at == null ? label : '$label\n${formatEventDate(at!)}'),
+        child: Text(at == null ? label : [label, ...formatEventDate(at!).split(' · ')].join('\n')),
       );
 }
 

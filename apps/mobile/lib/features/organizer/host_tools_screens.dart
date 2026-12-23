@@ -146,7 +146,7 @@ class _DoorPlannerScreenState extends State<DoorPlannerScreen> {
       Slider(value: _minutes, min: 10, max: 120, divisions: 11, label: '${_minutes.round()} min', onChanged: (v) => setState(() => _minutes = v)),
       if (guests > 0) ...[
         Semantics(liveRegion: true, child: Text('Use ${plural(phones, 'phone')} to scan', style: AppTheme.display(28))),
-        Text('The queue clears in about ${minutesToClear(guests: guests, scanners: phones)} minutes. With one phone fewer it takes ${phones < 2 ? 'much longer' : '${minutesToClear(guests: guests, scanners: phones - 1)} minutes'}.'),
+        Text('The queue clears in about ${minutesToClear(guests: guests, scanners: phones)} minutes.${phones < 2 ? '' : ' With one phone fewer it takes ${minutesToClear(guests: guests, scanners: phones - 1)}.'}'),
       ],
       const Text('This counts on ten people a minute for each phone, with tickets open and ready. Bring a power bank for every phone, and put one extra person beside the queue for ticket problems.'),
     ]);

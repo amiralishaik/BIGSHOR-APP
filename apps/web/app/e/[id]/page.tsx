@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { formatRange, formatTime, formatDate, refundLines, safeJson, saleState, sortTiers, tierLabel } from "@/lib/events";
-import { eventById } from "@/lib/queries";
+import Link from "next/link";
+import { EventGrid } from "@/components/event-grid";
+import { Share } from "@/components/share";
+import { categoryGuide } from "@/lib/content";
+import { byDay, duration, fewLeft, googleCalendar, shareText, soon, timeSpan } from "@/lib/discover";
+import { formatRange, formatDate, refundLines, safeJson, saleState, sortTiers, tierLabel } from "@/lib/events";
+import { placeOf } from "@/lib/place";
+import { eventById, moreEvents } from "@/lib/queries";
 import { SITE_URL, type EventDetail } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -12,13 +18,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await eventById((await params).id);
   if (!event) return { title: "Event not found", robots: { index: false } };
   const description = event.summary ?? `${formatDate(event.starts_at)}${event.city ? `, ${event.city}` : ""}. Book on BIGSHOR.`;
-  const images = event.cover_url ? [event.cover_url] : undefined;
+  const images = event.cover_url ? [event.cover_url] : ["/opengraph-image"];
   return {
     title: event.title,
     description,
     alternates: { canonical: `/e/${event.id}` },
     openGraph: { title: event.title, description, url: `/e/${event.id}`, images },
-    twitter: { card: images ? "summary_large_image" : "summary", title: event.title, description, images },
+    twitter: { card: "summary_large_image", title: event.title, description, images },
   };
 }
 
@@ -56,12 +62,29 @@ export default async function EventPage({ params }: Props) {
   const cancelled = event.status === "cancelled";
   const tiers = sortTiers(event.ticket_tiers);
   const canBook = !ended && !cancelled && tiers.some((t) => saleState(t) === "on_sale");
-  const address = [event.venues?.name, event.venues?.address].filter(Boolean).join(", ") || event.city || "";
-  const sessions = [...event.event_sessions].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const address = placeOf(event);
+  const days = byDay(event.event_sessions);
+  const near = cancelled ? null : soon(event.starts_at, event.ends_at);
+  const few = cancelled ? null : fewLeft(tiers);
+  const guide = event.categories && categoryGuide(event.categories.slug);
+  const [fromHost, similar] = await Promise.all([
+    moreEvents("organizer_id", event.organizers?.id, event.id),
+    moreEvents("categories.slug", event.categories?.slug, event.id),
+  ]);
+  const alsoLike = similar.filter((e) => !fromHost.some((h) => h.id === e.id));
+  const crumbs = {
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [["Events", SITE_URL], ...(event.categories ? [[event.categories.name, `${SITE_URL}/?category=${event.categories.slug}`]] : []), [event.title, `${SITE_URL}/e/${event.id}`]]
+      .map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })),
+  };
 
   return (
     <main className="event">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(structuredData(event)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson([structuredData(event), crumbs]) }} />
+      <nav aria-label="Breadcrumb" className="crumbs">
+        <Link href="/">Events</Link>
+        {event.categories && <> <span aria-hidden="true">/</span> <Link href={`/?category=${event.categories.slug}`}>{event.categories.name}</Link></>}
+      </nav>
       {cancelled && (
         <p className="notice" role="status">
           This event was cancelled{event.cancelled_reason ? `: ${event.cancelled_reason}` : "."} Everyone who booked gets a full refund.
@@ -70,29 +93,42 @@ export default async function EventPage({ params }: Props) {
       {ended && !cancelled && <p className="notice" role="status">This event has ended.</p>}
       {event.cover_url && <img className="hero" src={event.cover_url} alt="" width={1280} height={720} fetchPriority="high" />}
       <h1>{event.title}</h1>
+      {(near || few) && <p>{near && <span className="tag">{near}</span>}{few && <span className="few">{few}</span>}</p>}
       <p className="muted">
-        <time dateTime={event.starts_at}>{formatRange(event.starts_at, event.ends_at)}</time>
+        <time dateTime={event.starts_at}>{formatRange(event.starts_at, event.ends_at)}</time> ({duration(event.starts_at, event.ends_at)})
         <br />
         {event.mode === "online" ? "Online. The joining link is shown to ticket holders in the app." : (
           <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} rel="noreferrer">{address}</a>
         )}
         {event.mode === "hybrid" && " and online"}
-        {event.organizers && <><br />Hosted by {event.organizers.name}</>}
+        {event.organizers && <><br />Hosted by {event.organizers.name}{event.organizers.kyc_status === "verified" && " (verified)"}</>}
       </p>
+      <Share text={shareText(event, address, SITE_URL)} url={`${SITE_URL}/e/${event.id}`} />
+      {!ended && !cancelled && (
+        <div className="actions">
+          <a className="quiet" href={`/e/${event.id}/calendar.ics`} download>Add to calendar</a>
+          <a className="quiet" href={googleCalendar(event, address, SITE_URL)} target="_blank" rel="noreferrer">Google Calendar</a>
+        </div>
+      )}
       {event.summary && <p className="lead">{event.summary}</p>}
       {event.description && <p className="prose">{event.description}</p>}
 
-      {sessions.length > 0 && (
+      {days.length > 0 && (
         <section aria-labelledby="agenda">
           <h2 id="agenda">Agenda</h2>
-          <ol className="tiers">
-            {sessions.map((s) => (
-              <li key={s.id}>
-                <span><strong>{s.title}</strong>{s.description && <><br />{s.description}</>}{s.location && <><br /><span className="muted">{s.location}</span></>}</span>
-                <time className="nowrap" dateTime={s.starts_at}>{formatTime(s.starts_at)}</time>
-              </li>
-            ))}
-          </ol>
+          {days.map((d) => (
+            <div key={d.day}>
+              {days.length > 1 && <h3>{d.day}</h3>}
+              <ol className="tiers">
+                {d.items.map((s) => (
+                  <li key={s.id}>
+                    <span><strong>{s.title}</strong>{s.description && <><br />{s.description}</>}{s.location && <><br /><span className="muted">{s.location}</span></>}</span>
+                    <time className="nowrap" dateTime={s.starts_at}>{timeSpan(s.starts_at, s.ends_at)}</time>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </section>
       )}
 
@@ -100,7 +136,7 @@ export default async function EventPage({ params }: Props) {
         <section aria-labelledby="speakers">
           <h2 id="speakers">Speakers</h2>
           <ul className="people">
-            {event.speakers.map((s) => <li key={s.id}><strong>{s.name}</strong>{s.title && <span className="muted">{s.title}</span>}</li>)}
+            {event.speakers.map((s) => <li key={s.id}><strong>{s.name}</strong>{s.title && <span className="muted">{s.title}</span>}{s.bio && <span>{s.bio}</span>}</li>)}
           </ul>
         </section>
       )}
@@ -133,6 +169,22 @@ export default async function EventPage({ params }: Props) {
           <ul>{refundLines(event.refund_policy).map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       )}
+
+      {guide && !ended && !cancelled && (
+        <section aria-labelledby="first">
+          <h2 id="first">First time at {guide.name.toLowerCase()}?</h2>
+          <p>{guide.expect} {guide.firstTime}</p>
+          <p className="muted">Worth bringing: {guide.bring.join(", ").toLowerCase()}.</p>
+        </section>
+      )}
+
+      {event.organizers?.description && (
+        <section aria-labelledby="host"><h2 id="host">About {event.organizers.name}</h2><p className="prose">{event.organizers.description}</p></section>
+      )}
+
+      <p><Link href="/help">Questions about booking or refunds?</Link> · <Link href="/safety">Staying safe at events</Link></p>
+      {fromHost.length > 0 && <section aria-labelledby="more"><h2 id="more">More from {event.organizers?.name}</h2><EventGrid events={fromHost} heading="h3" /></section>}
+      {alsoLike.length > 0 && <section aria-labelledby="like"><h2 id="like">You may also like</h2><EventGrid events={alsoLike} heading="h3" /></section>}
     </main>
   );
 }
