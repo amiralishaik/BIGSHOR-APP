@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,6 +15,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
+import '../events/home_screen.dart';
+import '../events/saved_searches.dart';
 
 /// Signs out on this phone. Works offline too: the local session goes first, and tickets kept for
 /// offline use are wiped so the next person on this phone can't open them.
@@ -19,6 +24,10 @@ Future<void> signOut(WidgetRef ref) async {
   final db = ref.read(supabaseProvider);
   final prefs = ref.read(prefsProvider);
   await TicketCache.clear(prefs);
+  await clearPersonalData(prefs);
+  for (final p in <ProviderOrFamily>[recentSearchesProvider, recentlyViewedProvider, starredSessionsProvider, checklistDoneProvider, draftsProvider, eventNotesProvider, savedSearchesProvider, homeCityProvider, helpVotesProvider]) {
+    ref.invalidate(p);
+  }
   try {
     await db.auth.signOut(scope: SignOutScope.local);
   } catch (_) {
@@ -70,6 +79,51 @@ class SettingsScreen extends ConsumerWidget {
                     onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
                   ),
                 ),
+                const SectionTitle('Reading and movement', padding: pad),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('Text size', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: BsSpace.sm),
+                      Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
+                        for (final s in TextSize.values)
+                          ChoiceChip(label: Text(s.label), selected: ref.watch(textSizeProvider) == s, onSelected: (_) => ref.read(textSizeProvider.notifier).set(s)),
+                      ]),
+                    ],
+                  ),
+                ),
+                RowGroup(children: [
+                  _PrefSwitch(highContrastProvider, title: 'Stronger contrast', subtitle: 'Black and white text, and clearer edges'),
+                  _PrefSwitch(reduceMotionProvider, title: 'Turn off animations', subtitle: 'Screens and buttons change without moving'),
+                  _PrefSwitch(clock24Provider, title: '24-hour clock', subtitle: 'Shows 19:00 instead of 7:00 pm'),
+                ]),
+                const SectionTitle('On this phone', padding: pad),
+                RowGroup(children: [
+                  ListTile(
+                    title: const Text('Open the app on'),
+                    trailing: DropdownButton<StartTab>(
+                      value: ref.watch(startTabProvider),
+                      underline: const SizedBox.shrink(),
+                      items: [for (final t in StartTab.values) DropdownMenuItem(value: t, child: Text(t.label))],
+                      onChanged: (t) => ref.read(startTabProvider.notifier).set(t!),
+                    ),
+                  ),
+                  _PrefSwitch(dataSaverProvider, title: 'Data saver', subtitle: 'Shows colours instead of downloading pictures'),
+                  _PrefSwitch(hapticsProvider, title: 'Vibration', subtitle: 'Small taps you can feel'),
+                  ListTile(
+                    title: const Text('Clear searches and recently viewed'),
+                    subtitle: const Text('Your tickets and saved events stay'),
+                    onTap: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final ok = await confirm(context, icon: Icons.cleaning_services_rounded, title: 'Clear your history?', message: 'Recent searches and recently viewed events are removed from this phone.', action: 'Clear', cancel: 'Keep it');
+                      if (!ok) return;
+                      clearHistory(ref);
+                      messenger.showSnackBar(const SnackBar(content: Text('History cleared.')));
+                    },
+                  ),
+                ]),
                 const SectionTitle('Account', padding: pad),
                 RowGroup(children: [
                   ListTile(leading: const Icon(Icons.receipt_long_outlined), title: const Text('Orders and refunds'), trailing: go, onTap: () => context.push('/orders')),
@@ -82,12 +136,15 @@ class SettingsScreen extends ConsumerWidget {
                     onTap: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _PasswordSheet()),
                   ),
                 ]),
-                const SectionTitle('Help and legal', padding: pad),
+                const SectionTitle('Help and about', padding: pad),
                 RowGroup(children: [
-                  ListTile(leading: const Icon(Icons.help_outline_rounded), title: const Text('Help and support'), trailing: out, onTap: () => openLink(context, BigshorLinks.support)),
-                  ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Community guidelines'), trailing: out, onTap: () => openLink(context, BigshorLinks.guidelines)),
+                  ListTile(leading: const Icon(Icons.help_outline_rounded), title: const Text('Help'), trailing: go, onTap: () => context.push('/help')),
+                  ListTile(leading: const Icon(Icons.health_and_safety_outlined), title: const Text('Safety tips and helplines'), trailing: go, onTap: () => context.push('/safety')),
+                  ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Community guidelines'), trailing: go, onTap: () => context.push('/guidelines')),
+                  ListTile(leading: const Icon(Icons.lock_outline_rounded), title: const Text('Your information'), trailing: go, onTap: () => context.push('/your-data')),
                   ListTile(leading: const Icon(Icons.description_outlined), title: const Text('Terms'), trailing: out, onTap: () => openLink(context, BigshorLinks.terms)),
                   ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('Privacy policy'), trailing: out, onTap: () => openLink(context, BigshorLinks.privacy)),
+                  ListTile(leading: const Icon(Icons.new_releases_outlined), title: const Text('What\'s new'), trailing: go, onTap: () => context.push('/whats-new')),
                   ListTile(
                     leading: const Icon(Icons.code_rounded),
                     title: const Text('Open-source licences'),
@@ -103,7 +160,17 @@ class SettingsScreen extends ConsumerWidget {
                     child: const Text('Delete account'),
                   ),
                 ),
-                Text('BIGSHOR ${AppConfig.version}', textAlign: TextAlign.center, style: TextStyle(color: scheme.onSurfaceVariant)),
+                Center(
+                  child: TextButton(
+                    style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
+                    // Handy when telling support which version has the problem.
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: 'BIGSHOR ${AppConfig.version}, ${defaultTargetPlatform.name}'));
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Version copied.')));
+                    },
+                    child: const Text('BIGSHOR ${AppConfig.version}'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -111,6 +178,17 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _PrefSwitch extends ConsumerWidget {
+  const _PrefSwitch(this.pref, {required this.title, required this.subtitle});
+  final BoolPrefProvider pref;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      SwitchListTile(title: Text(title), subtitle: Text(subtitle), value: ref.watch(pref), onChanged: ref.read(pref.notifier).set);
 }
 
 class _PasswordSheet extends ConsumerStatefulWidget {

@@ -1,17 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/prefs.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/adaptive_scaffold.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
+import 'categories.dart';
 import 'event_card.dart';
 import 'event_filter.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
+import 'filter_sheet.dart';
+import 'saved_searches.dart';
 
 final exploreFilterProvider = NotifierProvider<_FilterNotifier, EventFilter>(_FilterNotifier.new);
 
@@ -21,10 +26,24 @@ class _FilterNotifier extends Notifier<EventFilter> {
   void set(EventFilter value) => state = value;
 }
 
+/// The filter behind a link such as `/explore?show=free`. Anything unknown shows everything.
+EventFilter presetFilter(String? show) => switch (show) {
+      'today' => const EventFilter(date: DateFilter.today),
+      'tomorrow' => const EventFilter(date: DateFilter.tomorrow),
+      'weekend' => const EventFilter(date: DateFilter.weekend),
+      'free' => const EventFilter(freeOnly: true),
+      'online' => const EventFilter(onlineOnly: true),
+      'new' => const EventFilter(sort: EventSort.newest),
+      _ => const EventFilter(),
+    };
+
 final exploreResultsProvider = FutureProvider<List<EventSummary>>((ref) => ref.watch(eventRepositoryProvider).search(ref.watch(exploreFilterProvider)));
 
 class ExploreScreen extends ConsumerStatefulWidget {
-  const ExploreScreen({super.key, this.initialQuery, this.initialCategory});
+  const ExploreScreen({super.key, this.initialQuery, this.initialCategory, this.initialShow});
+
+  /// A ready-made filter to start on, from Home (`/explore?show=weekend`).
+  final String? initialShow;
 
   /// Search to run on open (`/explore?q=music`).
   final String? initialQuery;
@@ -51,12 +70,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   @override
   void didUpdateWidget(ExploreScreen old) {
     super.didUpdateWidget(old);
-    if (widget.initialQuery != old.initialQuery || widget.initialCategory != old.initialCategory) _applyRoute();
+    if (widget.initialQuery != old.initialQuery || widget.initialCategory != old.initialCategory || widget.initialShow != old.initialShow) _applyRoute();
   }
 
   /// Starts from what the link asked for. A plain visit to the tab keeps the current search.
   Future<void> _applyRoute() async {
-    if (widget.initialQuery == null && widget.initialCategory == null) return;
+    if (widget.initialQuery == null && widget.initialCategory == null && widget.initialShow == null) return;
     _controller.text = widget.initialQuery ?? '';
     // Providers can't be changed during build, so set the filter just after.
     await Future<void>.value();
@@ -70,7 +89,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       }
     }
     if (!mounted) return;
-    ref.read(exploreFilterProvider.notifier).set(EventFilter(text: widget.initialQuery ?? '', categoryId: categoryId));
+    ref.read(exploreFilterProvider.notifier).set(presetFilter(widget.initialShow).copyWith(text: widget.initialQuery ?? '', categoryId: () => categoryId));
   }
 
   @override
@@ -97,12 +116,35 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     _set(ref.read(exploreFilterProvider).copyWith(text: v));
   }
 
+  Future<void> _openFilters(EventFilter filter, List<String> cities) async {
+    final f = await showFilterSheet(context, filter, cities: cities);
+    if (f != null && mounted) _set(f);
+  }
+
+  void _runSaved(SavedSearch s) {
+    _controller.text = s.filter.text;
+    _focus.unfocus();
+    _set(s.filter);
+  }
+
   @override
   Widget build(BuildContext context) {
     final filter = ref.watch(exploreFilterProvider);
     final results = ref.watch(exploreResultsProvider);
     final recent = ref.watch(recentSearchesProvider);
+    final saved = ref.watch(savedSearchesProvider);
+    final compact = ref.watch(compactListProvider);
+    final all = ref.watch(upcomingEventsProvider).value ?? const <EventSummary>[];
+    final cities = {for (final e in all) if (!e.isOnline && (e.city ?? '').isNotEmpty) e.city!}.toList()..sort();
+    final category = (ref.watch(categoriesProvider).value ?? const <EventCategory>[]).where((c) => c.id == filter.categoryId).firstOrNull;
     final columns = WindowSize.of(context) == WindowSize.compact ? 1 : 2;
+    final typed = _controller.text.trim().toLowerCase();
+    final searching = filter.isActive || filter.text.trim().isNotEmpty;
+    // Titles that match while typing, from events already on the phone.
+    final titles = !_focus.hasFocus || typed.length < 2 ? const <EventSummary>[] : all.where((e) => e.title.toLowerCase().split(' ').any((w) => w.startsWith(typed)) || e.title.toLowerCase().startsWith(typed)).take(4).toList();
+    final list = results.value ?? const <EventSummary>[];
+    // Day headings only make sense when the list is in date order.
+    final groups = filter.sort == EventSort.soonest ? groupByWhen(list) : [(label: '', events: list)];
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -111,7 +153,16 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
           child: CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              const SliverToBoxAdapter(child: ScreenHeader(title: 'Explore')),
+              SliverToBoxAdapter(
+                child: ScreenHeader(
+                  title: 'Explore',
+                  trailing: IconButton(
+                    tooltip: compact ? 'Show big cards' : 'Show a compact list',
+                    icon: Icon(compact ? Icons.view_agenda_outlined : Icons.view_list_rounded),
+                    onPressed: () => ref.read(compactListProvider.notifier).set(!compact),
+                  ),
+                ),
+              ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -138,67 +189,137 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   ),
                 ),
               ),
-              if (_focus.hasFocus && _controller.text.isEmpty && recent.isNotEmpty)
+              if (titles.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+                    child: Column(children: [
+                      for (final e in titles)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.event_rounded),
+                          title: Text(e.title),
+                          subtitle: Text(formatEventDate(e.startsAt)),
+                          onTap: () => context.push('/e/${e.id}'),
+                        ),
+                    ]),
+                  ),
+                ),
+              if (_focus.hasFocus && _controller.text.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.sm, BsSpace.lg, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(children: [
-                          Expanded(child: Text('Recent searches', style: Theme.of(context).textTheme.labelMedium)),
-                          TextButton(onPressed: ref.read(recentSearchesProvider.notifier).clear, child: const Text('Clear')),
+                        if (recent.isNotEmpty) ...[
+                          Row(children: [
+                            Expanded(child: Text('Recent searches', style: Theme.of(context).textTheme.labelMedium)),
+                            TextButton(onPressed: ref.read(recentSearchesProvider.notifier).clear, child: const Text('Clear')),
+                          ]),
+                          for (final q in recent)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.history_rounded),
+                              title: Text(q),
+                              trailing: IconButton(tooltip: 'Remove $q', icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => ref.read(recentSearchesProvider.notifier).remove(q)),
+                              onTap: () => _submit(q),
+                            ),
+                        ],
+                        const SizedBox(height: BsSpace.sm),
+                        Text('Try', style: Theme.of(context).textTheme.labelMedium),
+                        const SizedBox(height: BsSpace.xs),
+                        Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
+                          for (final q in _ideas) ActionChip(label: Text(q), onPressed: () => _submit(q)),
                         ]),
-                        for (final q in recent)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.history_rounded),
-                            title: Text(q),
-                            onTap: () => _submit(q),
-                          ),
                       ],
                     ),
                   ),
                 ),
-              SliverToBoxAdapter(child: _Filters(filter: filter, onChanged: _set)),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, 120),
-                sliver: results.hasValue && results.value!.isNotEmpty
-                    ? SliverList.separated(
-                        itemCount: (results.value!.length / columns).ceil(),
-                        separatorBuilder: (_, _) => const SizedBox(height: BsSpace.lg),
-                        itemBuilder: (_, row) => Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (var c = 0; c < columns; c++) ...[
-                              if (c > 0) const SizedBox(width: BsSpace.lg),
-                              Expanded(
-                                child: row * columns + c < results.value!.length ? EventCard(event: results.value![row * columns + c]) : const SizedBox.shrink(),
-                              ),
-                            ],
+              if (saved.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.md, BsSpace.lg, 0),
+                    child: Row(spacing: BsSpace.sm, children: [
+                      for (final s in saved)
+                        InputChip(
+                          avatar: const Icon(Icons.bookmark_rounded, size: 18),
+                          label: Text(s.name),
+                          onPressed: () => _runSaved(s),
+                          deleteButtonTooltipMessage: 'Remove this saved search',
+                          onDeleted: () => ref.read(savedSearchesProvider.notifier).remove(s),
+                        ),
+                    ]),
+                  ),
+                ),
+              SliverToBoxAdapter(child: _Filters(filter: filter, onChanged: _set, onOpen: () => _openFilters(filter, cities))),
+              if (results.hasValue && list.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.sm, BsSpace.sm),
+                    child: Row(children: [
+                      Expanded(child: Semantics(liveRegion: true, child: Text(plural(list.length, 'event'), style: Theme.of(context).textTheme.labelLarge))),
+                      if (searching && !ref.watch(savedSearchesProvider.notifier).contains(filter))
+                        TextButton.icon(
+                          icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                          label: const Text('Save this search'),
+                          onPressed: () {
+                            ref.read(savedSearchesProvider.notifier).add(describeFilter(filter, category: category?.name), filter);
+                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Search saved on this phone.')));
+                          },
+                        ),
+                    ]),
+                  ),
+                ),
+              if (category != null && categoryGuide(slug: category.slug) != null)
+                SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg), child: CategoryGuideCard(guide: categoryGuide(slug: category.slug)!))),
+              if (list.isNotEmpty)
+                for (final g in groups) ...[
+                  if (g.label.isNotEmpty) SliverToBoxAdapter(child: SectionTitle(g.label, count: g.events.length, padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.sm, BsSpace.lg, BsSpace.md))),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.xl),
+                    sliver: SliverList.separated(
+                      itemCount: (g.events.length / columns).ceil(),
+                      separatorBuilder: (_, _) => SizedBox(height: compact ? BsSpace.xs : BsSpace.lg),
+                      itemBuilder: (_, row) => Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var c = 0; c < columns; c++) ...[
+                            if (c > 0) const SizedBox(width: BsSpace.lg),
+                            Expanded(
+                              child: row * columns + c < g.events.length
+                                  ? (compact ? EventRow(event: g.events[row * columns + c]) : EventCard(event: g.events[row * columns + c]))
+                                  : const SizedBox.shrink(),
+                            ),
                           ],
-                        ),
-                      )
-                    : SliverToBoxAdapter(
-                        child: AsyncView(
-                          value: results,
-                          onRetry: () => ref.invalidate(exploreResultsProvider),
-                          builder: (_) => filter.isActive || filter.text.trim().isNotEmpty
-                              ? EmptyState(
-                                  icon: Icons.search_off_rounded,
-                                  title: 'No matching events',
-                                  message: 'Try a different word, or remove a filter.',
-                                  actionLabel: 'Show all events',
-                                  onAction: () {
-                                    _controller.clear();
-                                    _set(EventFilter(sort: filter.sort));
-                                  },
-                                )
-                              : const EmptyState(icon: Icons.event_busy_outlined, title: 'No upcoming events yet', message: 'New events are added every week.'),
-                        ),
+                        ],
                       ),
-              ),
+                    ),
+                  ),
+                ]
+              else
+                SliverToBoxAdapter(
+                  child: AsyncView(
+                    value: results,
+                    onRetry: () => ref.invalidate(exploreResultsProvider),
+                    builder: (_) => searching
+                        ? EmptyState(
+                            icon: Icons.search_off_rounded,
+                            title: 'No matching events',
+                            message: filter.activeCount > 0 ? 'You have ${plural(filter.activeCount, 'filter')} on. Remove one, or try a different word.' : 'Try a different word.',
+                            actionLabel: 'Show all events',
+                            onAction: () {
+                              _controller.clear();
+                              _set(EventFilter(sort: filter.sort));
+                            },
+                          )
+                        : const EmptyState(icon: Icons.event_busy_outlined, title: 'No upcoming events yet', message: 'New events are added every week.'),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
           ),
         ),
@@ -207,26 +328,74 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   }
 }
 
-/// Sort and filter chips in one scrolling row, then categories in another.
+/// Searches that work in any city, for when the box is empty.
+const _ideas = ['Live music', 'Stand-up', 'Pottery', 'Startups', 'Football', 'Trek', 'Food', 'Open mic'];
+
+/// What to expect at this kind of event. Folded until tapped, so the events stay in view.
+class CategoryGuideCard extends StatelessWidget {
+  const CategoryGuideCard({super.key, required this.guide});
+  final CategoryGuide guide;
+
+  @override
+  Widget build(BuildContext context) => Card(
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          shape: const Border(),
+          leading: const Icon(Icons.lightbulb_outline_rounded),
+          title: Text('New to ${guide.name.toLowerCase()}?'),
+          subtitle: Text(guide.line),
+          childrenPadding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(guide.expect),
+            const SizedBox(height: BsSpace.md),
+            const Text('Bring', style: TextStyle(fontWeight: FontWeight.w700)),
+            for (final b in guide.bring) Text('• $b'),
+            const SizedBox(height: BsSpace.md),
+            const Text('First time?', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(guide.firstTime),
+          ],
+        ),
+      );
+}
+
+/// The Filters button, sort and quick chips in one scrolling row, then the filters that are on.
 class _Filters extends ConsumerWidget {
-  const _Filters({required this.filter, required this.onChanged});
+  const _Filters({required this.filter, required this.onChanged, required this.onOpen});
   final EventFilter filter;
   final ValueChanged<EventFilter> onChanged;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesProvider).value ?? const [];
+    final n = filter.activeCount;
     Widget row(List<Widget> chips) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
           child: Row(spacing: BsSpace.sm, children: chips),
         );
+    // Filters without a quick chip get one here, so everything that is on can be seen and removed.
+    final extra = <(String, EventFilter)>[
+      if (filter.date == DateFilter.month || filter.date == DateFilter.week || filter.date == DateFilter.custom) (datesLabel(filter), filter.copyWith(date: DateFilter.any)),
+      if (filter.dayPart != null) (filter.dayPart!.label, filter.copyWith(dayPart: () => null)),
+      if (filter.maxPricePaise != null) ('Up to ${formatPaise(filter.maxPricePaise!)}', filter.copyWith(maxPricePaise: () => null)),
+      if (filter.inPersonOnly) ('In person', filter.copyWith(inPersonOnly: false)),
+      if (filter.availableOnly) ('Tickets left', filter.copyWith(availableOnly: false)),
+      if (filter.city != null) (filter.city!, filter.copyWith(city: () => null)),
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: BsSpace.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           row([
+            ActionChip(
+              avatar: const Icon(Icons.tune_rounded, size: 18),
+              label: Text(n == 0 ? 'Filters' : 'Filters · $n'),
+              tooltip: n == 0 ? 'Filters' : 'Filters, $n on',
+              onPressed: onOpen,
+            ),
             PopupMenuButton<EventSort>(
               tooltip: 'Sort',
               initialValue: filter.sort,
@@ -234,13 +403,15 @@ class _Filters extends ConsumerWidget {
               itemBuilder: (_) => [for (final s in EventSort.values) PopupMenuItem(value: s, child: Text(s.label))],
               child: Chip(avatar: const Icon(Icons.swap_vert_rounded, size: 18), label: Text(filter.sort.label)),
             ),
-            for (final d in DateFilter.values.skip(1))
+            for (final (label, without) in extra)
+              InputChip(label: Text(label), selected: true, showCheckmark: false, onDeleted: () => onChanged(without), deleteButtonTooltipMessage: 'Remove $label'),
+            for (final d in const [DateFilter.today, DateFilter.tomorrow, DateFilter.weekend])
               FilterChip(
                 label: Text(d.label),
                 selected: filter.date == d,
                 onSelected: (on) => onChanged(filter.copyWith(date: on ? d : DateFilter.any)),
               ),
-            FilterChip(label: const Text('Free'), selected: filter.freeOnly, onSelected: (on) => onChanged(filter.copyWith(freeOnly: on))),
+            FilterChip(label: const Text('Free'), selected: filter.freeOnly, onSelected: (on) => onChanged(filter.copyWith(freeOnly: on, maxPricePaise: on ? () => null : null))),
             FilterChip(label: const Text('Online'), selected: filter.onlineOnly, onSelected: (on) => onChanged(filter.copyWith(onlineOnly: on))),
           ]),
           if (categories.isNotEmpty) ...[

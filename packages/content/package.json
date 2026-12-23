@@ -1,0 +1,8 @@
+{
+  "name": "@bigshor/content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { "./content.json": "./dist/content.json" },
+  "scripts": { "build": "node build.mjs", "test": "node --test" }
+}

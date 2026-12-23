@@ -39,21 +39,32 @@ class _AboutTab extends ConsumerWidget {
                 text: e.isOnline ? 'Online event' : [?e.venueName, ?e.venueAddress, ?e.city].join(', '),
               ),
               if (e.category != null) _Line(icon: Icons.sell_outlined, text: e.category!),
+              _Line(icon: Icons.timelapse_rounded, text: 'Lasts ${durationLabel(e.startsAt, e.endsAt)}'),
+              if (DateTime.now().timeZoneOffset != const Duration(hours: 5, minutes: 30))
+                const _Line(icon: Icons.public_rounded, text: 'Times are shown in your phone\'s time zone.'),
               const SizedBox(height: BsSpace.sm),
               if (!e.isCancelled && !e.isPast)
                 Wrap(
                   spacing: BsSpace.sm,
                   children: [
-                    ActionChip(avatar: const Icon(Icons.edit_calendar_outlined, size: 18), label: const Text('Add to calendar'), onPressed: () => openLink(context, calendarLink(e))),
+                    ActionChip(avatar: const Icon(Icons.edit_calendar_outlined, size: 18), label: const Text('Add to calendar'), onPressed: () => showCalendarSheet(context, CalendarEntry.of(e), googleLink: calendarLink(e))),
                     if (maps != null) ActionChip(avatar: const Icon(Icons.directions_outlined, size: 18), label: const Text('Directions'), onPressed: () => openLink(context, maps)),
+                    if (!e.isOnline && (e.venueAddress ?? '').isNotEmpty)
+                      ActionChip(
+                        avatar: const Icon(Icons.copy_rounded, size: 18),
+                        label: const Text('Copy address'),
+                        onPressed: () => copyText(context, [?e.venueName, ?e.venueAddress, ?e.city].join(', '), 'Address copied.'),
+                      ),
                   ],
                 ),
               const SizedBox(height: BsSpace.md),
               if (e.summary != null) Text(e.summary!, style: theme.textTheme.bodyLarge),
-              if (e.description != null) ...[const SizedBox(height: BsSpace.md), Text(e.description!)],
+              if (e.description != null) ...[const SizedBox(height: BsSpace.md), LinkedText(e.description!, foldAfter: 8)],
+              _MyNote(event: e),
+              _Details(eventId: e.id),
               if (sessions.isNotEmpty) ...[
                 const SectionTitle('Agenda', padding: heading),
-                for (final s in sessions) _SessionRow(session: s, speakers: speakers),
+                _Agenda(sessions: sessions, speakers: speakers),
               ],
               if (speakers.isNotEmpty) ...[
                 const SectionTitle('Speakers', padding: heading),
@@ -61,9 +72,18 @@ class _AboutTab extends ConsumerWidget {
               ],
               if (e.tiers.any((t) => t.pricePaise > 0)) ...[
                 const SectionTitle('Refunds', padding: heading),
+                if (nextRefundDeadline(e.refundPolicy, e.startsAt) case final d? when !e.isCancelled && !e.isPast)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: BsSpace.sm),
+                    child: Text('Cancel by ${formatEventDate(d.by)} to get ${d.percent >= 100 ? 'the full ticket price' : '${d.percent}%'} back.', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ),
                 for (final line in refundPolicyLines(e.refundPolicy)) Padding(padding: const EdgeInsets.only(bottom: BsSpace.xs), child: Text('• $line')),
               ],
+              _HostCard(event: e),
+              _Questions(event: e),
               _Reviews(event: e),
+              if (!e.isPast && !e.isCancelled) _BeforeYouGo(event: e),
+              EventRail(title: 'You may also like', padding: EdgeInsets.zero, events: similarEvents(e, ref.watch(upcomingEventsProvider).value ?? const [])),
             ],
           ),
         ),
@@ -115,14 +135,16 @@ class _Line extends StatelessWidget {
       );
 }
 
-class _SessionRow extends StatelessWidget {
+class _SessionRow extends ConsumerWidget {
   const _SessionRow({required this.session, required this.speakers});
   final Map<String, dynamic> session;
   final List<Map<String, dynamic>> speakers;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final id = session['id'] as String?;
+    final starred = ref.watch(starredSessionsProvider).contains(id);
     final ids = (session['speaker_ids'] as List?) ?? const [];
     final names = [for (final s in speakers) if (ids.contains(s['id'])) s['name'] as String];
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
@@ -142,6 +164,13 @@ class _SessionRow extends StatelessWidget {
               ],
             ),
           ),
+          if (id != null)
+            IconButton(
+              tooltip: starred ? 'Remove from my plan' : 'Add to my plan',
+              isSelected: starred,
+              icon: Icon(starred ? Icons.star_rounded : Icons.star_outline_rounded),
+              onPressed: () => ref.read(starredSessionsProvider.notifier).toggle(id),
+            ),
         ],
       ),
     );
@@ -162,19 +191,29 @@ class _SpeakerRow extends StatelessWidget {
           size: 48,
         ),
         title: Text(speaker['name'] as String),
-        subtitle: (speaker['title'] ?? speaker['bio']) == null ? null : Text([?speaker['title'] as String?, ?speaker['bio'] as String?].join('\n')),
+        subtitle: (speaker['title'] ?? speaker['bio']) == null ? null : Text([?speaker['title'] as String?, ?speaker['bio'] as String?].join('\n'), maxLines: 3, overflow: TextOverflow.ellipsis),
+        onTap: () => _showSpeaker(context, speaker),
       );
 }
 
 /// Average, list, and a way to write one. Only people who were checked in can, once the event is over (server rule).
-class _Reviews extends ConsumerWidget {
+class _Reviews extends ConsumerStatefulWidget {
   const _Reviews({required this.event});
   final EventSummary event;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Reviews> createState() => _ReviewsState();
+}
+
+class _ReviewsState extends ConsumerState<_Reviews> {
+  bool _lowestFirst = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final event = widget.event;
     if (!event.isPast || event.isCancelled) return const SizedBox.shrink();
-    final list = ref.watch(_reviewsProvider(event.id)).value ?? const [];
+    final newest = ref.watch(_reviewsProvider(event.id)).value ?? const [];
+    final list = _lowestFirst ? ([...newest]..sort((a, b) => (a['rating'] as int).compareTo(b['rating'] as int))) : newest;
     final me = ref.watch(currentUserIdProvider);
     final mine = list.where((r) => r['profile_id'] == me).firstOrNull;
     final attended = ref.watch(myTicketsForEventProvider(event.id)).any((t) => t['status'] == 'checked_in');
@@ -190,6 +229,16 @@ class _Reviews extends ConsumerWidget {
             const SizedBox(width: BsSpace.md),
             _Stars(averageRating(list).round()),
           ]),
+        if (list.length > 1) _RatingBars(counts: ratingCounts(list)),
+        if (list.length > 2)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => setState(() => _lowestFirst = !_lowestFirst),
+              icon: const Icon(Icons.swap_vert_rounded, size: 18),
+              label: Text(_lowestFirst ? 'Lowest first' : 'Newest first'),
+            ),
+          ),
         if (attended)
           Align(
             alignment: AlignmentDirectional.centerStart,

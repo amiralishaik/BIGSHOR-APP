@@ -5,6 +5,8 @@ import 'package:bigshor/features/events/event_filter.dart';
 import 'package:bigshor/features/events/event_models.dart';
 import 'package:bigshor/features/events/event_repository.dart';
 import 'package:bigshor/features/notifications/notifications_screen.dart';
+import 'package:bigshor/features/organizer/host_math.dart';
+import 'package:bigshor/features/organizer/organizer_repository.dart';
 import 'package:bigshor/features/profile/profile_sections.dart';
 import 'package:bigshor/features/tickets/orders_screen.dart';
 import 'package:bigshor/features/tickets/tickets_screen.dart';
@@ -139,6 +141,76 @@ class FakeEventRepository implements EventRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
+/// Records what the organizer screens send, and serves two events: a draft and one on sale.
+class FakeOrganizerRepository implements OrganizerRepository {
+  final calls = <String>[];
+  Map<String, dynamic>? lastValues;
+  List<MyOrganizer> organizers = const [(id: 'o1', name: 'Bangalore Builders', slug: 'bangalore-builders', verified: false, role: 'owner')];
+
+  static const _tier = {'id': 't1', 'name': 'General', 'price_paise': 49900, 'quantity': 200, 'sold': 80, 'max_per_order': 6, 'sort': 0};
+
+  @override
+  Future<List<MyOrganizer>> mine(String userId) async => organizers;
+  @override
+  Future<void> create(String name, String slug, String kind) async => calls.add('create $slug $kind');
+  @override
+  Future<List<Map<String, dynamic>>> events(Iterable<String> ids) async => [
+        {'id': 'live', 'title': 'Monsoon Beats Live', 'status': 'published', 'starts_at': iso(const Duration(days: 9)), 'ends_at': iso(const Duration(days: 9, hours: 4)), 'organizer_id': 'o1', 'ticket_tiers': const [_tier]},
+        {'id': 'draft', 'title': 'Founders Mixer', 'status': 'draft', 'starts_at': iso(const Duration(days: 20)), 'ends_at': iso(const Duration(days: 20, hours: 2)), 'organizer_id': 'o1', 'ticket_tiers': const []},
+      ];
+  @override
+  Future<Map<String, dynamic>> event(String id) async => {
+        ...(await events(const ['o1'])).firstWhere((e) => e['id'] == id),
+        'mode': 'offline',
+        'summary': 'Six indie bands, one rooftop.',
+        'description': 'Bring a jacket.',
+        'city': 'Bengaluru',
+        'timezone': 'Asia/Kolkata',
+        'refund_policy': const {'windows': [{'hours_before': 168, 'percent': 100}, {'hours_before': 24, 'percent': 50}]},
+        'venue_id': id == 'draft' ? null : 'v1',
+        'category_id': 1,
+        'venues': id == 'draft' ? null : const {'name': 'The Hangar', 'address': '12 Outer Ring Road'},
+        'organizers': const {'id': 'o1', 'name': 'Bangalore Builders', 'kyc_status': 'pending'},
+        'categories': const {'name': 'Concerts'},
+      };
+  @override
+  Future<String> createEvent(Map<String, dynamic> values) async {
+    calls.add('createEvent');
+    lastValues = values;
+    return 'draft';
+  }
+
+  @override
+  Future<void> updateEvent(String id, Map<String, dynamic> values) async {
+    calls.add('updateEvent $id');
+    lastValues = values;
+  }
+
+  @override
+  Future<void> saveTier(String eventId, Map<String, dynamic> values, {String? id}) async {
+    calls.add('saveTier $id');
+    lastValues = values;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> promoCodes(String eventId) async => [
+        {'id': 'pc', 'code': 'FRIENDS20', 'kind': 'percent', 'value': 20, 'max_uses': 50, 'used': 3, 'valid_until': null},
+      ];
+  @override
+  Future<String> submit(String eventId) async {
+    calls.add('submit $eventId');
+    return 'in_review';
+  }
+
+  @override
+  Future<void> cancel(String eventId, String reason) async => calls.add('cancel $eventId $reason');
+  @override
+  Future<FeeRates> rates() async => const FeeRates();
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 List<EventSummary> sampleEvents() => [
       sampleEvent(featured: true),
       sampleEvent(id: 'e2', title: 'Founders Mixer', category: 'Business', startsIn: const Duration(days: 2), tiers: const [TicketTier(id: 'f', name: 'Free entry', pricePaise: 0, remaining: 40, maxPerOrder: 2)]),
@@ -171,7 +243,8 @@ Map<String, dynamic> sampleTicket(String id, {String status = 'valid', bool cach
 }
 
 /// Everything a signed-in person's screens need.
-List<Override> signedIn(FakeEventRepository repo, {List<Map<String, dynamic>>? tickets}) => [
+List<Override> signedIn(FakeEventRepository repo, {List<Map<String, dynamic>>? tickets, FakeOrganizerRepository? host}) => [
+      organizerRepositoryProvider.overrideWithValue(host ?? FakeOrganizerRepository()),
       currentUserIdProvider.overrideWithValue(me),
       eventRepositoryProvider.overrideWithValue(repo),
       liveUpdatesProvider.overrideWithValue(null),

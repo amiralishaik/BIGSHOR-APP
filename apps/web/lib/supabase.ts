@@ -41,10 +41,11 @@ export type EventDetail = Omit<EventCard, "venues" | "ticket_tiers"> & {
   cancelled_reason: string | null;
   refund_policy: { windows?: { hours_before: number; percent: number }[] } | null;
   venues: { name: string; address: string | null } | null;
-  organizers: { name: string; description: string | null } | null;
+  organizers: { id: string; name: string; description: string | null; kyc_status: string } | null;
+  categories: { name: string; slug: string } | null;
   ticket_tiers: Tier[];
   event_sessions: { id: string; title: string; description: string | null; starts_at: string; ends_at: string; location: string | null }[];
-  speakers: { id: string; name: string; title: string | null; photo_url: string | null }[];
+  speakers: { id: string; name: string; title: string | null; bio: string | null; photo_url: string | null }[];
 };
 
 export const CARD_COLUMNS =
@@ -52,6 +53,6 @@ export const CARD_COLUMNS =
 
 export const DETAIL_COLUMNS =
   "id, title, summary, description, cover_url, starts_at, ends_at, status, mode, city, cancelled_reason, refund_policy, " +
-  "venues(name, address), organizers(name, description), " +
+  "venues(name, address), organizers(id, name, description, kyc_status), categories(name, slug), " +
   "ticket_tiers(id, name, description, price_paise, quantity, sold, sales_start, sales_end, sort), " +
-  "event_sessions(id, title, description, starts_at, ends_at, location), speakers(id, name, title, photo_url)";
+  "event_sessions(id, title, description, starts_at, ends_at, location), speakers(id, name, title, bio, photo_url)";

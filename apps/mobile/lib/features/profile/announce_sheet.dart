@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content.g.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -28,6 +29,8 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
   final _body = TextEditingController();
   bool _busy = false;
 
+  /// Templates mark what to fill in as [gate] or [time].
+  bool get _hasBlanks => RegExp(r'\[[^\]]+\]').hasMatch('${_title.text} ${_body.text}');
   bool get _ready => _title.text.trim().isNotEmpty && _body.text.trim().isNotEmpty && !_busy;
 
   @override
@@ -58,6 +61,19 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
           children: [
             Text('Message ticket holders', style: AppTheme.display(24)),
             Text('Goes to everyone with a ticket for ${widget.event['title']}.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(spacing: BsSpace.sm, children: [
+                for (final t in BsContent.announcements)
+                  ActionChip(
+                    label: Text(t.name),
+                    onPressed: () => setState(() {
+                      _title.text = t.title;
+                      _body.text = t.body;
+                    }),
+                  ),
+              ]),
+            ),
             TextField(
               controller: _title,
               maxLength: 120,
@@ -74,7 +90,8 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Message'),
             ),
-            FilledButton(onPressed: _ready ? _send : null, child: const Text('Send')),
+            if (_hasBlanks) Text('Fill in the parts in [brackets] before you send.', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            FilledButton(onPressed: _ready && !_hasBlanks ? _send : null, child: const Text('Send')),
           ],
         ),
       );

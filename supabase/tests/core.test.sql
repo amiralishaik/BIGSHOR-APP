@@ -507,4 +507,247 @@ do $$ begin
 end $$;
 \echo 'ok 27 - policy performance and realtime'
 
+-- From here on: 20261223000800. Meera's account is closed by now, so a new member joins.
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000f6', 'kabir@example.com'), ('00000000-0000-0000-0000-0000000000f7', 'zoya@example.com');
+insert into profiles (id, username, full_name, date_of_birth, city) values
+  ('00000000-0000-0000-0000-0000000000f6', 'kabir', 'Kabir Khan', '1995-05-05', 'Bengaluru'),
+  ('00000000-0000-0000-0000-0000000000f7', 'zoya', 'Zoya Ali', '1997-07-07', 'Bengaluru');
+\set kabir '00000000-0000-0000-0000-0000000000f6'
+\set zoya '00000000-0000-0000-0000-0000000000f7'
+
+-- 28. Questions: anyone signed in may ask, only the organizer answers, names stay short
+select pg_temp.act_as(:'kabir');
+select ask_question('00000000-0000-0000-0000-00000000e103', 'Is there parking nearby?') as q \gset
+select pg_temp.expect_error(format('select answer_question(%L, %L)', :'q', 'Yes'), 'not_allowed');
+select pg_temp.expect_error($$insert into event_questions (event_id, author_id, body) values ('00000000-0000-0000-0000-00000000e103', auth.uid(), 'direct')$$, 'permission denied');
+select pg_temp.act_as(:'zoya');
+do $$ begin
+  assert (select toggle_question_vote(id) from event_questions_list('00000000-0000-0000-0000-00000000e103') limit 1), 'vote on';
+  assert (select votes = 1 and voted and asked_by = 'Kabir' and not is_mine from event_questions_list('00000000-0000-0000-0000-00000000e103')), 'listed with one vote';
+  assert (select count(*) from event_questions) = 0, 'the table itself does not reveal who asked';
+end $$;
+select pg_temp.act_as(:'asha');
+select answer_question(:'q', 'Yes, behind the hall.');
+select pg_temp.act_as(null);
+do $$ begin assert (select answer from event_questions_list('00000000-0000-0000-0000-00000000e103')) = 'Yes, behind the hall.', 'visitors can read answers'; end $$;
+select pg_temp.expect_error($$select ask_question('00000000-0000-0000-0000-00000000e103', 'Anonymous?')$$, 'permission denied');
+reset role;
+do $$ begin
+  assert (select count(*) from notifications where recipient_id = '00000000-0000-0000-0000-0000000000f6' and kind = 'question_answered') = 1, 'told about the answer';
+  assert (select count(*) from notifications where recipient_id = '00000000-0000-0000-0000-0000000000a1' and kind = 'question_asked') = 1, 'organizer told';
+end $$;
+\echo 'ok 28 - questions and answers'
+
+-- 29. Polls: ticket holders vote once, can change it, and see counts only after voting
+select pg_temp.act_as(:'asha');
+select pg_temp.expect_error($$select create_poll('00000000-0000-0000-0000-00000000e103', 'Only one?', array['A', ' A ', ''])$$, 'poll_needs_options');
+select create_poll('00000000-0000-0000-0000-00000000e103', 'Which snacks?', array['Samosa', 'Dosa']) as poll \gset
+select pg_temp.act_as(:'zoya');
+do $$ begin assert event_polls('00000000-0000-0000-0000-00000000e103') is null, 'no ticket, no polls'; end $$;
+select pg_temp.act_as(:'ravi');
+do $$ declare p jsonb; begin
+  p := event_polls('00000000-0000-0000-0000-00000000e103') -> 0;
+  assert p #>> '{options,0,votes}' is null, 'counts hidden before voting';
+  perform vote_poll((p #>> '{options,0,id}')::uuid);
+  perform vote_poll((p #>> '{options,1,id}')::uuid);
+  p := event_polls('00000000-0000-0000-0000-00000000e103') -> 0;
+  assert (p ->> 'total')::int = 1 and p #>> '{options,1,votes}' = '1' and p #>> '{options,0,votes}' = '0', 'the vote moved';
+end $$;
+select pg_temp.expect_error(format('select close_poll(%L)', :'poll'), 'not_allowed');
+select pg_temp.act_as(:'asha');
+select close_poll(:'poll');
+select pg_temp.act_as(:'ravi');
+select pg_temp.expect_error($$select vote_poll((event_polls('00000000-0000-0000-0000-00000000e103') #>> '{0,options,0,id}')::uuid)$$, 'poll_closed');
+reset role;
+\echo 'ok 29 - polls'
+
+-- 30. Feed: likes, comments, pinning
+select pg_temp.act_as(:'ravi');
+select id as post from event_feed('00000000-0000-0000-0000-00000000e103') limit 1 \gset
+select toggle_post_like(:'post');
+select add_comment(:'post', '  See you there  ');
+select pg_temp.expect_error(format('select pin_post(%L, true)', :'post'), 'not_allowed');
+select pg_temp.act_as(:'zoya');
+select pg_temp.expect_error(format('select add_comment(%L, %L)', :'post', 'hi'), 'not_allowed');
+select pg_temp.expect_error(format('select * from post_comments_list(%L)', :'post'), 'not_allowed');
+do $$ begin assert (select count(*) from event_feed('00000000-0000-0000-0000-00000000e103')) = 0, 'the feed is for guests'; end $$;
+select pg_temp.act_as(:'asha');
+select pin_post(:'post', true);
+select set_config('t.post', :'post', false);
+do $$ begin
+  assert (select id::text = current_setting('t.post') and pinned and likes = 1 and not liked and comments = 1 and is_organizer from event_feed('00000000-0000-0000-0000-00000000e103') limit 1), 'pinned first, with counts';
+  assert (select body from post_comments_list(current_setting('t.post')::uuid)) = 'See you there', 'comment trimmed';
+end $$;
+reset role;
+\echo 'ok 30 - likes, comments and pinned posts'
+
+-- 31. Following: a new event reaches followers, unless they switched it off
+select pg_temp.act_as(:'kabir');
+insert into organizer_follows (organizer_id, profile_id) values ('00000000-0000-0000-0000-00000000f001', auth.uid());
+select pg_temp.expect_error($$insert into organizer_follows (organizer_id, profile_id) values ('00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-0000000000f7')$$, 'row-level security');
+select pg_temp.act_as(:'zoya');
+insert into organizer_follows (organizer_id, profile_id) values ('00000000-0000-0000-0000-00000000f001', auth.uid());
+insert into notification_preferences (profile_id, organizers) values (auth.uid(), false);
+reset role;
+insert into events (id, organizer_id, title, slug, mode, starts_at, ends_at, city, status, category_id) values
+  ('00000000-0000-0000-0000-00000000e901', '00000000-0000-0000-0000-00000000f001', 'New Year Sing-along', 'ny-sing', 'online', now() + interval '20 hours', now() + interval '22 hours', 'Bengaluru', 'in_review', (select id from categories where slug = 'concerts'));
+insert into ticket_tiers (id, event_id, name, price_paise, quantity) values ('00000000-0000-0000-0000-00000000a901', '00000000-0000-0000-0000-00000000e901', 'Entry', 0, 1);
+select pg_temp.act_as(:'admin');
+select review_event('00000000-0000-0000-0000-00000000e901', true);
+reset role;
+do $$ begin
+  assert (select array_agg(recipient_id::text) from notifications where kind = 'organizer_new_event') = array['00000000-0000-0000-0000-0000000000f6'], 'only the follower who wants it';
+end $$;
+select pg_temp.act_as(:'kabir');
+do $$ declare o jsonb := organizer_page('bangalore-builders'); begin
+  assert (o ->> 'followers')::int = 2 and (o ->> 'following')::boolean and (o ->> 'verified')::boolean, 'organizer page';
+  assert not o ? 'pan_last4' and not o ? 'commission_bps', 'nothing private on it';
+  assert (select reason from recommended_events() where event_id = '00000000-0000-0000-0000-00000000e901') = 'You follow Bangalore Builders', 'recommended with the reason';
+end $$;
+reset role;
+\echo 'ok 31 - following organizers and suggestions'
+
+-- 32. Waitlist: only when sold out; the next person hears when a seat comes back
+select pg_temp.act_as(:'kabir');
+select pg_temp.expect_error($$select join_waitlist('00000000-0000-0000-0000-00000000e901')$$, 'seats_available');
+select id as kabir_order from create_order_with_hold('00000000-0000-0000-0000-00000000e901', '[{"tier_id":"00000000-0000-0000-0000-00000000a901","quantity":1}]') \gset
+select pg_temp.act_as(:'zoya');
+select join_waitlist('00000000-0000-0000-0000-00000000e901');
+do $$ begin assert (event_social('00000000-0000-0000-0000-00000000e901') ->> 'waitlisted')::boolean, 'on the list'; end $$;
+select pg_temp.act_as(:'kabir');
+select request_cancellation(:'kabir_order');
+reset role;
+do $$ begin assert (select count(*) from notifications where recipient_id = '00000000-0000-0000-0000-0000000000f7' and kind = 'waitlist_open') = 1, 'told once'; end $$;
+select pg_temp.act_as(:'zoya');
+select id from create_order_with_hold('00000000-0000-0000-0000-00000000e901', '[{"tier_id":"00000000-0000-0000-0000-00000000a901","quantity":1}]');
+reset role;
+do $$ begin assert (select count(*) from waitlist_entries) = 0, 'off the list after booking'; end $$;
+\echo 'ok 32 - waitlist'
+
+-- 33. Reminders go out once, and not to people who switched them off
+insert into saved_items (profile_id, item_type, item_id) values (:'kabir', 'event', '00000000-0000-0000-0000-00000000e901');
+set role service_role;
+select send_event_reminders() as first_run \gset
+select send_event_reminders() as second_run \gset
+reset role;
+do $$ begin
+  assert (select count(*) from notifications where kind = 'reminder_day_before' and recipient_id = '00000000-0000-0000-0000-0000000000f7') = 1, 'one reminder the day before';
+  assert not exists (select 1 from notifications where kind = 'reminder_saved' and recipient_id = '00000000-0000-0000-0000-0000000000f6'), 'too late for the saved reminder';
+end $$;
+select pg_temp.act_as(:'zoya');
+select pg_temp.expect_error($$select send_event_reminders()$$, 'permission denied');
+update notification_preferences set reminders = false where profile_id = auth.uid();
+reset role;
+update events set starts_at = now() + interval '1 hour' where id = '00000000-0000-0000-0000-00000000e901';
+select send_event_reminders();
+do $$ begin assert not exists (select 1 from notifications where kind = 'reminder_soon'), 'switched off'; end $$;
+\echo 'ok 33 - reminders and notification choices'
+
+-- 34. Help requests are private, and answered by staff
+select pg_temp.act_as(:'zoya');
+insert into support_requests (profile_id, topic, body) values (auth.uid(), 'booking', 'I cannot find my ticket.');
+select pg_temp.expect_error(format('insert into support_requests (profile_id, topic, body, order_id) values (auth.uid(), %L, %L, %L)', 'refund', 'This is not my order.', :'kabir_order'), 'row-level security');
+select pg_temp.expect_error($$select * from admin_support_requests()$$, 'not_allowed');
+select pg_temp.act_as(:'kabir');
+do $$ begin assert (select count(*) from support_requests) = 0, 'not visible to others'; end $$;
+select pg_temp.act_as(:'admin');
+select answer_support((select id from admin_support_requests() limit 1), 'It is under Tickets. Pull down to refresh.');
+do $$ begin assert (select count(*) from admin_support_requests()) = 0 and (select count(*) from admin_support_requests(false)) = 1, 'queue is empty'; end $$;
+select pg_temp.act_as(:'zoya');
+do $$ begin
+  assert (select status from support_requests) = 'answered', 'answer arrives';
+  assert (select count(*) from notifications where kind = 'support_reply') = 1, 'and a notification';
+end $$;
+reset role;
+\echo 'ok 34 - help requests'
+
+-- 35. Organizer tools: stats, guest list, copying an event, team
+select pg_temp.act_as(:'kabir');
+select log_event_view('00000000-0000-0000-0000-00000000e103');
+select pg_temp.expect_error($$select organizer_event_stats('00000000-0000-0000-0000-00000000e103')$$, 'not_allowed');
+select pg_temp.expect_error($$select * from event_guest_list('00000000-0000-0000-0000-00000000e103')$$, 'not_event_staff');
+select pg_temp.expect_error($$select * from organizer_events('00000000-0000-0000-0000-00000000f001')$$, 'not_allowed');
+select pg_temp.expect_error($$select duplicate_event('00000000-0000-0000-0000-00000000e101', now() + interval '60 days')$$, 'not_allowed');
+select pg_temp.act_as(:'asha');
+select log_event_view('00000000-0000-0000-0000-00000000e103');
+insert into event_details (event_id, languages, what_to_bring) values ('00000000-0000-0000-0000-00000000e101', '{English}', 'Business cards');
+insert into event_faqs (event_id, question, answer) values ('00000000-0000-0000-0000-00000000e101', 'Is food included?', 'Yes.');
+select duplicate_event('00000000-0000-0000-0000-00000000e101', now() + interval '60 days') as copy \gset
+select set_config('t.copy', :'copy', false);
+do $$ declare s jsonb := organizer_event_stats('00000000-0000-0000-0000-00000000e103'); begin
+  assert (s ->> 'views')::int = 1, 'own views are not counted';
+  assert jsonb_array_length(s -> 'daily') = 14, 'two weeks of sales';
+  assert (select count(*) from event_guest_list('00000000-0000-0000-0000-00000000e103')) = (s ->> 'sold')::int, 'guest list matches';
+  assert (select status = 'draft' and slug <> 'startup-mixer-product-night' from events where id = current_setting('t.copy')::uuid), 'copy is a draft';
+  assert (select count(*) from ticket_tiers where event_id = current_setting('t.copy')::uuid and sold = 0) = 2, 'ticket types copied, unsold';
+  assert exists (select 1 from event_faqs where event_id = current_setting('t.copy')::uuid) and exists (select 1 from event_details where event_id = current_setting('t.copy')::uuid), 'details copied';
+  assert (select count(*) from organizer_events('00000000-0000-0000-0000-00000000f001')) >= 4, 'dashboard list';
+end $$;
+select add_team_member('00000000-0000-0000-0000-00000000f001', '@kabir', 'scanner');
+select pg_temp.expect_error($$select add_team_member('00000000-0000-0000-0000-00000000f001', 'nobody_here', 'scanner')$$, 'no_such_member');
+select pg_temp.expect_error($$select remove_team_member('00000000-0000-0000-0000-00000000f001', auth.uid())$$, 'last_owner');
+select pg_temp.expect_error($$select add_team_member('00000000-0000-0000-0000-00000000f001', 'asha', 'scanner')$$, 'last_owner');
+select pg_temp.act_as(:'kabir');
+do $$ begin
+  assert (select count(*) from team_members('00000000-0000-0000-0000-00000000f001')) = 2, 'team list';
+  assert (select bool_and(revenue_paise is null) from organizer_events('00000000-0000-0000-0000-00000000f001')), 'scanners do not see money';
+end $$;
+select pg_temp.expect_error($$select organizer_event_stats('00000000-0000-0000-0000-00000000e103')$$, 'not_allowed');
+select remove_team_member('00000000-0000-0000-0000-00000000f001', auth.uid());
+reset role;
+\echo 'ok 35 - organizer tools'
+
+-- 36. Profile extras, private notes and your data
+select pg_temp.act_as(:'kabir');
+insert into profile_extras (profile_id, ask_me_about, website) values (auth.uid(), 'Night photography', 'https://kabir.example');
+select pg_temp.expect_error($$update profile_extras set website = 'javascript:alert(1)' where profile_id = auth.uid()$$, 'violates');
+insert into contact_notes (owner_id, other_id, body) values (auth.uid(), '00000000-0000-0000-0000-0000000000f7', 'Met at the mixer');
+do $$ declare d jsonb := export_my_data(); begin
+  assert d #>> '{profile,username}' = 'kabir' and d #>> '{notes,0,body}' = 'Met at the mixer', 'my data';
+  assert (my_stats() ->> 'following')::int = 1, 'stats';
+end $$;
+select pg_temp.act_as(:'zoya');
+do $$ begin
+  assert (select ask_me_about from profile_extras) = 'Night photography', 'extras are readable';
+  assert (select count(*) from contact_notes) = 0, 'notes are private';
+  assert not (export_my_data()::text like '%Met at the mixer%'), 'and not in anyone else''s export';
+end $$;
+select pg_temp.act_as(:'admin');
+do $$ begin
+  assert (admin_person('00000000-0000-0000-0000-0000000000f7') ->> 'help_requests')::int = 1, 'admin view of a person';
+  assert (select sum(members) from admin_growth(7)) >= 3, 'growth';
+end $$;
+reset role;
+update profiles set username = 'deleted_earlier' where id = :'meera'; -- the made-up test ids share their first 20 characters
+select pg_temp.act_as(:'kabir');
+select close_my_account();
+reset role;
+do $$ begin
+  assert not exists (select 1 from profile_extras) and not exists (select 1 from contact_notes) and not exists (select 1 from event_questions), 'closing an account takes these too';
+end $$;
+\echo 'ok 36 - extras, notes, data export'
+
+-- 37. A quiet chat, reactions, and reviews with an organizer reply
+select pg_temp.act_as(:'ravi');
+select set_conversation_silenced((select conversation_id from my_conversations() where event_id = '00000000-0000-0000-0000-00000000e103'), true);
+do $$ begin assert exists (select 1 from conversation_members where profile_id = auth.uid() and silenced), 'silenced'; end $$;
+insert into messages (conversation_id, sender_id, body) select conversation_id, auth.uid(), 'react to this' from my_conversations() where event_id = '00000000-0000-0000-0000-00000000e103';
+insert into message_reactions (message_id, profile_id, emoji) select id, auth.uid(), '🎉' from messages where body = 'react to this';
+select pg_temp.expect_error($$insert into message_reactions (message_id, profile_id, emoji) select id, auth.uid(), 'rude' from messages where body = 'react to this'$$, 'violates');
+select pg_temp.act_as(:'zoya');
+do $$ begin assert (select count(*) from message_reactions) = 0, 'outsiders see no reactions'; end $$;
+reset role;
+do $$ begin
+  if exists (select 1 from reviews) then
+    insert into review_replies (review_id, author_id, body) select id, '00000000-0000-0000-0000-0000000000a1', 'Thank you!' from reviews limit 1;
+    assert (select reply from event_reviews((select event_id from reviews limit 1)) where reply is not null) = 'Thank you!', 'reply shows';
+  end if;
+  assert not exists (select 1 from pg_policies where schemaname = 'public'
+    and regexp_replace(coalesce(qual, '') || coalesce(with_check, ''), 'SELECT auth\.uid\(\)', '', 'g') like '%auth.uid()%'), 'new policies use (select auth.uid())';
+  assert not exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity), 'every table has row-level security';
+  assert (select count(*) from interests) >= 55 and (select count(*) from categories) >= 14, 'reference content';
+  assert not exists (select 1 from interests i where not exists (select 1 from interest_categories ic where ic.interest_id = i.id)), 'every interest leads somewhere';
+end $$;
+\echo 'ok 37 - quiet chats, reactions, review replies, access rules'
+
 \echo 'ALL TESTS PASSED'

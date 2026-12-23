@@ -11,6 +11,7 @@ import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
 import 'announce_sheet.dart';
 import 'profile_sections.dart';
+import 'profile_tools.dart';
 import 'settings_screen.dart';
 
 /// Upcoming events of organizers I belong to, so staff can open the scanner.
@@ -60,6 +61,16 @@ class ProfileScreen extends ConsumerWidget {
                 SectionTitle('Organizer check-in', count: orgEvents.length, padding: _titlePad),
                 RowGroup(children: [for (final e in orgEvents) _ScanRow(event: e)]),
               ],
+              const SectionTitle('Organizers', padding: _titlePad),
+              RowGroup(children: [
+                ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: const Text('Host events'),
+                  subtitle: const Text('Make an event, sell tickets and plan the day'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/host'),
+                ),
+              ]),
               const SizedBox(height: BsSpace.xl),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -76,7 +87,18 @@ class ProfileScreen extends ConsumerWidget {
             ];
             return LayoutBuilder(builder: (context, c) {
               final twoColumns = c.maxWidth >= 840;
-              final hero = Padding(padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg), child: _ProfileHero(profile: p));
+              final hero = Padding(padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: BsSpace.md,
+                children: [
+                  _ProfileHero(profile: p),
+                  Row(spacing: BsSpace.md, children: [
+                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded), label: const Text('My code'))),
+                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/profile/preview'), icon: const Icon(Icons.visibility_outlined), label: const Text('Preview'))),
+                  ]),
+                  if (ref.watch(mySectionsProvider).hasValue) ProfileMeter(profile: p, sections: sections),
+                ],
+              ));
               return ListView(
                 padding: const EdgeInsets.only(bottom: 120),
                 children: [

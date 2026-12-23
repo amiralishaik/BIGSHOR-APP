@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -192,6 +193,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
+                    autocorrect: false,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(labelText: 'Email address'),
                   )
                 else
@@ -201,6 +204,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     autofillHints: const [AutofillHints.telephoneNumberNational],
                     decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
                   ),
+                if (_useEmail)
+                  if (emailFix(_email.text) case final fixed?)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(onPressed: () => setState(() => _email.text = fixed), child: Text('Did you mean $fixed?')),
+                    ),
                 const SizedBox(height: BsSpace.md),
                 CheckboxListTile(
                   value: _agreed,
@@ -241,6 +250,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 child: Text(_useEmail ? 'Use a different email' : 'Use a different number'),
               ),
             ],
+            const SizedBox(height: BsSpace.sm),
+            TextButton(onPressed: () => context.push('/help/a/sign-in-help'), child: const Text('Need help signing in?')),
             if (_error != null) ...[
               const SizedBox(height: BsSpace.md),
               Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: theme.colorScheme.error))),
@@ -292,7 +303,7 @@ class _LegalLinks extends StatelessWidget {
         children: [
           TextButton(onPressed: () => openLink(context, BigshorLinks.terms), child: const Text('Terms')),
           TextButton(onPressed: () => openLink(context, BigshorLinks.privacy), child: const Text('Privacy')),
-          TextButton(onPressed: () => openLink(context, BigshorLinks.guidelines), child: const Text('Guidelines')),
+          TextButton(onPressed: () => context.push('/guidelines'), child: const Text('Guidelines')),
         ],
       );
 }

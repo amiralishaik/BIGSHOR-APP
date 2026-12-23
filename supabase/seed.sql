@@ -22,12 +22,14 @@ insert into admin_users (profile_id, role) values ('00000000-0000-0000-0000-0000
 
 insert into interests (name, category) values
   ('Startups', 'Professional'), ('Design', 'Professional'), ('Stand-up comedy', 'Entertainment'),
-  ('Live music', 'Entertainment'), ('Trekking', 'Outdoors'), ('Cricket', 'Sports');
+  ('Live music', 'Entertainment'), ('Trekking', 'Outdoors'), ('Cricket', 'Sports')
+on conflict (name) do nothing;
 
 insert into categories (name, slug, sort) values
   ('Concerts', 'concerts', 1), ('Comedy', 'comedy', 2), ('Business', 'business', 3),
   ('Workshops', 'workshops', 4), ('Meetups', 'meetups', 5), ('Sports', 'sports', 6),
-  ('Outdoors', 'outdoors', 7), ('Exhibitions', 'exhibitions', 8);
+  ('Outdoors', 'outdoors', 7), ('Exhibitions', 'exhibitions', 8)
+on conflict (slug) do nothing;
 
 insert into organizers (id, name, slug, kind, kyc_status, created_by, payout_hold_days) values
   ('00000000-0000-0000-0000-00000000f001', 'Bangalore Builders', 'bangalore-builders', 'community', 'verified',

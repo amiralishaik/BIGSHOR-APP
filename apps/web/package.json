@@ -9,6 +9,7 @@
     "test": "node --test lib/*.test.ts"
   },
   "dependencies": {
+    "@bigshor/content": "*",
     "@bigshor/design-tokens": "*",
     "@supabase/supabase-js": "^2.120.0",
     "next": "^16.4.6",

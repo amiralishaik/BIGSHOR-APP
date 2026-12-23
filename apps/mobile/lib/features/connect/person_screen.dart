@@ -1,11 +1,16 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/haptics.dart';
+import '../../core/links.dart';
+import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/linked_text.dart';
+import '../../core/widgets/note_sheet.dart';
 import '../../core/widgets/report_sheet.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
@@ -44,7 +49,7 @@ class _ConnectButtonState extends ConsumerState<ConnectButton> {
     setState(() => _busy = true);
     final ok = await runWithFeedback(context, () => ref.read(supabaseProvider).rpc(function, params: params), done: done);
     if (ok) {
-      HapticFeedback.mediumImpact();
+      BsHaptics.medium();
       ref.invalidate(connectionsProvider);
     }
     if (mounted) setState(() => _busy = false);
@@ -118,6 +123,10 @@ class _NoteSheetState extends State<_NoteSheet> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(hintText: 'Add a note, such as where you met (optional)'),
             ),
+            Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
+              for (final s in const ['We met at the event.', 'I liked your question.', 'I\'d love to hear more about your work.'])
+                ActionChip(label: Text(s), onPressed: () => _note.text = _note.text.isEmpty ? s : '${_note.text} $s'),
+            ]),
             const SizedBox(height: BsSpace.md),
             FilledButton(onPressed: () => Navigator.pop(context, _note.text.trim()), child: const Text('Send request')),
           ],
@@ -146,10 +155,22 @@ class PersonScreen extends ConsumerWidget {
               tooltip: 'More',
               onSelected: (v) async {
                 final nav = Navigator.of(context);
+                switch (v) {
+                  case 'share':
+                    return shareTextFrom(context, '${p['full_name']} on BIGSHOR\n${BigshorLinks.profile(personId)}');
+                  case 'copy':
+                    return copyText(context, '@${p['username']}', 'Username copied.');
+                  case 'safety':
+                    context.push('/safety');
+                    return;
+                }
                 if (v == 'report') return showReportSheet(context, type: 'profile', id: personId, title: 'Report ${p['full_name']}');
                 if (await blockPerson(context, ref, p)) nav.maybePop();
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(value: 'share', child: Text('Share profile')),
+                PopupMenuItem(value: 'copy', child: Text('Copy username')),
+                PopupMenuItem(value: 'safety', child: Text('Meeting safely')),
                 PopupMenuItem(value: 'report', child: Text('Report')),
                 PopupMenuItem(value: 'block', child: Text('Block')),
               ],
@@ -181,7 +202,8 @@ class PersonScreen extends ConsumerWidget {
                   if (v['headline'] != null) ...[const SizedBox(height: BsSpace.sm), Text(v['headline'] as String, style: theme.textTheme.bodyLarge)],
                   const SizedBox(height: BsSpace.lg),
                   Align(alignment: AlignmentDirectional.centerStart, child: ConnectButton(person: v, eventId: eventId)),
-                  if (v['bio'] != null) ...[const SizedBox(height: BsSpace.lg), Text(v['bio'] as String)],
+                  if (v['bio'] != null) ...[const SizedBox(height: BsSpace.lg), LinkedText(v['bio'] as String, foldAfter: 8)],
+                  if (personId != me) _PersonNote(personId: personId),
                   for (final s in sections)
                     if (sectionItems(s).isNotEmpty) ...[
                       SectionTitle(sectionLabels[s['kind']] ?? '', padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
@@ -191,6 +213,33 @@ class PersonScreen extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A reminder only I can see: where we met, what they asked for.
+class _PersonNote extends ConsumerWidget {
+  const _PersonNote({required this.personId});
+  final String personId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final note = ref.watch(personNotesProvider)[personId];
+    return Padding(
+      padding: const EdgeInsets.only(top: BsSpace.lg),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: const Icon(Icons.sticky_note_2_outlined),
+          title: Text(note == null ? 'Add a private note' : 'Your note'),
+          subtitle: Text(note ?? 'Only on this phone. They never see it.'),
+          trailing: const Icon(Icons.edit_outlined, size: 20),
+          onTap: () async {
+            final text = await showNoteSheet(context, initial: note ?? '', hint: 'Met at the mixer, building a payments app');
+            if (text != null) ref.read(personNotesProvider.notifier).put(personId, text);
+          },
         ),
       ),
     );

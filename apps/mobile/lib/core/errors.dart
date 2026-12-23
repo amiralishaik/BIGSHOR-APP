@@ -12,10 +12,22 @@ bool isOffline(Object error) {
 
 /// True when the app is newer than the server: a database or Edge Function it calls isn't there yet.
 bool isMissingOnServer(Object error) => switch (error) {
-      PostgrestException e => e.code == 'PGRST202' || e.code == '42883',
+      // A function, table or column this app knows about and the server doesn't yet.
+      PostgrestException e => const {'PGRST202', 'PGRST204', 'PGRST205', '42883', '42P01'}.contains(e.code),
       FunctionException e => e.status == 404 && !(e.details is Map && (e.details as Map)['error'] != null),
       _ => false,
     };
+
+/// Runs [load], and gives [fallback] when the server is too old to have what it asks for.
+/// Real failures (offline, not allowed) still throw, so screens can say so.
+Future<T> orIfMissing<T>(Future<T> Function() load, T fallback) async {
+  try {
+    return await load();
+  } catch (e) {
+    if (isMissingOnServer(e)) return fallback;
+    rethrow;
+  }
+}
 
 /// The short code our database and Edge Functions raise, such as "sold_out". Null for anything else.
 String? errorCode(Object error) {
@@ -32,6 +44,8 @@ String friendlyError(Object error) {
   if (isOffline(error)) return 'You\'re offline. Check your connection and try again.';
   if (isMissingOnServer(error)) return 'This needs a server update that isn\'t live yet. Please try again later.';
   if (error is AuthException) return friendlyAuthError(error);
+  if (error is PostgrestException && error.code == '23505') return 'That already exists.';
+  if (error is PostgrestException && error.code == '23514') return 'One of the answers is too long, too short or not allowed. Check it and try again.';
   if (error is PostgrestException && error.code == '42501' && errorCode(error) == null) return 'You don\'t have permission to do that.';
   return switch (errorCode(error)) {
     'sold_out' => 'Sorry, those tickets just sold out.',
@@ -55,6 +69,18 @@ String friendlyError(Object error) {
     'has_upcoming_tickets' => 'You have tickets for an upcoming event. Cancel them, or wait until it\'s over.',
     'owns_organizer' => 'You own an organizer page. Hand it to someone else first, or contact support.',
     'admin_account' => 'Admin accounts can\'t be deleted from the app.',
+    'poll_needs_options' => 'A poll needs a question and 2 to 6 different answers.',
+    'poll_closed' => 'This poll has closed.',
+    'seats_available' => 'Tickets are available right now, so there\'s no need to wait.',
+    'no_such_member' => 'Nobody has that username. Check the spelling.',
+    'last_owner' => 'An organizer page needs at least one owner. Make someone else an owner first.',
+    'bad_role' => 'Pick a role from the list.',
+    'starts_in_past' => 'The start time has already passed. Choose a later one.',
+    'venue_required' => 'Add a venue, or make this an online event.',
+    'no_ticket_tiers' => 'Add at least one ticket type first. It can be free.',
+    'kyc_required_for_paid_events' => 'Paid tickets need a verified organizer. Contact support to verify, or make the tickets free.',
+    'not_a_draft' => 'This event was already sent for review.',
+    'slug_taken' => 'That page address is taken. Try another.',
     'not_event_staff' => 'You aren\'t on this event\'s team.',
     'not_signed_in' => 'Please sign in again.',
     'not_allowed' => 'You can\'t do that.',

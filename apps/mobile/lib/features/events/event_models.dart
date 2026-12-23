@@ -68,6 +68,8 @@ class EventSummary {
     this.cancelledReason,
     this.latitude,
     this.longitude,
+    this.publishedAt,
+    this.categorySlug,
   });
 
   final String id;
@@ -92,6 +94,8 @@ class EventSummary {
   final String? cancelledReason;
   final double? latitude;
   final double? longitude;
+  final DateTime? publishedAt;
+  final String? categorySlug;
 
   bool get isOnline => mode == 'online';
 
@@ -113,6 +117,15 @@ class EventSummary {
     return onSale.isEmpty ? null : onSale.first;
   }
 
+  /// Tickets left across every type that's on sale.
+  int get ticketsLeft => tiers.where((t) => t.onSale).fold(0, (n, t) => n + t.remaining);
+
+  /// Started and not finished.
+  bool get isLive => !isCancelled && !isPast && startsAt.isBefore(DateTime.now());
+
+  /// Listed in the last three days.
+  bool get isNew => publishedAt != null && DateTime.now().difference(publishedAt!) < const Duration(days: 3);
+
   bool get isCancelled => status == 'cancelled';
   bool get isPast => endsAt.isBefore(DateTime.now());
   bool get attendeeListEnabled => communitySettings['attendee_list'] != false;
@@ -120,7 +133,7 @@ class EventSummary {
 
   static const selectColumns =
       'id, title, summary, description, cover_url, starts_at, ends_at, status, mode, city, community_settings, '
-      'organizer_id, is_featured, refund_policy, cancelled_reason, venues(name, address, latitude, longitude), organizers(name), categories(name), '
+      'organizer_id, is_featured, refund_policy, cancelled_reason, venues(name, address, latitude, longitude), organizers(name), categories(name, slug), published_at, '
       'ticket_tiers(id, name, description, price_paise, quantity, sold, max_per_order, sales_start, sales_end, sort)';
 
   factory EventSummary.fromRow(Map<String, dynamic> r) {
@@ -153,6 +166,8 @@ class EventSummary {
       cancelledReason: r['cancelled_reason'] as String?,
       latitude: (venue?['latitude'] as num?)?.toDouble(),
       longitude: (venue?['longitude'] as num?)?.toDouble(),
+      publishedAt: DateTime.tryParse((r['published_at'] as String?) ?? ''),
+      categorySlug: (r['categories'] as Map<String, dynamic>?)?['slug'] as String?,
     );
   }
 }

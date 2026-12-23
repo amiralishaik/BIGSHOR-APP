@@ -14,8 +14,8 @@ import 'package:material_ui/material_ui.dart';
 EventSummary _event(String id, String title, {int price = 49900}) => EventSummary(
       id: id,
       title: title,
-      startsAt: DateTime.utc(2026, 12, 14, 13, 30),
-      endsAt: DateTime.utc(2099, 12, 14, 16, 30),
+      startsAt: DateTime.now().add(const Duration(days: 30)),
+      endsAt: DateTime.now().add(const Duration(days: 30, hours: 3)),
       status: 'published',
       mode: 'in_person',
       city: 'Hyderabad',
