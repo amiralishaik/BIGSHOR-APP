@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../errors.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.g.dart';
 
@@ -111,4 +112,94 @@ class StatusPill extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// Yes-or-no question before something that can't be undone. Resolves to true only on the confirm button.
+Future<bool> confirm(
+  BuildContext context, {
+  required IconData icon,
+  required String title,
+  required String message,
+  required String action,
+  String cancel = 'Not now',
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(icon),
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: BsSpace.xl)),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+
+/// Runs [action] and shows [done] or a friendly error in a snack bar. Returns true when it worked.
+Future<bool> runWithFeedback(BuildContext context, Future<void> Function() action, {String? done}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await action();
+    if (done != null) messenger.showSnackBar(SnackBar(content: Text(done)));
+    return true;
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    return false;
+  }
+}
+
+/// A rounded card holding a list of rows, inset from the screen edge.
+class RowGroup extends StatelessWidget {
+  const RowGroup({super.key, required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+        child: Card(
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
+            child: Column(children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) const Divider(indent: BsSpace.lg, endIndent: BsSpace.lg),
+                children[i],
+              ],
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A tinted box with an icon and a sentence, for things worth noticing: offline, cancelled, going.
+class NoticeBox extends StatelessWidget {
+  const NoticeBox({super.key, required this.icon, required this.text, this.action, this.urgent = false});
+  final IconData icon;
+  final String text;
+  final Widget? action;
+  final bool urgent;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = urgent ? scheme.onSecondaryContainer : scheme.onPrimaryContainer;
+    return Container(
+      padding: const EdgeInsets.all(BsSpace.lg),
+      decoration: BoxDecoration(color: urgent ? scheme.secondaryContainer : scheme.primaryContainer, borderRadius: BorderRadius.circular(BsRadius.card)),
+      child: Row(
+        children: [
+          Icon(icon, color: fg),
+          const SizedBox(width: BsSpace.md),
+          Expanded(child: Text(text, style: TextStyle(color: fg, fontWeight: FontWeight.w600))),
+          ?action,
+        ],
+      ),
+    );
+  }
 }

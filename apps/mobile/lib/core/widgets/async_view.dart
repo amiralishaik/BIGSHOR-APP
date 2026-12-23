@@ -24,10 +24,12 @@ class AsyncView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return value.when(
+      // Pull to refresh with no signal keeps what's already on screen.
+      skipError: value.hasValue,
       loading: () => const Center(child: Padding(padding: EdgeInsets.all(BsSpace.xl), child: CircularProgressIndicator())),
       error: (e, _) => EmptyState(
-        icon: Icons.cloud_off_outlined,
-        title: 'Couldn\'t load this',
+        icon: isOffline(e) ? Icons.wifi_off_rounded : Icons.cloud_off_outlined,
+        title: isOffline(e) ? 'You\'re offline' : 'Couldn\'t load this',
         message: friendlyError(e),
         actionLabel: onRetry == null ? null : 'Try again',
         onAction: onRetry,

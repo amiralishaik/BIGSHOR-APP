@@ -28,12 +28,20 @@ class ScannerScreen extends ConsumerStatefulWidget {
       'already_checked_in' => (title: 'Already checked in', icon: Icons.error, good: false),
       'wrong_event' => (title: 'Ticket is for another event', icon: Icons.block, good: false),
       'cancelled' => (title: 'Ticket was cancelled', icon: Icons.block, good: false),
+      'invalid_code' => (title: 'That code isn\'t complete. It looks like BS-1A2B-3C4D.', icon: Icons.help, good: false),
+      'ambiguous_code' => (title: 'Two tickets share that code. Scan the QR instead.', icon: Icons.help, good: false),
       'invalid_qr' => (title: 'Not a BIGSHOR ticket', icon: Icons.help, good: false),
       _ => (title: 'Ticket not found', icon: Icons.help, good: false),
     };
 
+/// Tickets checked in and sold for one event, across every device at the door.
+final doorStatsProvider = FutureProvider.autoDispose.family<({int checkedIn, int total}), String>((ref, eventId) async {
+  final r = (await ref.watch(supabaseProvider).rpc('event_door_stats', params: {'p_event': eventId}) as Map).cast<String, dynamic>();
+  return (checkedIn: r['checked_in'] as int, total: r['total'] as int);
+});
+
 class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProviderStateMixin {
-  final _controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates);
+  final _controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
   // Result panel: 0 = hidden below the screen, 1 = in place. Unbounded so the spring can overshoot.
   late final AnimationController _panel = AnimationController.unbounded(vsync: this, value: 0);
   // One horizontal shake for an invalid ticket.
@@ -43,14 +51,29 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
   String? _holder;
   DateTime? _scannedAt;
   int _admitted = 0;
+  String? _lastCode;
+  DateTime _lastSeen = DateTime.fromMillisecondsSinceEpoch(0);
 
   Future<void> _onDetect(BarcodeCapture capture) async {
     final code = capture.barcodes.firstOrNull?.rawValue;
     if (code == null || _busy) return;
+    // The camera sees the same QR many times a second. Handle it again only after it left the view
+    // for a few seconds, so staff can re-check someone on purpose.
+    final now = DateTime.now();
+    final repeat = code == _lastCode && now.difference(_lastSeen) < const Duration(seconds: 3);
+    _lastSeen = now;
+    if (repeat) return;
+    _lastCode = code;
+    await _check(() async {
+      final res = await ref.read(supabaseProvider).functions.invoke('scan-ticket', body: {'qr': code, 'event_id': widget.eventId});
+      return res.data as Map;
+    });
+  }
+
+  Future<void> _check(Future<Map> Function() request) async {
     setState(() => _busy = true);
     try {
-      final res = await ref.read(supabaseProvider).functions.invoke('scan-ticket', body: {'qr': code, 'event_id': widget.eventId});
-      final data = (res.data as Map).cast<String, dynamic>();
+      final data = (await request().timeout(const Duration(seconds: 12))).cast<String, dynamic>();
       if (!mounted) return;
       setState(() {
         _result = data['result'] as String?;
@@ -59,13 +82,24 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
         if (_result == 'ok') _admitted++;
       });
       _reveal(good: _result == 'ok');
+      ref.invalidate(doorStatsProvider(widget.eventId));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+      _lastCode = null; // let the same ticket be tried again straight away
+      if (mounted) {
+        HapticFeedback.heavyImpact();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Not checked in. ${friendlyError(e)}')));
+      }
     } finally {
-      // A short pause so the same person isn't scanned twice while the result shows.
+      // A short pause so the result can be read before the next scan.
       await Future<void>.delayed(const Duration(milliseconds: 1200));
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _typeCode() async {
+    final code = await showModalBottomSheet<String>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _CodeSheet());
+    if (code == null || !mounted) return;
+    await _check(() async => await ref.read(supabaseProvider).rpc('check_in_by_code', params: {'p_event': widget.eventId, 'p_code': code}) as Map);
   }
 
   void _reveal({required bool good}) {
@@ -90,6 +124,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
   @override
   Widget build(BuildContext context) {
     final title = ref.watch(eventProvider(widget.eventId)).value?.title;
+    final stats = ref.watch(doorStatsProvider(widget.eventId)).value;
     final shown = _result == null ? null : describeScanResult(_result!);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -98,7 +133,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
         body: Stack(
           fit: StackFit.expand,
           children: [
-            MobileScanner(controller: _controller, onDetect: _onDetect),
+            MobileScanner(controller: _controller, onDetect: _onDetect, errorBuilder: (_, error) => _CameraProblem(error: error, onTypeCode: _typeCode)),
             // Dark top scrim so the white controls read over a bright camera image.
             const DecoratedBox(
               decoration: BoxDecoration(
@@ -146,9 +181,19 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
                     Semantics(
                       liveRegion: true,
                       child: Text(
-                        _admitted == 1 ? '1 admitted on this device' : '$_admitted admitted on this device',
+                        [
+                          if (stats != null) '${stats.checkedIn} of ${stats.total} in',
+                          _admitted == 1 ? '1 admitted on this device' : '$_admitted admitted on this device',
+                        ].join(' · '),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                       ),
+                    ),
+                    const SizedBox(height: BsSpace.sm),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: const Color(0x33FFFFFF)),
+                      onPressed: _busy ? null : _typeCode,
+                      icon: const Icon(Icons.keyboard_rounded),
+                      label: const Text('Type a code'),
                     ),
                   ],
                 ),
@@ -184,6 +229,85 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
       ),
     );
   }
+}
+
+/// Shown instead of a black screen when the camera can't be used.
+class _CameraProblem extends StatelessWidget {
+  const _CameraProblem({required this.error, required this.onTypeCode});
+  final MobileScannerException error;
+  final VoidCallback onTypeCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
+    return ColoredBox(
+      color: BsDarkColors.background,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(BsSpace.xxl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.no_photography_outlined, size: 48, color: Colors.white),
+              const SizedBox(height: BsSpace.md),
+              Text(
+                denied ? 'Camera access is off. Turn it on for BIGSHOR in your phone\'s settings, or type ticket codes.' : 'The camera isn\'t available. You can type ticket codes instead.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: BsSpace.lg),
+              FilledButton(onPressed: onTypeCode, child: const Text('Type a code')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// For cracked screens and flat cameras: the code printed under the QR.
+class _CodeSheet extends StatefulWidget {
+  const _CodeSheet();
+
+  @override
+  State<_CodeSheet> createState() => _CodeSheetState();
+}
+
+class _CodeSheetState extends State<_CodeSheet> {
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    if (_code.text.trim().isNotEmpty) Navigator.pop(context, _code.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: BsSpace.md,
+          children: [
+            Text('Type the ticket code', style: AppTheme.display(24)),
+            TextField(
+              controller: _code,
+              autofocus: true,
+              autocorrect: false,
+              maxLength: 14,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _done(),
+              decoration: const InputDecoration(hintText: 'BS-1A2B-3C4D', counterText: ''),
+            ),
+            FilledButton(onPressed: _done, child: const Text('Check in')),
+          ],
+        ),
+      );
 }
 
 class _Hint extends StatelessWidget {

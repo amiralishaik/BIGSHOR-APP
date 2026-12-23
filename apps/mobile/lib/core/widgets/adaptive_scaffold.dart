@@ -20,10 +20,15 @@ enum WindowSize {
 }
 
 class AdaptiveDestination {
-  const AdaptiveDestination({required this.icon, required this.selectedIcon, required this.label});
+  const AdaptiveDestination({required this.icon, required this.selectedIcon, required this.label, this.badge = 0});
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+
+  /// Unread items to show on the icon. 0 hides the badge.
+  final int badge;
+
+  Widget _icon(IconData i) => badge == 0 ? Icon(i) : Badge.count(count: badge, child: Icon(i));
 }
 
 /// The app's tab shell. Phones get a floating pill-shaped bottom bar over the content;
@@ -66,7 +71,7 @@ class AdaptiveScaffold extends StatelessWidget {
               ),
               destinations: [
                 for (final d in destinations)
-                  NavigationRailDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: Text(d.label)),
+                  NavigationRailDestination(icon: d._icon(d.icon), selectedIcon: d._icon(d.selectedIcon), label: Text(d.label)),
               ],
             ),
           ),
@@ -110,7 +115,7 @@ class _FloatingBar extends StatelessWidget {
             onDestinationSelected: s.onSelect,
             destinations: [
               for (final d in s.destinations)
-                NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label, tooltip: d.label),
+                NavigationDestination(icon: d._icon(d.icon), selectedIcon: d._icon(d.selectedIcon), label: d.label, tooltip: d.label),
             ],
           ),
         ),

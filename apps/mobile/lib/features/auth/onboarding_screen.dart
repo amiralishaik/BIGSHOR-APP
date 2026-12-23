@@ -1,10 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../core/format.dart';
 import '../../core/supabase.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/widgets/screen_header.dart';
+import '../profile/settings_screen.dart';
 
 /// Creates the profile row: name, username, date of birth (18+), city.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -18,21 +24,49 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _username = TextEditingController();
-  final _city = TextEditingController(text: 'Bengaluru');
+  final _city = TextEditingController();
+  Timer? _debounce;
   DateTime? _dob;
   bool _busy = false;
   String? _error;
+
+  /// Whether the typed username is free. Null while unknown.
+  bool? _free;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    for (final c in [_name, _username, _city]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onUsername(String value) {
+    _debounce?.cancel();
+    setState(() => _free = null);
+    if (validateUsername(value) != null) return;
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      try {
+        final free = await ref.read(supabaseProvider).rpc('username_available', params: {'p_username': value.trim()}) as bool;
+        if (mounted && _username.text == value) setState(() => _free = free);
+      } catch (_) {
+        // Only a hint. Saving checks again.
+      }
+    });
+  }
 
   Future<void> _pickDob() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(now.year - 25),
+      initialDate: _dob ?? DateTime(now.year - 25),
       firstDate: DateTime(now.year - 100),
       lastDate: now,
+      initialDatePickerMode: DatePickerMode.year,
       helpText: 'Date of birth',
     );
-    if (picked != null) setState(() => _dob = picked);
+    if (picked != null && mounted) setState(() => _dob = picked);
   }
 
   Future<void> _save() async {
@@ -50,12 +84,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         'full_name': _name.text.trim(),
         'username': _username.text.trim(),
         'date_of_birth': _dob!.toIso8601String().substring(0, 10),
-        'city': _city.text.trim(),
+        'city': _city.text.trim().isEmpty ? null : _city.text.trim(),
       });
       ref.invalidate(myProfileProvider);
+      await ref.read(myProfileProvider.future);
       if (mounted) context.go('/home');
     } catch (e) {
-      setState(() => _error = e.toString().contains('duplicate') ? 'That username is taken' : friendlyError(e));
+      if (!mounted) return;
+      final taken = e is PostgrestException && e.code == '23505' && e.message.contains('username');
+      setState(() {
+        _error = taken ? 'That username is taken' : friendlyError(e);
+        if (taken) _free = false;
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -63,34 +103,66 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Set up your profile')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        actions: [TextButton(onPressed: () => signOut(ref), child: const Text('Sign out')), const SizedBox(width: BsSpace.sm)],
+      ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.all(BsSpace.xl),
+          padding: const EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, BsSpace.xl),
           children: [
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Full name'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Required' : null,
+            ContentWidth(
+              maxWidth: 440,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: BsSpace.lg,
+                children: [
+                  Text('Set up your profile', style: AppTheme.display(BsFontSize.headline)),
+                  TextFormField(
+                    controller: _name,
+                    maxLength: 80,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.name],
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: 'Full name', counterText: ''),
+                    validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+                  ),
+                  TextFormField(
+                    controller: _username,
+                    autocorrect: false,
+                    textInputAction: TextInputAction.next,
+                    onChanged: _onUsername,
+                    decoration: InputDecoration(
+                      labelText: 'Username',
+                      prefixText: '@',
+                      helperText: switch (_free) { true => 'Available', false => 'That username is taken', null => 'Letters, numbers, dots and underscores' },
+                      helperStyle: _free == null ? null : TextStyle(color: _free! ? BsLightColors.success : scheme.error),
+                      suffixIcon: _free == null ? null : Icon(_free! ? Icons.check_circle_rounded : Icons.cancel_rounded, color: _free! ? BsLightColors.success : scheme.error),
+                    ),
+                    validator: (v) => validateUsername(v) ?? (_free == false ? 'That username is taken' : null),
+                  ),
+                  TextFormField(
+                    controller: _city,
+                    maxLength: 60,
+                    textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.addressCity],
+                    decoration: const InputDecoration(labelText: 'City', helperText: 'Home shows events here first', counterText: ''),
+                  ),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                    onPressed: _pickDob,
+                    icon: const Icon(Icons.cake_outlined),
+                    label: Text(_dob == null ? 'Date of birth' : formatDay(_dob!)),
+                  ),
+                  Text('Only you can see your birthday. We ask because BIGSHOR is for adults.', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: scheme.error))),
+                  FilledButton(onPressed: _busy ? null : _save, child: const Text('Continue')),
+                ],
+              ),
             ),
-            const SizedBox(height: BsSpace.lg),
-            TextFormField(controller: _username, decoration: const InputDecoration(labelText: 'Username'), validator: validateUsername),
-            const SizedBox(height: BsSpace.lg),
-            TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'City')),
-            const SizedBox(height: BsSpace.lg),
-            OutlinedButton.icon(
-              onPressed: _pickDob,
-              icon: const Icon(Icons.cake_outlined),
-              label: Text(_dob == null ? 'Date of birth' : _dob!.toIso8601String().substring(0, 10)),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: BsSpace.md),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            ],
-            const SizedBox(height: BsSpace.xl),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Continue')),
           ],
         ),
       ),

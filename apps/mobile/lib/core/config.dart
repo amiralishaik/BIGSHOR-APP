@@ -6,6 +6,9 @@ abstract final class AppConfig {
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
   static const environment = String.fromEnvironment('APP_ENV', defaultValue: 'development');
 
+  /// Shown in Settings. Keep in step with pubspec.yaml (a test checks).
+  static const version = '1.1.0';
+
   static bool get isConfigured => supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty;
 
   static void assertConfigured() {

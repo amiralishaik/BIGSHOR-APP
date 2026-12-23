@@ -1,10 +1,16 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/format.dart';
 import '../../core/supabase.dart';
+import '../../core/links.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
+import '../../core/widgets/screen_header.dart';
 
 /// Username + password, or phone / email + one-time code.
 /// Phone needs an SMS provider in Supabase; email works on the free plan.
@@ -28,11 +34,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _busy = false;
   bool _agreed = false;
   String? _error;
+  Timer? _resend;
+  int _resendIn = 0;
 
   bool get _useEmail => _method == _Method.email;
 
   @override
   void dispose() {
+    _resend?.cancel();
     for (final c in [_username, _secret, _phone, _email, _code]) {
       c.dispose();
     }
@@ -50,6 +59,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     // The router sends signed-in users on; new users are taken to onboarding.
   }
 
+  /// Codes can be asked for once a minute, so the button counts down.
+  void _startResendTimer() {
+    _resend?.cancel();
+    _resendIn = 60;
+    _resend = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return t.cancel();
+      setState(() => _resendIn--);
+      if (_resendIn <= 0) t.cancel();
+    });
+  }
+
+  void _codeSent(String to) {
+    if (!mounted) return;
+    _code.clear();
+    setState(() => _sentTo = to);
+    _startResendTimer();
+  }
+
   Future<void> _sendCode() async {
     if (_useEmail) {
       final email = _email.text.trim();
@@ -57,7 +84,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
       return _run(() async {
         await ref.read(supabaseProvider).auth.signInWithOtp(email: email);
-        setState(() => _sentTo = email);
+        _codeSent(email);
       });
     }
     final phone = normalizeIndianPhone(_phone.text);
@@ -65,13 +92,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
     await _run(() async {
       await ref.read(supabaseProvider).auth.signInWithOtp(phone: phone);
-      setState(() => _sentTo = phone);
+      _codeSent(phone);
     });
   }
 
   Future<void> _verify() async {
     final auth = ref.read(supabaseProvider).auth;
     final token = _code.text.trim();
+    if (token.length < 6) return setState(() => _error = 'Enter the whole code');
     await _run(() => _useEmail
         ? auth.verifyOTP(type: OtpType.email, email: _sentTo!, token: token)
         : auth.verifyOTP(type: OtpType.sms, phone: _sentTo!, token: token));
@@ -87,14 +115,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       await action();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e is AuthException ? _authMessage(e) : friendlyError(e));
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
-
-  String _authMessage(AuthException e) =>
-      e.message.toLowerCase().contains('invalid login credentials') ? 'Wrong username or password' : e.message;
 
   @override
   Widget build(BuildContext context) {
@@ -104,9 +129,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         child: ListView(
           padding: const EdgeInsets.all(BsSpace.xl),
           children: [
+            ContentWidth(
+              maxWidth: 440,
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
             const SizedBox(height: BsSpace.xxl),
-            Text('BIGSHOR', style: theme.textTheme.displaySmall?.copyWith(color: theme.colorScheme.primary, letterSpacing: 2)),
-            const SizedBox(height: BsSpace.sm),
+            const _Shapes(),
+            const SizedBox(height: BsSpace.xl),
+            Text('BIGSHOR', style: AppTheme.display(BsFontSize.display, color: theme.colorScheme.primary)),
+            const SizedBox(height: BsSpace.xs),
             Text('Life, Connected.', style: theme.textTheme.titleLarge),
             const SizedBox(height: BsSpace.xxl),
             if (_sentTo == null) ...[
@@ -165,6 +198,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   TextField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
+                    autofillHints: const [AutofillHints.telephoneNumberNational],
                     decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
                   ),
                 const SizedBox(height: BsSpace.md),
@@ -175,6 +209,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: const Text('I am 18 or older and accept the Terms, Privacy Policy and Community Guidelines'),
                 ),
+                const _LegalLinks(),
                 const SizedBox(height: BsSpace.md),
                 FilledButton(onPressed: _busy ? null : _sendCode, child: const Text('Send code')),
               ],
@@ -183,16 +218,37 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               const SizedBox(height: BsSpace.md),
               TextField(
                 controller: _code,
+                autofocus: true,
                 keyboardType: TextInputType.number,
+                autofillHints: const [AutofillHints.oneTimeCode],
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
+                onSubmitted: (_) => _busy ? null : _verify(),
                 decoration: const InputDecoration(labelText: 'Code'),
               ),
+              const SizedBox(height: BsSpace.lg),
               FilledButton(onPressed: _busy ? null : _verify, child: const Text('Continue')),
-              TextButton(onPressed: _busy ? null : () => setState(() => _sentTo = null), child: Text(_useEmail ? 'Use a different email' : 'Use a different number')),
+              TextButton(
+                onPressed: _busy || _resendIn > 0 ? null : _sendCode,
+                child: Text(_resendIn > 0 ? 'Send a new code in $_resendIn s' : 'Send a new code'),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () => setState(() {
+                          _sentTo = null;
+                          _error = null;
+                        }),
+                child: Text(_useEmail ? 'Use a different email' : 'Use a different number'),
+              ),
             ],
             if (_error != null) ...[
               const SizedBox(height: BsSpace.md),
-              Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+              Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: theme.colorScheme.error))),
             ],
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -201,3 +257,42 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 }
 
 enum _Method { username, phone, email }
+
+/// The brand's shapes in a row, as on Home's categories.
+class _Shapes extends StatelessWidget {
+  const _Shapes();
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+        child: Row(
+          spacing: BsSpace.sm,
+          children: [
+            for (final (shape, color, icon) in [
+              (MaterialShapes.cookie6Sided, const Color(0xFF3B2FD9), Icons.music_note_rounded),
+              (MaterialShapes.clover4Leaf, const Color(0xFFE8473B), Icons.confirmation_number_rounded),
+              (MaterialShapes.gem, const Color(0xFF7B3FE4), Icons.people_rounded),
+            ])
+              Container(
+                width: 52,
+                height: 52,
+                decoration: ShapeDecoration(color: color, shape: MaterialShapeBorder(shape: shape)),
+                child: Icon(icon, color: Colors.white, size: 24),
+              ),
+          ],
+        ),
+      );
+}
+
+/// What the checkbox refers to, so it can be read before agreeing.
+class _LegalLinks extends StatelessWidget {
+  const _LegalLinks();
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+        children: [
+          TextButton(onPressed: () => openLink(context, BigshorLinks.terms), child: const Text('Terms')),
+          TextButton(onPressed: () => openLink(context, BigshorLinks.privacy), child: const Text('Privacy')),
+          TextButton(onPressed: () => openLink(context, BigshorLinks.guidelines), child: const Text('Guidelines')),
+        ],
+      );
+}

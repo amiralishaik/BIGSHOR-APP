@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
+import '../../core/links.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -10,20 +11,37 @@ import '../../core/widgets/adaptive_scaffold.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
+import '../notifications/notifications_screen.dart';
 import 'event_card.dart';
 import 'event_cover.dart';
+import 'event_filter.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
 
-/// Categories on Home. Each opens Explore with that word searched.
+/// Categories on Home. Each opens Explore filtered to that category; the slugs match the database.
 final _categories = [
-  (label: 'Music', icon: Icons.music_note_rounded, shape: MaterialShapes.cookie6Sided, color: const Color(0xFF3B2FD9)),
-  (label: 'Comedy', icon: Icons.sentiment_very_satisfied_rounded, shape: MaterialShapes.clover4Leaf, color: const Color(0xFFE8473B)),
-  (label: 'Workshops', icon: Icons.auto_awesome_rounded, shape: MaterialShapes.pill, color: const Color(0xFFC77A00)),
-  (label: 'Sports', icon: Icons.sports_soccer_rounded, shape: MaterialShapes.arch, color: const Color(0xFF1F9D55)),
-  (label: 'Networking', icon: Icons.handshake_rounded, shape: MaterialShapes.gem, color: const Color(0xFF7B3FE4)),
-  (label: 'Food', icon: Icons.restaurant_rounded, shape: MaterialShapes.sunny, color: const Color(0xFF0B7FA3)),
+  (label: 'Concerts', slug: 'concerts', icon: Icons.music_note_rounded, shape: MaterialShapes.cookie6Sided, color: const Color(0xFF3B2FD9)),
+  (label: 'Comedy', slug: 'comedy', icon: Icons.sentiment_very_satisfied_rounded, shape: MaterialShapes.clover4Leaf, color: const Color(0xFFE8473B)),
+  (label: 'Business', slug: 'business', icon: Icons.handshake_rounded, shape: MaterialShapes.gem, color: const Color(0xFF7B3FE4)),
+  (label: 'Workshops', slug: 'workshops', icon: Icons.auto_awesome_rounded, shape: MaterialShapes.pill, color: const Color(0xFFC77A00)),
+  (label: 'Meetups', slug: 'meetups', icon: Icons.groups_rounded, shape: MaterialShapes.sunny, color: const Color(0xFF0B7FA3)),
+  (label: 'Sports', slug: 'sports', icon: Icons.sports_soccer_rounded, shape: MaterialShapes.arch, color: const Color(0xFF1F9D55)),
+  (label: 'Outdoors', slug: 'outdoors', icon: Icons.terrain_rounded, shape: MaterialShapes.clover4Leaf, color: const Color(0xFF3B2FD9)),
+  (label: 'Exhibitions', slug: 'exhibitions', icon: Icons.museum_rounded, shape: MaterialShapes.cookie6Sided, color: const Color(0xFFE8473B)),
 ];
+
+/// The city Home shows. Starts as the one on your profile; null means every city.
+final homeCityProvider = NotifierProvider<_HomeCity, String?>(_HomeCity.new);
+
+class _HomeCity extends Notifier<String?> {
+  @override
+  String? build() {
+    final city = (ref.watch(myProfileProvider).value?['city'] as String?)?.trim();
+    return city == null || city.isEmpty ? null : city;
+  }
+
+  void set(String? city) => state = city;
+}
 
 const _titlePad = EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md);
 
@@ -34,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(upcomingEventsProvider);
     final news = ref.watch(latestNewsProvider);
-    final theme = Theme.of(context);
+    final city = ref.watch(homeCityProvider);
     final wide = WindowSize.of(context) != WindowSize.compact;
 
     return Scaffold(
@@ -42,8 +60,15 @@ class HomeScreen extends ConsumerWidget {
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(upcomingEventsProvider);
             ref.invalidate(latestNewsProvider);
+            ref.invalidate(notificationsProvider);
+            // Wait for the events, so the spinner stays until there's something new to see.
+            try {
+              ref.invalidate(upcomingEventsProvider);
+              await ref.read(upcomingEventsProvider.future);
+            } catch (_) {
+              // The list below shows the error.
+            }
           },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(0, BsSpace.md, 0, BsSpace.xl),
@@ -51,7 +76,7 @@ class HomeScreen extends ConsumerWidget {
               const _Header(),
               const SizedBox(height: BsSpace.lg),
               SizedBox(
-                height: 84,
+                height: 60 + MediaQuery.textScalerOf(context).scale(24),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -66,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
                         color: c.color,
                         icon: c.icon,
                         label: c.label,
-                        onTap: () => context.go('/explore?q=${Uri.encodeQueryComponent(c.label)}'),
+                        onTap: () => context.go('/explore?c=${c.slug}'),
                       ),
                     );
                   },
@@ -79,19 +104,31 @@ class HomeScreen extends ConsumerWidget {
                 isEmpty: (list) => list.isEmpty,
                 empty: const EmptyState(
                   icon: Icons.event_busy_outlined,
-                  title: 'No events in your city yet',
-                  message: 'New events are added every week. Check Explore for online events.',
+                  title: 'No upcoming events yet',
+                  message: 'New events are added every week. Pull down to check again.',
                 ),
-                builder: (list) {
-                  final featured = list.take(5).toList();
-                  final rest = list.skip(featured.length).toList();
+                builder: (all) {
+                  final cities = {for (final e in all) if (!e.isOnline && (e.city ?? '').isNotEmpty) e.city!}.toList()..sort();
+                  final list = eventsForCity(all, city);
+                  // Picked by the BIGSHOR team first, then the soonest.
+                  final featured = [...list.where((e) => e.isFeatured), ...list.where((e) => !e.isFeatured)].take(5).toList();
+                  final rest = list.where((e) => !featured.contains(e)).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _CityPicker(city: city, cities: cities, onChanged: ref.read(homeCityProvider.notifier).set),
+                      if (list.isEmpty)
+                        EmptyState(
+                          icon: Icons.location_city_rounded,
+                          title: 'Nothing in $city yet',
+                          message: all.length == 1 ? 'There is 1 event in another city.' : 'There are ${all.length} events in other cities.',
+                          actionLabel: 'Show all cities',
+                          onAction: () => ref.read(homeCityProvider.notifier).set(null),
+                        ),
                       _Featured(events: featured, wide: wide),
                       if (rest.isNotEmpty) ...[
                         const SizedBox(height: BsSpace.xl),
-                        SectionTitle(padding: _titlePad, 'Happening near you'),
+                        SectionTitle(padding: _titlePad, city == null ? 'Coming up' : 'Happening near you'),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                           child: _Grid(columns: wide ? 2 : 1, children: [for (final e in rest) EventCard(event: e)]),
@@ -110,13 +147,7 @@ class HomeScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SectionTitle(padding: _titlePad, 'BIGSHOR News'),
-                    for (final a in list)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
-                        title: Text(a['title'] as String, style: theme.textTheme.titleMedium),
-                        subtitle: a['summary'] == null ? null : Text(a['summary'] as String, maxLines: 2, overflow: TextOverflow.ellipsis),
-                        // Reader view and save/share come next; for now articles open on news.bigshor.com.
-                      ),
+                    for (final a in list) _NewsRow(article: a),
                   ],
                 ),
               ),
@@ -136,6 +167,7 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final name = (ref.watch(myProfileProvider).value?['full_name'] as String?)?.trim().split(' ').first;
+    final unread = ref.watch(unreadNotificationsProvider);
     final hour = DateTime.now().hour;
     final greeting = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
     return Padding(
@@ -143,8 +175,17 @@ class _Header extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('BIGSHOR', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800)),
-          const SizedBox(height: BsSpace.xs),
+          Row(
+            children: [
+              Expanded(child: Text('BIGSHOR', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800))),
+              IconButton(tooltip: 'Saved events', onPressed: () => context.push('/saved'), icon: const Icon(Icons.favorite_border_rounded)),
+              IconButton(
+                tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
+                onPressed: () => context.push('/notifications'),
+                icon: unread == 0 ? const Icon(Icons.notifications_none_rounded) : Badge.count(count: unread, child: const Icon(Icons.notifications_rounded)),
+              ),
+            ],
+          ),
           Text(name == null || name.isEmpty ? greeting : '$greeting, $name', style: theme.textTheme.headlineSmall),
           const SizedBox(height: BsSpace.md),
           Semantics(
@@ -181,6 +222,60 @@ class _Header extends ConsumerWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Bengaluru ▾" above the events, to look at another city or all of them.
+class _CityPicker extends StatelessWidget {
+  const _CityPicker({required this.city, required this.cities, required this.onChanged});
+  final String? city;
+  final List<String> cities;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.sm),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PopupMenuButton<String>(
+            tooltip: 'Choose a city',
+            onSelected: (v) => onChanged(v.isEmpty ? null : v),
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: '', child: Text('All cities')),
+              for (final c in cities) PopupMenuItem(value: c, child: Text(c)),
+            ],
+            child: Chip(avatar: const Icon(Icons.place_outlined, size: 18), label: Text('${city ?? 'All cities'}  ▾')),
+          ),
+        ),
+      );
+}
+
+/// A story from news.bigshor.com. Opens in the browser.
+class _NewsRow extends StatelessWidget {
+  const _NewsRow({required this.article});
+  final Map<String, dynamic> article;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final image = article['image_url'] as String?;
+    final when = DateTime.tryParse((article['published_at'] as String?) ?? '');
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg, vertical: BsSpace.xs),
+      title: Text(article['title'] as String, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [if (when != null) timeAgo(when), if (article['summary'] != null) article['summary'] as String].join(' · '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: image == null
+          ? const Icon(Icons.open_in_new_rounded, size: 20)
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(BsRadius.field),
+              child: Image.network(image, width: 72, height: 72, cacheWidth: 216, fit: BoxFit.cover, excludeFromSemantics: true, errorBuilder: (_, _, _) => const SizedBox(width: 72, height: 72, child: Icon(Icons.article_outlined))),
+            ),
+      onTap: () => openLink(context, article['url'] as String),
     );
   }
 }

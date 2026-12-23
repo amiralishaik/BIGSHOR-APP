@@ -44,6 +44,13 @@ Future<void> showCheckoutSheet(BuildContext context, {required EventSummary even
   );
 }
 
+/// What went wrong with a payment, from Razorpay's error code.
+String paymentErrorText(int? code) => switch (code) {
+      Razorpay.PAYMENT_CANCELLED => 'Payment cancelled. Your tickets are still held, so you can try again.',
+      Razorpay.NETWORK_ERROR => 'The connection dropped. If money left your account, your tickets will appear by themselves. If not, try again.',
+      _ => 'Payment didn\'t go through. Your tickets are still held, so you can try again.',
+    };
+
 /// Reserves the tickets, shows the price breakdown, then opens Razorpay.
 /// The app never marks an order paid itself: the server's webhook does that, and Tickets refreshes.
 class CheckoutSheet extends ConsumerStatefulWidget {
@@ -62,15 +69,31 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
   bool _busy = false;
   String? _error;
 
+  /// True once the order is paid (or a wallet app took over), so closing must not give the seats back.
+  bool _settled = false;
+  bool _expired = false;
+  Timer? _expiry;
+  /// Kept because ref can't be used in dispose.
+  late EventRepository _events;
+
   Razorpay get _rzp => _razorpay ??= Razorpay()
     ..on(Razorpay.EVENT_PAYMENT_SUCCESS, (_) => _done())
+    ..on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse r) {
+      _settled = true;
+      if (mounted) setState(() => _error = 'Finish paying in ${r.walletName ?? 'your wallet app'}. Your tickets appear here once it goes through.');
+    })
     ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
       HapticFeedback.heavyImpact();
-      if (mounted) setState(() => _error = 'Payment didn\'t go through. Your tickets are still held, so you can try again.');
+      // The payment may still have gone through, so keep the seats until the hold ends.
+      if (r.code == Razorpay.NETWORK_ERROR) _settled = true;
+      if (mounted) setState(() => _error = paymentErrorText(r.code));
     });
 
   @override
   void dispose() {
+    final id = _order?['order_id'] as String?;
+    if (id != null && !_settled && !_expired) unawaited(_events.releaseHold(id));
+    _expiry?.cancel();
     _razorpay?.clear();
     _promo.dispose();
     super.dispose();
@@ -82,12 +105,27 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
       _error = null;
     });
     try {
-      final order = await ref.read(eventRepositoryProvider).startCheckout(widget.event.id, widget.selection, promoCode: _promo.text);
+      _events = ref.read(eventRepositoryProvider);
+      final order = await _events.startCheckout(widget.event.id, widget.selection, promoCode: _promo.text);
       if (order['status'] == 'paid') return _done(); // free tickets
+      if (!mounted) return unawaited(_events.releaseHold(order['order_id'] as String));
       HapticFeedback.selectionClick();
-      setState(() => _order = order);
+      final until = DateTime.tryParse((order['hold_expires_at'] as String?) ?? '');
+      _expiry?.cancel();
+      if (until != null) {
+        _expiry = Timer(until.difference(DateTime.now()), () {
+          if (mounted) setState(() => _expired = true);
+        });
+      }
+      setState(() {
+        _order = order;
+        _expired = false;
+      });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = friendlyError(e));
+      // Prices or stock moved. Show the new ones behind this sheet.
+      ref.invalidate(eventProvider(widget.event.id));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -95,21 +133,45 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
 
   void _pay() {
     final o = _order!;
-    _rzp.open({
-      'key': o['razorpay_key_id'],
-      'order_id': o['razorpay_order_id'],
-      'amount': o['amount_paise'],
-      'currency': o['currency'],
-      'name': 'BIGSHOR',
-      'description': widget.event.title,
-      'theme': {'color': '#3B2FD9'},
+    final user = ref.read(supabaseProvider).auth.currentUser;
+    final email = user?.email;
+    setState(() => _error = null);
+    try {
+      _rzp.open({
+        'key': o['razorpay_key_id'],
+        'order_id': o['razorpay_order_id'],
+        'amount': o['amount_paise'],
+        'currency': o['currency'],
+        'name': 'BIGSHOR',
+        'description': widget.event.title,
+        'theme': {'color': '#3B2FD9'},
+        'prefill': {
+          if ((user?.phone ?? '').isNotEmpty) 'contact': user!.phone,
+          // Username accounts have an internal address that no mail reaches.
+          if (email != null && !email.endsWith('@users.bigshor.app')) 'email': email,
+        },
+      });
+    } catch (_) {
+      setState(() => _error = 'Couldn\'t open the payment page. Please try again.');
+    }
+  }
+
+  /// The hold ran out: start over with the same tickets.
+  void _again() {
+    setState(() {
+      _order = null;
+      _expired = false;
+      _error = null;
     });
+    _reserve();
   }
 
   void _done() {
-    HapticFeedback.mediumImpact();
-    ref.invalidate(myTicketsProvider);
+    _settled = true;
     if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    ref.read(ticketArrivalProvider.notifier).waitFor(widget.event.id);
+    ref.invalidate(eventProvider(widget.event.id));
     final messenger = ScaffoldMessenger.of(context);
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
@@ -173,7 +235,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                         ),
                       ),
                       const SizedBox(height: BsSpace.lg),
-                      Text('Fees and GST are added on the next step, before you pay.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      Text(subtotal == 0 ? 'No payment needed.' : 'Fees and GST are added on the next step, before you pay.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                       const SizedBox(height: BsSpace.md),
                       FilledButton.icon(
                         onPressed: _busy ? null : _reserve,
@@ -191,8 +253,8 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                         children: [
                           _Row('Tickets', breakdown!['subtotal'] as int),
                           if ((breakdown['discount'] as int) > 0) _Row('Discount', -(breakdown['discount'] as int), color: BsLightColors.success),
-                          _Row('Booking fee', breakdown['convenience_fee'] as int),
-                          _Row('GST on fee (18%)', breakdown['fee_tax'] as int),
+                          if ((breakdown['convenience_fee'] as int) > 0) _Row('Booking fee', breakdown['convenience_fee'] as int),
+                          if ((breakdown['fee_tax'] as int) > 0) _Row('GST on fee', breakdown['fee_tax'] as int),
                           const Padding(padding: EdgeInsets.symmetric(vertical: BsSpace.sm), child: Divider()),
                           Row(
                             children: [
@@ -206,11 +268,13 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                       if (holdUntil != null) Center(child: HoldCountdown(until: holdUntil)),
                       const SizedBox(height: BsSpace.lg),
                       FilledButton.icon(
-                        onPressed: _pay,
-                        icon: const Icon(Icons.lock_rounded),
-                        label: Text('Pay ${formatPaise(o['amount_paise'] as int)}'),
+                        onPressed: _busy ? null : (_expired ? _again : _pay),
+                        icon: Icon(_expired ? Icons.event_seat_rounded : Icons.lock_rounded),
+                        label: Text(_expired ? 'Reserve again' : 'Pay ${formatPaise(o['amount_paise'] as int)}'),
                       ),
                       const SizedBox(height: BsSpace.sm),
+                      Text(refundPolicyLines(widget.event.refundPolicy).first, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                      const SizedBox(height: BsSpace.xs),
                       Text('Secure payment by Razorpay. UPI, cards and netbanking.', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                     ],
                   ),
