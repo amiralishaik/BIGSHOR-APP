@@ -10,7 +10,9 @@ import '../../core/prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
+import '../../core/widgets/note_sheet.dart';
 import '../../core/widgets/screen_header.dart';
+import '../events/community_repository.dart' hide Row;
 import '../events/event_models.dart';
 import '../events/event_repository.dart';
 import '../profile/announce_sheet.dart';
@@ -133,6 +135,7 @@ class HostEventScreen extends ConsumerWidget {
                         ),
                       if (open && edits) ListTile(leading: const Icon(Icons.add_rounded), title: const Text('Add a ticket type'), onTap: () => _tier(context, ref, null, tiers.length)),
                     ]),
+                    if (edits) _Questions(eventId: eventId),
                     if (edits) _Promos(eventId: eventId, open: open),
                     if (edits) _Programme(event: e, open: open),
                     if (open && edits && !draft)
@@ -284,6 +287,55 @@ String promoSummary(Map<String, dynamic> p, {DateTime? now}) {
     max == null ? 'used ${plural(used, 'time')}' : 'used $used of $max',
     if (over) 'ended' else if (max != null && used >= max) 'all used' else if (until != null) 'until ${formatDay(until)}',
   ].join(' · ');
+}
+
+/// Questions guests asked, unanswered first. Left out while there are none, or the server doesn't have them.
+class _Questions extends ConsumerWidget {
+  const _Questions({required this.eventId});
+  final String eventId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final list = [...ref.watch(eventQuestionsProvider(eventId)).value ?? const <Map<String, dynamic>>[]];
+    if (list.isEmpty) return const SizedBox.shrink();
+    final waiting = [for (final q in list) if (q['answer'] == null) q];
+    final repo = ref.read(communityProvider);
+    Future<void> run(Future<void> Function() action, String done) async {
+      if (await runWithFeedback(context, action, done: done)) ref.invalidate(eventQuestionsProvider(eventId));
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SectionTitle('Questions from guests', count: waiting.isEmpty ? null : waiting.length, padding: hostTitlePad),
+      RowGroup(children: [
+        for (final q in [...waiting, for (final q in list) if (q['answer'] != null) q])
+          ListTile(
+            title: Text(q['body'] as String),
+            subtitle: Text(q['answer'] == null ? 'From ${q['asked_by']}. Tap to answer.' : 'Answered: ${q['answer']}'),
+            trailing: IconButton(
+              tooltip: 'Hide this question',
+              icon: const Icon(Icons.visibility_off_outlined),
+              onPressed: () async {
+                final sure = await confirm(context, icon: Icons.visibility_off_outlined, title: 'Hide this question?', message: 'Nobody will see it on the event page any more.', action: 'Hide', cancel: 'Keep it');
+                if (sure && context.mounted) await run(() => repo.hideQuestion(q['id'] as String), 'Question hidden.');
+              },
+            ),
+            onTap: () async {
+              final text = await showNoteSheet(
+                context,
+                initial: (q['answer'] as String?) ?? '',
+                hint: 'Yes, there is parking behind the hall.',
+                title: 'Your answer',
+                about: 'Everyone looking at the event can read it.',
+                action: 'Send answer',
+                canDelete: false,
+              );
+              if (text == null || text.isEmpty || !context.mounted) return;
+              await run(() => repo.answer(q['id'] as String, text), 'Answer sent.');
+            },
+          ),
+      ]),
+    ]);
+  }
 }
 
 class _Promos extends ConsumerWidget {

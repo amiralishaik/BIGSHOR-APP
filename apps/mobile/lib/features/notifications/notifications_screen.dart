@@ -52,6 +52,9 @@ final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificatio
       body: (p['note'] ?? p['reason']) as String?,
       route: event == null ? '/host' : '/host/event/$event',
     ),
+    'question_asked' => (icon: Icons.help_outline_rounded, title: 'New question about $eventTitle', body: p['body'] as String?, route: event == null ? '/host' : '/host/event/$event'),
+    'question_answered' => (icon: Icons.question_answer_outlined, title: 'Your question about $eventTitle was answered', body: p['body'] as String?, route: eventRoute),
+    'organizer_new_event' => (icon: Icons.celebration_rounded, title: 'New event: $eventTitle', body: 'From an organizer you follow.', route: eventRoute),
     _ => (icon: Icons.notifications_rounded, title: (p['title'] as String?) ?? 'News from BIGSHOR', body: p['body'] as String?, route: eventRoute),
   };
 }
@@ -59,7 +62,7 @@ final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificatio
 /// The groups people filter by. Everything that isn't about people or hosting is about their events.
 String notificationGroup(String kind) => switch (kind) {
   'connection_request' || 'connection_accepted' => 'People',
-  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' => 'Hosting',
+  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' || 'question_asked' => 'Hosting',
   _ => 'Events',
 };
 

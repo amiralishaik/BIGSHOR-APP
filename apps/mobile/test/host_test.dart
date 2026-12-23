@@ -1,5 +1,6 @@
 import 'package:bigshor/core/content.g.dart';
 import 'package:bigshor/core/theme/app_theme.dart';
+import 'package:bigshor/features/events/community_repository.dart' hide Row;
 import 'package:bigshor/features/events/event_models.dart';
 import 'package:bigshor/features/organizer/event_editor_screen.dart';
 import 'package:bigshor/features/organizer/host_event_screen.dart';
@@ -34,7 +35,43 @@ Future<FakeOrganizerRepository> _pump(WidgetTester t, Widget child, {double heig
   return h;
 }
 
+class _FakeCommunity implements CommunityRepository {
+  final answers = <String, String>{};
+  final hidden = <String>{};
+
+  @override
+  Future<List<Map<String, dynamic>>> questions(String eventId) async => [
+        for (final (id, body) in const [('q1', 'Is there parking?'), ('q2', 'Can I bring a friend?')])
+          if (!hidden.contains(id)) {'id': id, 'body': body, 'asked_by': 'Meera', 'answer': answers[id], 'votes': 1},
+      ];
+  @override
+  Future<void> answer(String id, String answer) async => answers[id] = answer;
+  @override
+  Future<void> hideQuestion(String id) async => hidden.add(id);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 void main() {
+  testWidgets('an organizer answers and hides questions', (t) async {
+    final c = _FakeCommunity();
+    await _pump(t, ProviderScope(overrides: [communityProvider.overrideWithValue(c), eventQuestionsProvider.overrideWith((ref, id) => c.questions(id))], child: const HostEventScreen(eventId: 'live')));
+    await t.tap(find.text('Is there parking?'));
+    await t.pumpAndSettle();
+    expect(find.text('Everyone looking at the event can read it.'), findsOneWidget);
+    await t.enterText(find.byType(TextField), 'Yes, behind the hall.');
+    await t.tap(find.text('Send answer'));
+    await t.pumpAndSettle();
+    expect(c.answers, {'q1': 'Yes, behind the hall.'});
+    expect(find.text('Answered: Yes, behind the hall.'), findsOneWidget);
+    await t.tap(find.byTooltip('Hide this question').first); // the unanswered one comes first
+    await t.pumpAndSettle();
+    await t.tap(find.text('Hide'));
+    await t.pumpAndSettle();
+    expect(c.hidden, {'q2'});
+    expect(find.text('Can I bring a friend?'), findsNothing);
+  });
+
   group('money', () {
     test('payout uses the same whole-paisa sums as the server', () {
       final e = estimatePayout(pricePaise: 49900, tickets: 100);
