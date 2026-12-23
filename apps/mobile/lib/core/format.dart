@@ -263,3 +263,6 @@ String? emailFix(String email) {
   final fixed = fixes[email.trim().substring(at + 1).toLowerCase()];
   return fixed == null ? null : '${email.trim().substring(0, at)}@$fixed';
 }
+
+/// 125000 as "1,25,000", the way it is written in India.
+String formatCount(int n) => NumberFormat.decimalPattern('en_IN').format(n);

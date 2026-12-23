@@ -61,6 +61,16 @@ class ProfileScreen extends ConsumerWidget {
                 SectionTitle('Organizer check-in', count: orgEvents.length, padding: _titlePad),
                 RowGroup(children: [for (final e in orgEvents) _ScanRow(event: e)]),
               ],
+              const SectionTitle('Organizers', padding: _titlePad),
+              RowGroup(children: [
+                ListTile(
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: const Text('Host events'),
+                  subtitle: const Text('Make an event, sell tickets and plan the day'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/host'),
+                ),
+              ]),
               const SizedBox(height: BsSpace.xl),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),

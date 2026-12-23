@@ -16,6 +16,10 @@ import '../features/events/home_screen.dart';
 import '../features/events/saved_screen.dart';
 import '../features/help/help_screens.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/organizer/event_editor_screen.dart';
+import '../features/organizer/host_event_screen.dart';
+import '../features/organizer/host_screen.dart';
+import '../features/organizer/host_tools_screens.dart';
 import '../features/organizer/scanner_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -60,6 +64,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/your-data', builder: (_, _) => const YourDataScreen()),
       GoRoute(path: '/whats-new', builder: (_, _) => const WhatsNewScreen()),
       GoRoute(path: '/settings/blocked', builder: (_, _) => const BlockedScreen()),
+      GoRoute(path: '/host', builder: (_, _) => const HostScreen()),
+      GoRoute(path: '/host/new', builder: (_, s) => EventEditorScreen(organizerId: s.uri.queryParameters['org'], copyOf: s.uri.queryParameters['copy'])),
+      GoRoute(path: '/host/edit/:id', builder: (_, s) => EventEditorScreen(eventId: s.pathParameters['id'])),
+      GoRoute(path: '/host/event/:id', builder: (_, s) => HostEventScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/payout', builder: (_, _) => const PayoutScreen()),
+      GoRoute(path: '/host/door', builder: (_, _) => const DoorPlannerScreen()),
+      GoRoute(
+        path: '/host/checklist',
+        builder: (_, s) => switch (s.uri.queryParameters['event']) { null => const ChecklistScreen(), final id => EventChecklistScreen(eventId: id) },
+      ),
       GoRoute(path: '/my-code', builder: (_, _) => const MyCodeScreen()),
       GoRoute(path: '/scan-code', builder: (_, _) => const ScanCodeScreen()),
       GoRoute(path: '/profile/preview', builder: (_, _) => const ProfilePreviewScreen()),
