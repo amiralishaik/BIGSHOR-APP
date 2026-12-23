@@ -126,3 +126,74 @@ String? normalizeIndianPhone(String input) {
 /// Username sign-in accounts are kept in Supabase Auth under an internal address, because Supabase
 /// keys that kind of sign-in by email. Nothing is ever sent to this address.
 String usernameSignInEmail(String username) => '${username.trim().toLowerCase()}@users.bigshor.app';
+
+/// "1 person", "3 people". Give [many] when adding an s isn't enough.
+String plural(int n, String one, [String? many]) => '${NumberFormat.decimalPattern('en_IN').format(n)} ${n == 1 ? one : many ?? '${one}s'}';
+
+/// How long until something starts, in the largest unit that still means something: "in 3 days", "in 45 min".
+/// Null once it has started.
+String? countdown(DateTime start, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final left = start.difference(n);
+  if (left <= Duration.zero) return null;
+  if (left.inMinutes < 1) return 'in less than a minute';
+  if (left.inMinutes < 60) return 'in ${left.inMinutes} min';
+  final days = calendarDaysBetween(n, start);
+  if (days == 0) return 'in ${plural(left.inHours, 'hour')}';
+  if (days == 1) return 'tomorrow';
+  if (days < 14) return 'in $days days';
+  if (days < 60) return 'in ${days ~/ 7} weeks';
+  return 'in ${days ~/ 30} months';
+}
+
+/// "2 h", "2 h 30 min", "3 days": how long something lasts.
+String durationLabel(DateTime start, DateTime end) {
+  final d = end.difference(start);
+  if (d.inHours >= 24) return plural((d.inHours / 24).ceil(), 'day');
+  final h = d.inHours, m = d.inMinutes % 60;
+  return [if (h > 0) '$h h', if (m > 0 || h == 0) '$m min'].join(' ');
+}
+
+/// "1,240" becomes "1.2K" and "1,50,000" becomes "1.5L", as people write them in India.
+String compactCount(int n) {
+  String cut(double v) => v.toStringAsFixed(v < 10 ? 1 : 0).replaceAll(RegExp(r'\.0$'), '');
+  if (n < 1000) return '$n';
+  if (n < 100000) return '${cut((n / 100).floor() / 10)}K';
+  if (n < 10000000) return '${cut((n / 10000).floor() / 10)}L';
+  return '${cut((n / 1000000).floor() / 10)}Cr';
+}
+
+/// Minutes to read [text], at 200 words a minute, never less than one.
+int readingMinutes(String text) => (text.trim().split(RegExp(r'\s+')).length / 200).ceil().clamp(1, 60);
+
+/// A web address name from a title: "Monsoon Beats Live!" becomes "monsoon-beats-live".
+String slugify(String text) {
+  final s = text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  return s.length <= 60 ? s : s.substring(0, 60).replaceAll(RegExp(r'-+$'), '');
+}
+
+/// Rupees typed by a person, as paise. Accepts "499", "₹1,499.50". Null when it isn't an amount.
+int? parseRupees(String input) {
+  final t = input.replaceAll(RegExp(r'[₹,\s]'), '');
+  if (t.isEmpty || !RegExp(r'^\d{1,7}(\.\d{1,2})?$').hasMatch(t)) return null;
+  final parts = t.split('.');
+  return int.parse(parts[0]) * 100 + (parts.length == 2 ? int.parse(parts[1].padRight(2, '0')) : 0);
+}
+
+/// Shows an https address without the noise: "https://www.asha.dev/" becomes "asha.dev".
+String prettyUrl(String url) => url.replaceFirst(RegExp(r'^https?://(www\.)?'), '').replaceFirst(RegExp(r'/$'), '');
+
+/// Adds https:// to an address typed without it. Null when it can't be a web page.
+String? normalizeWebsite(String input) {
+  final t = input.trim();
+  if (t.isEmpty) return null;
+  final uri = Uri.tryParse(t.contains('://') ? t : 'https://$t');
+  if (uri == null || uri.scheme != 'https' || !uri.host.contains('.')) return null;
+  return uri.toString();
+}
+
+/// "@asha.rao", "instagram.com/asha.rao" and "asha.rao" all become "asha.rao".
+String? normalizeHandle(String input) {
+  final t = input.trim().replaceFirst(RegExp(r'^(https?://)?(www\.)?[a-z]+\.com/(in/)?', caseSensitive: false), '').replaceFirst('@', '').replaceFirst(RegExp(r'[/?].*$'), '');
+  return RegExp(r'^[A-Za-z0-9._-]{2,60}$').hasMatch(t) ? t : null;
+}

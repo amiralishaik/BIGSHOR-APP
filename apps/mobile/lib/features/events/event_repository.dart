@@ -19,7 +19,9 @@ class EventRepository {
     if (words != null) q = q.textSearch('search', words, config: 'simple');
     if (f.categoryId != null) q = q.eq('category_id', f.categoryId!);
     if (f.onlineOnly) q = q.eq('mode', 'online');
-    final range = f.date.range(DateTime.now());
+    if (f.inPersonOnly) q = q.eq('mode', 'offline');
+    if (f.city != null) q = q.eq('city', f.city!);
+    final range = f.range(DateTime.now());
     if (range != null) {
       q = q.lt('starts_at', range.end.toUtc().toIso8601String()).gt('ends_at', range.start.toUtc().toIso8601String());
     }
