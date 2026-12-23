@@ -7,6 +7,8 @@ class TicketTier {
     required this.remaining,
     required this.maxPerOrder,
     this.description,
+    this.salesStart,
+    this.salesEnd,
   });
 
   final String id;
@@ -16,7 +18,16 @@ class TicketTier {
   final int remaining;
   final int maxPerOrder;
 
+  final DateTime? salesStart;
+  final DateTime? salesEnd;
+
   bool get soldOut => remaining <= 0;
+  bool get notStarted => salesStart != null && DateTime.now().isBefore(salesStart!);
+  bool get salesOver => salesEnd != null && DateTime.now().isAfter(salesEnd!);
+  bool get onSale => !soldOut && !notStarted && !salesOver;
+
+  /// Worth warning about: 10 or fewer left.
+  bool get runningLow => onSale && remaining <= 10;
 
   factory TicketTier.fromRow(Map<String, dynamic> r) => TicketTier(
         id: r['id'] as String,
@@ -25,8 +36,13 @@ class TicketTier {
         pricePaise: r['price_paise'] as int,
         remaining: (r['quantity'] as int) - (r['sold'] as int),
         maxPerOrder: r['max_per_order'] as int,
+        salesStart: DateTime.tryParse((r['sales_start'] as String?) ?? ''),
+        salesEnd: DateTime.tryParse((r['sales_end'] as String?) ?? ''),
       );
 }
+
+/// Why someone can or can't book right now.
+enum SaleState { onSale, notStarted, over, soldOut, cancelled, ended }
 
 class EventSummary {
   const EventSummary({
@@ -46,6 +62,12 @@ class EventSummary {
     this.organizerName,
     this.organizerId,
     this.communitySettings = const {},
+    this.refundPolicy = const {},
+    this.category,
+    this.isFeatured = false,
+    this.cancelledReason,
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -64,10 +86,30 @@ class EventSummary {
   final String? organizerId;
   final List<TicketTier> tiers;
   final Map<String, dynamic> communitySettings;
+  final Map<String, dynamic> refundPolicy;
+  final String? category;
+  final bool isFeatured;
+  final String? cancelledReason;
+  final double? latitude;
+  final double? longitude;
 
-  /// Lowest price among tiers still on sale, or null if everything is sold out.
+  bool get isOnline => mode == 'online';
+
+  /// "The Hangar, Bengaluru", or "Online".
+  String get placeLine => isOnline ? 'Online' : [?venueName, ?city].join(', ');
+
+  SaleState get saleState {
+    if (isCancelled) return SaleState.cancelled;
+    if (isPast) return SaleState.ended;
+    if (tiers.any((t) => t.onSale)) return SaleState.onSale;
+    if (tiers.any((t) => t.notStarted && !t.soldOut)) return SaleState.notStarted;
+    if (tiers.any((t) => t.salesOver && !t.soldOut)) return SaleState.over;
+    return SaleState.soldOut;
+  }
+
+  /// Lowest price among tiers on sale now, or null if nothing can be bought.
   int? get fromPricePaise {
-    final onSale = tiers.where((t) => !t.soldOut).map((t) => t.pricePaise).toList()..sort();
+    final onSale = tiers.where((t) => t.onSale).map((t) => t.pricePaise).toList()..sort();
     return onSale.isEmpty ? null : onSale.first;
   }
 
@@ -78,8 +120,8 @@ class EventSummary {
 
   static const selectColumns =
       'id, title, summary, description, cover_url, starts_at, ends_at, status, mode, city, community_settings, '
-      'organizer_id, venues(name, address), organizers(name), '
-      'ticket_tiers(id, name, description, price_paise, quantity, sold, max_per_order, sort)';
+      'organizer_id, is_featured, refund_policy, cancelled_reason, venues(name, address, latitude, longitude), organizers(name), categories(name), '
+      'ticket_tiers(id, name, description, price_paise, quantity, sold, max_per_order, sales_start, sales_end, sort)';
 
   factory EventSummary.fromRow(Map<String, dynamic> r) {
     final venue = r['venues'] as Map<String, dynamic>?;
@@ -105,6 +147,12 @@ class EventSummary {
       organizerId: r['organizer_id'] as String?,
       tiers: tiers.map(TicketTier.fromRow).toList(),
       communitySettings: (r['community_settings'] as Map<String, dynamic>?) ?? const {},
+      refundPolicy: (r['refund_policy'] as Map<String, dynamic>?) ?? const {},
+      category: (r['categories'] as Map<String, dynamic>?)?['name'] as String?,
+      isFeatured: (r['is_featured'] as bool?) ?? false,
+      cancelledReason: r['cancelled_reason'] as String?,
+      latitude: (venue?['latitude'] as num?)?.toDouble(),
+      longitude: (venue?['longitude'] as num?)?.toDouble(),
     );
   }
 }

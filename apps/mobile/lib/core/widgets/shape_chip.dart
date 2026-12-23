@@ -62,12 +62,24 @@ class ShapeChip extends StatelessWidget {
   }
 }
 
-/// A person's initials on a shape. The shape is picked from their id so it stays the same everywhere.
+/// A person's photo, or their initials, on a shape. The shape is picked from their id so it stays the same everywhere.
 class ShapeAvatar extends StatelessWidget {
-  const ShapeAvatar({super.key, required this.seed, required this.initials, this.size = 44});
+  const ShapeAvatar({super.key, required this.seed, required this.initials, this.photoUrl, this.size = 44});
+
+  /// Builds the avatar from a profile row (id, full_name, avatar_url).
+  factory ShapeAvatar.of(Map<String, dynamic> person, {double size = 44}) {
+    final name = (person['full_name'] as String?) ?? '';
+    return ShapeAvatar(
+      seed: (person['id'] as String?) ?? name,
+      initials: initialsOf(name),
+      photoUrl: person['avatar_url'] as String?,
+      size: size,
+    );
+  }
 
   final String seed;
   final String initials;
+  final String? photoUrl;
   final double size;
 
   static final _shapes = [MaterialShapes.cookie6Sided, MaterialShapes.clover4Leaf, MaterialShapes.pill, MaterialShapes.arch, MaterialShapes.gem, MaterialShapes.sunny];
@@ -76,12 +88,28 @@ class ShapeAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final i = seed.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+    final shape = MaterialShapeBorder(shape: _shapes[i % _shapes.length]);
+    final letters = Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.34));
+    final photo = Uri.tryParse(photoUrl ?? '');
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: ShapeDecoration(color: _colors[i % _colors.length], shape: MaterialShapeBorder(shape: _shapes[i % _shapes.length])),
-      child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.34)),
+      decoration: ShapeDecoration(color: _colors[i % _colors.length], shape: shape),
+      child: photo == null || photo.scheme != 'https'
+          ? letters
+          : ClipPath(
+              clipper: ShapeBorderClipper(shape: shape),
+              child: Image.network(
+                photo.toString(),
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => Center(child: letters),
+              ),
+            ),
     );
   }
 
@@ -89,6 +117,7 @@ class ShapeAvatar extends StatelessWidget {
   static String initialsOf(String name) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
-    return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+    // characters, not code units: "👩‍🚀 Asha" must not cut an emoji in half.
+    return (parts.first.characters.first + (parts.length > 1 ? parts.last.characters.first : '')).toUpperCase();
   }
 }

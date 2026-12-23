@@ -18,7 +18,6 @@ for f in supabase/migrations/*.sql; do
   case "$f" in *geo_search*|*scheduled_jobs*) echo "skip $f (Supabase-only extension)"; continue;; esac
   run "$f"
 done
-run supabase/tests/_local_grants.sql
 run supabase/seed.sql
 
 out=$(psql "$URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/core.test.sql 2>&1) && status=0 || status=$?

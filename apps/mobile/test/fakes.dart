@@ -1,0 +1,236 @@
+import 'package:bigshor/core/supabase.dart';
+import 'package:bigshor/features/connect/connect_screen.dart';
+import 'package:bigshor/features/connect/inbox.dart';
+import 'package:bigshor/features/events/event_filter.dart';
+import 'package:bigshor/features/events/event_models.dart';
+import 'package:bigshor/features/events/event_repository.dart';
+import 'package:bigshor/features/notifications/notifications_screen.dart';
+import 'package:bigshor/features/profile/profile_sections.dart';
+import 'package:bigshor/features/tickets/orders_screen.dart';
+import 'package:bigshor/features/tickets/tickets_screen.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+
+/// Sample data for every screen, so widget tests run without a server.
+const me = 'me';
+final now = DateTime.now();
+String iso(Duration fromNow) => now.add(fromNow).toUtc().toIso8601String();
+
+Map<String, dynamic> person(String id, String name, [String? headline]) => {'id': id, 'full_name': name, 'username': name.split(' ').first.toLowerCase(), 'headline': headline};
+
+EventSummary sampleEvent({
+  String id = 'e1',
+  String title = 'Monsoon Beats Live',
+  Duration startsIn = const Duration(days: 9),
+  String status = 'published',
+  String mode = 'offline',
+  String category = 'Concerts',
+  bool featured = false,
+  List<TicketTier>? tiers,
+}) =>
+    EventSummary(
+      id: id,
+      title: title,
+      summary: 'Six indie bands, one rooftop and a lot of rain.',
+      description: 'Bring a jacket. Food trucks from 6 pm.',
+      startsAt: now.add(startsIn),
+      endsAt: now.add(startsIn + const Duration(hours: 4)),
+      status: status,
+      mode: mode,
+      city: mode == 'online' ? null : 'Bengaluru',
+      venueName: mode == 'online' ? null : 'The Hangar',
+      venueAddress: mode == 'online' ? null : '12 Outer Ring Road',
+      organizerName: 'Bangalore Builders',
+      organizerId: 'o1',
+      category: category,
+      isFeatured: featured,
+      cancelledReason: status == 'cancelled' ? 'Heavy rain is forecast.' : null,
+      refundPolicy: const {
+        'windows': [
+          {'hours_before': 168, 'percent': 100},
+          {'hours_before': 24, 'percent': 50},
+        ],
+      },
+      tiers: tiers ??
+          const [
+            TicketTier(id: 't1', name: 'General', description: 'Standing', pricePaise: 49900, remaining: 120, maxPerOrder: 6),
+            TicketTier(id: 't2', name: 'Front row', description: 'Seated, with a welcome drink', pricePaise: 149900, remaining: 4, maxPerOrder: 4),
+            TicketTier(id: 't3', name: 'Early bird', pricePaise: 29900, remaining: 0, maxPerOrder: 2),
+          ],
+    );
+
+class FakeEventRepository implements EventRepository {
+  FakeEventRepository(this.events);
+  final List<EventSummary> events;
+  final saved = <String>{'e2'};
+  final released = <String>[];
+  bool failWrites = false;
+
+  @override
+  Future<EventSummary> byId(String id) async => events.firstWhere((e) => e.id == id);
+  @override
+  Future<List<EventSummary>> search(EventFilter f, {int limit = 100}) async =>
+      f.refine(events.where((e) => e.title.toLowerCase().contains(f.text.toLowerCase())).toList());
+  @override
+  Future<List<EventSummary>> upcoming({int limit = 60}) async => events;
+  @override
+  Future<List<EventSummary>> byIds(Iterable<String> ids) async => events.where((e) => ids.contains(e.id)).toList();
+  @override
+  Future<List<EventCategory>> categories() async => const [(id: 1, name: 'Concerts', slug: 'concerts'), (id: 2, name: 'Comedy', slug: 'comedy'), (id: 3, name: 'Business', slug: 'business')];
+  @override
+  Future<Set<String>> savedEventIds(String userId) async => {...saved};
+  @override
+  Future<void> setSaved(String userId, String eventId, bool v) async {
+    if (failWrites) throw Exception('no');
+    v ? saved.add(eventId) : saved.remove(eventId);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> sessions(String eventId) async => [
+        {'id': 's1', 'title': 'Doors and food trucks', 'starts_at': iso(const Duration(days: 9)), 'location': 'Terrace', 'speaker_ids': const []},
+        {'id': 's2', 'title': 'Opening set', 'starts_at': iso(const Duration(days: 9, hours: 1)), 'speaker_ids': const ['p1']},
+      ];
+  @override
+  Future<List<Map<String, dynamic>>> speakers(String eventId) async => [
+        {'id': 'p1', 'name': 'Nila Menon', 'title': 'Singer', 'bio': 'Plays the veena over loops.'},
+      ];
+  @override
+  Future<List<Map<String, dynamic>>> reviews(String eventId) async => [
+        {'id': 'r1', 'rating': 5, 'body': 'Best night of the year.', 'created_at': iso(const Duration(days: -1)), 'profile_id': 'u2', 'profiles': person('u2', 'Asha Rao')},
+        {'id': 'r2', 'rating': 4, 'body': null, 'created_at': iso(const Duration(days: -2)), 'profile_id': 'u3', 'profiles': null},
+      ];
+  @override
+  Future<List<Map<String, dynamic>>> attendees(String eventId) async => [
+        {'profile_id': 'u2', 'profiles': person('u2', 'Asha Rao', 'Community builder')},
+        {'profile_id': 'u3', 'profiles': person('u3', 'Ravi Kumar', 'Product designer')},
+        {'profile_id': 'u4', 'profiles': person('u4', 'Meera Iyer', 'Founder, fintech')},
+        {'profile_id': me, 'profiles': person(me, 'Amir Ali')},
+      ];
+  @override
+  Future<Map<String, dynamic>?> myAttendance(String eventId, String userId) async => {'visible_in_directory': true, 'show_sections': ['personal']};
+  @override
+  Future<void> setVisibility(String eventId, bool visible, List<String> sections) async {
+    if (failWrites) throw Exception('no');
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> posts(String eventId) async => [
+        {'id': 'x1', 'author_id': me, 'body': 'Anyone sharing a cab from Indiranagar?', 'created_at': iso(const Duration(minutes: -20)), 'profiles': person(me, 'Amir Ali')},
+        {'id': 'x2', 'author_id': 'u9', 'body': 'See you there!', 'created_at': iso(const Duration(hours: -30)), 'profiles': null},
+      ];
+  @override
+  Future<List<Map<String, dynamic>>> announcements(String eventId) async => [
+        {'title': 'Doors open at 6', 'body': 'Come early for the food trucks.', 'created_at': iso(const Duration(hours: -2))},
+      ];
+  @override
+  Future<Map<String, dynamic>> startCheckout(String eventId, Selection selection, {String? promoCode}) async => {
+        'order_id': 'order1',
+        'status': 'pending',
+        'amount_paise': 102154,
+        'currency': 'INR',
+        'razorpay_order_id': 'rzp',
+        'razorpay_key_id': 'key',
+        'hold_expires_at': now.add(const Duration(minutes: 10)).toUtc().toIso8601String(),
+        'breakdown': {'subtotal': 99800, 'discount': 0, 'convenience_fee': 1996, 'fee_tax': 358},
+      };
+  @override
+  Future<void> releaseHold(String orderId) async => released.add(orderId);
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+List<EventSummary> sampleEvents() => [
+      sampleEvent(featured: true),
+      sampleEvent(id: 'e2', title: 'Founders Mixer', category: 'Business', startsIn: const Duration(days: 2), tiers: const [TicketTier(id: 'f', name: 'Free entry', pricePaise: 0, remaining: 40, maxPerOrder: 2)]),
+      sampleEvent(id: 'e3', title: 'Stand-up Saturday', category: 'Comedy', startsIn: const Duration(days: 4)),
+      sampleEvent(id: 'e4', title: 'Ask me anything: seed rounds', category: 'Business', mode: 'online', startsIn: const Duration(days: 5)),
+      sampleEvent(id: 'e5', title: 'Skandagiri night trek', category: 'Outdoors', startsIn: const Duration(days: 6), tiers: const [TicketTier(id: 's', name: 'Trek', pricePaise: 89900, remaining: 0, maxPerOrder: 2)]),
+      sampleEvent(id: 'e6', title: 'Clay and coffee', category: 'Workshops', startsIn: const Duration(days: 7)),
+      sampleEvent(id: 'e7', title: 'Sunday football', category: 'Sports', startsIn: const Duration(days: 8)),
+    ];
+
+Map<String, dynamic> sampleTicket(String id, {String status = 'valid', bool cached = false, EventSummary? event}) {
+  final e = event ?? sampleEvent();
+  return {
+    'id': id,
+    'status': status,
+    'order_id': 'o1',
+    'ticket_tiers': {'name': 'General'},
+    'orders': {'subtotal_paise': 99800, 'discount_paise': 0},
+    'events': {
+      'id': e.id,
+      'title': e.title,
+      'starts_at': e.startsAt.toUtc().toIso8601String(),
+      'ends_at': e.endsAt.toUtc().toIso8601String(),
+      'city': e.city,
+      'refund_policy': e.refundPolicy,
+      'venues': {'name': e.venueName},
+    },
+    if (cached) '_cached': true,
+  };
+}
+
+/// Everything a signed-in person's screens need.
+List<Override> signedIn(FakeEventRepository repo, {List<Map<String, dynamic>>? tickets}) => [
+      currentUserIdProvider.overrideWithValue(me),
+      eventRepositoryProvider.overrideWithValue(repo),
+      liveUpdatesProvider.overrideWithValue(null),
+      upcomingEventsProvider.overrideWith((ref) async => repo.events),
+      latestNewsProvider.overrideWith((ref) async => [
+            {'title': 'Bengaluru gets a new open-air stage', 'summary': 'Opens in January with a week of free shows.', 'url': 'https://news.bigshor.com/a', 'published_at': iso(const Duration(hours: -5))},
+          ]),
+      myProfileProvider.overrideWith((ref) async => {
+            ...person(me, 'Amir Ali', 'Founder, BIGSHOR'),
+            'username': 'amiralishaik',
+            'city': 'Bengaluru',
+            'is_verified': true,
+            'discoverable': true,
+          }),
+      mySectionsProvider.overrideWith((ref) async => [
+            {
+              'id': 'w',
+              'kind': 'work',
+              'visibility': 'event_attendees',
+              'data': {
+                'items': [
+                  {'title': 'Founder', 'place': 'BIGSHOR', 'years': '2024 to now'},
+                  {'title': 'Designer', 'company': 'Acme', 'from': '2021'},
+                ],
+              },
+            },
+          ]),
+      myTicketsProvider.overrideWith((ref) async => tickets ?? [sampleTicket('1a2b0000-0000-0000-0000-000000003c4d'), sampleTicket('2a2b0000-0000-0000-0000-000000003c4e')]),
+      ticketQrProvider.overrideWith((ref, id) async => 'bigshor.$id.signed'),
+      connectionsProvider.overrideWith((ref) async => [
+            {'id': 'c1', 'status': 'accepted', 'requester_id': me, 'addressee_id': 'u2', 'requester': person(me, 'Amir Ali'), 'addressee': person('u2', 'Asha Rao', 'Community builder')},
+            {'id': 'c2', 'status': 'pending', 'requester_id': me, 'addressee_id': 'u3', 'requester': person(me, 'Amir Ali'), 'addressee': person('u3', 'Ravi Kumar', 'Product designer')},
+          ]),
+      inboxProvider.overrideWith((ref) async => [
+            {'conversation_id': 'k1', 'kind': 'direct', 'title': 'Asha Rao', 'other_id': 'u2', 'last_body': 'See you at the door?', 'last_at': iso(const Duration(minutes: -4)), 'unread': 2},
+            {'conversation_id': 'k2', 'kind': 'event_group', 'event_id': 'e1', 'title': 'Monsoon Beats Live', 'last_body': 'Is there parking?', 'last_at': iso(const Duration(hours: -26)), 'unread': 0},
+          ]),
+      notificationsProvider.overrideWith((ref) async => [
+            {'id': 'n1', 'kind': 'event_updated', 'payload': {'event_id': 'e1', 'title': 'Monsoon Beats Live', 'time_changed': true, 'starts_at': iso(const Duration(days: 9))}, 'read_at': iso(Duration.zero), 'created_at': iso(const Duration(hours: -3))},
+            {'id': 'n2', 'kind': 'booking_confirmed', 'payload': {'event_id': 'e1'}, 'read_at': iso(Duration.zero), 'created_at': iso(const Duration(days: -2))},
+          ]),
+      ordersProvider.overrideWith((ref) async => [
+            {
+              'id': 'abcdef12-0000-0000-0000-000000000000',
+              'status': 'partially_refunded',
+              'subtotal_paise': 99800,
+              'discount_paise': 0,
+              'convenience_fee_paise': 1996,
+              'fee_tax_paise': 358,
+              'total_paise': 102154,
+              'paid_at': iso(const Duration(days: -2)),
+              'created_at': iso(const Duration(days: -2)),
+              'events': {'title': 'Monsoon Beats Live'},
+              'order_items': [
+                {'quantity': 2, 'unit_price_paise': 49900, 'ticket_tiers': {'name': 'General'}},
+              ],
+              'refunds': [
+                {'id': 'r', 'amount_paise': 49900, 'status': 'processed', 'created_at': iso(const Duration(days: -1))},
+              ],
+            },
+          ]),
+    ];

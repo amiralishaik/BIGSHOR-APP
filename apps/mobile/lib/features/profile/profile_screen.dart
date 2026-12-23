@@ -9,41 +9,25 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
-
-const sectionLabels = {
-  'personal': 'Personal',
-  'work': 'Work',
-  'education': 'Education',
-  'skills': 'Skills',
-  'achievements': 'Achievements',
-};
-
-const visibilityLabels = {
-  'public': 'Everyone',
-  'connections': 'Connections',
-  'event_attendees': 'People at my events',
-  'only_me': 'Only me',
-};
-
-final _sectionsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final me = ref.watch(currentUserIdProvider);
-  if (me == null) return const [];
-  return ref.watch(supabaseProvider).from('profile_sections').select().eq('profile_id', me).order('sort');
-});
+import 'announce_sheet.dart';
+import 'profile_sections.dart';
+import 'settings_screen.dart';
 
 /// Upcoming events of organizers I belong to, so staff can open the scanner.
 final _myOrganizerEventsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final me = ref.watch(currentUserIdProvider);
   if (me == null) return const [];
   final db = ref.watch(supabaseProvider);
-  final orgs = await db.from('organizer_members').select('organizer_id').eq('profile_id', me);
+  final orgs = await db.from('organizer_members').select('organizer_id, role').eq('profile_id', me);
   if (orgs.isEmpty) return const [];
-  return db
+  final managed = {for (final o in orgs) if (o['role'] != 'staff' && o['role'] != 'scanner') o['organizer_id']};
+  final rows = await db
       .from('events')
-      .select('id, title, starts_at, status')
+      .select('id, title, starts_at, status, organizer_id')
       .inFilter('organizer_id', orgs.map((o) => o['organizer_id']).toList())
       .gt('ends_at', DateTime.now().toUtc().toIso8601String())
       .order('starts_at');
+  return [for (final r in rows) {...r, 'can_announce': managed.contains(r['organizer_id'])}];
 });
 
 class ProfileScreen extends ConsumerWidget {
@@ -59,28 +43,22 @@ class ProfileScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(myProfileProvider),
           builder: (p) {
             if (p == null) return const SizedBox.shrink(); // the router sends new accounts to onboarding
-            final sections = ref.watch(_sectionsProvider).value ?? const [];
+            final sections = ref.watch(mySectionsProvider).value ?? const [];
             final orgEvents = ref.watch(_myOrganizerEventsProvider).value ?? const [];
             final settings = <Widget>[
               const SectionTitle('Who sees what', padding: _titlePad),
-              _Group(children: [
+              RowGroup(children: [
                 for (final kind in sectionLabels.keys) _SectionRow(kind: kind, row: sections.where((s) => s['kind'] == kind).firstOrNull),
               ]),
-              const SectionTitle('At events', padding: _titlePad),
-              _Group(children: [
-                SwitchListTile(
-                  title: const Text('Show me in attendee lists'),
-                  subtitle: const Text('Your default for new events. You can change it for each event.'),
-                  value: p['default_attendee_visibility'] as bool? ?? false,
-                  onChanged: (v) async {
-                    await ref.read(supabaseProvider).from('profiles').update({'default_attendee_visibility': v}).eq('id', p['id'] as String);
-                    ref.invalidate(myProfileProvider);
-                  },
-                ),
+              const SectionTitle('Privacy', padding: _titlePad),
+              RowGroup(children: [
+                _ProfileSwitch(profile: p, column: 'default_attendee_visibility', title: 'Show me in attendee lists', subtitle: 'Your default for new events. You can change it for each event.'),
+                _ProfileSwitch(profile: p, column: 'discoverable', fallback: true, title: 'Let people find my profile', subtitle: 'Off means only connections and people at your events can open it.'),
+                _ProfileSwitch(profile: p, column: 'marketing_consent', title: 'News and offers', subtitle: 'Event tips from BIGSHOR. Booking updates are always sent.'),
               ]),
               if (orgEvents.isNotEmpty) ...[
                 SectionTitle('Organizer check-in', count: orgEvents.length, padding: _titlePad),
-                _Group(children: [for (final e in orgEvents) _ScanRow(event: e)]),
+                RowGroup(children: [for (final e in orgEvents) _ScanRow(event: e)]),
               ],
               const SizedBox(height: BsSpace.xl),
               Padding(
@@ -90,7 +68,7 @@ class ProfileScreen extends ConsumerWidget {
                     foregroundColor: Theme.of(context).colorScheme.error,
                     minimumSize: const Size.fromHeight(48),
                   ),
-                  onPressed: () => ref.read(supabaseProvider).auth.signOut(),
+                  onPressed: () => confirmSignOut(context, ref),
                   icon: const Icon(Icons.logout_rounded),
                   label: const Text('Sign out'),
                 ),
@@ -107,7 +85,10 @@ class ProfileScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const ScreenHeader(title: 'Profile'),
+                        ScreenHeader(
+                          title: 'Profile',
+                          trailing: IconButton(tooltip: 'Settings', onPressed: () => context.push('/settings'), icon: const Icon(Icons.settings_outlined)),
+                        ),
                         if (twoColumns)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +132,19 @@ class _ProfileHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ShapeAvatar(seed: (profile['id'] as String?) ?? name, initials: ShapeAvatar.initialsOf(name), size: 84),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              ShapeAvatar.of(profile, size: 84),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: scheme.onPrimaryContainer),
+                onPressed: () => context.push('/profile/edit'),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Edit'),
+              ),
+            ],
+          ),
           const SizedBox(height: BsSpace.lg),
           Row(children: [
             Flexible(child: Text(name, style: AppTheme.display(BsFontSize.headline, color: scheme.onPrimaryContainer))),
@@ -162,6 +155,7 @@ class _ProfileHero extends StatelessWidget {
           ]),
           const SizedBox(height: BsSpace.xs),
           Text('@${profile['username']}', style: theme.textTheme.titleMedium?.copyWith(color: scheme.onPrimaryContainer)),
+          if ((profile['city'] as String?)?.isNotEmpty ?? false) Text(profile['city'] as String, style: TextStyle(color: scheme.onPrimaryContainer)),
           if (profile['headline'] != null) ...[
             const SizedBox(height: BsSpace.sm),
             Text(profile['headline'] as String, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onPrimaryContainer)),
@@ -170,29 +164,6 @@ class _ProfileHero extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A rounded card holding a list of rows, inset from the screen edge.
-class _Group extends StatelessWidget {
-  const _Group({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
-            child: Column(children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) const Divider(indent: BsSpace.lg, endIndent: BsSpace.lg),
-                children[i],
-              ],
-            ]),
-          ),
-        ),
-      );
 }
 
 class _ScanRow extends StatelessWidget {
@@ -210,7 +181,9 @@ class _ScanRow extends StatelessWidget {
       ),
       title: Text(event['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(formatEventDate(DateTime.parse(event['starts_at'] as String))),
-      trailing: const Icon(Icons.chevron_right_rounded),
+      trailing: event['can_announce'] == true
+          ? IconButton(tooltip: 'Message ticket holders', icon: const Icon(Icons.campaign_outlined), onPressed: () => showAnnounceSheet(context, event))
+          : const Icon(Icons.chevron_right_rounded),
       onTap: () => context.push('/scan/${event['id']}'),
     );
   }
@@ -221,20 +194,8 @@ class _SectionRow extends ConsumerWidget {
   final String kind;
   final Map<String, dynamic>? row;
 
-  Future<void> _setVisibility(WidgetRef ref, String visibility) async {
-    final db = ref.read(supabaseProvider);
-    if (row == null) {
-      await db.from('profile_sections').insert({
-        'profile_id': db.auth.currentUser!.id,
-        'kind': kind,
-        'visibility': visibility,
-        'sort': sectionLabels.keys.toList().indexOf(kind),
-      });
-    } else {
-      await db.from('profile_sections').update({'visibility': visibility}).eq('id', row!['id'] as String);
-    }
-    ref.invalidate(_sectionsProvider);
-  }
+  Future<void> _setVisibility(BuildContext context, WidgetRef ref, String visibility) =>
+      runWithFeedback(context, () => saveSection(ref, kind, row, {'visibility': visibility}));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -242,13 +203,19 @@ class _SectionRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
       title: Text(sectionLabels[kind]!),
-      subtitle: row == null ? const Text('Not added yet') : null,
+      subtitle: Text(switch (sectionItems(row).length) {
+        0 => 'Tap to add',
+        1 => sectionItems(row).first['title'] as String,
+        final n => '${sectionItems(row).first['title']} and ${n - 1} more',
+      }, maxLines: 1, overflow: TextOverflow.ellipsis),
+      onTap: () => context.push('/profile/section/$kind'),
       trailing: PopupMenuButton<String>(
         tooltip: 'Who can see ${sectionLabels[kind]}',
         initialValue: current,
-        onSelected: (v) => _setVisibility(ref, v),
+        onSelected: (v) => _setVisibility(context, ref, v),
         itemBuilder: (_) => [for (final e in visibilityLabels.entries) PopupMenuItem(value: e.key, child: Text(e.value))],
         child: Container(
+          constraints: const BoxConstraints(maxWidth: 200),
           padding: const EdgeInsets.fromLTRB(BsSpace.md, BsSpace.xs + 2, BsSpace.sm, BsSpace.xs + 2),
           decoration: ShapeDecoration(color: scheme.primaryContainer, shape: const StadiumBorder()),
           child: Row(
@@ -256,7 +223,13 @@ class _SectionRow extends ConsumerWidget {
             children: [
               Icon(_visibilityIcons[current], size: 16, color: scheme.onPrimaryContainer),
               const SizedBox(width: BsSpace.xs),
-              Text(visibilityLabels[current]!, style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700, fontSize: BsFontSize.label)),
+              Flexible(
+                child: Text(
+                  visibilityLabels[current]!,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700, fontSize: BsFontSize.label),
+                ),
+              ),
               Icon(Icons.arrow_drop_down_rounded, color: scheme.onPrimaryContainer),
             ],
           ),
@@ -272,3 +245,45 @@ const _visibilityIcons = {
   'event_attendees': Icons.confirmation_number_rounded,
   'only_me': Icons.lock_rounded,
 };
+
+/// A yes/no setting on my profile. Moves at once, and moves back if saving fails.
+class _ProfileSwitch extends ConsumerStatefulWidget {
+  const _ProfileSwitch({required this.profile, required this.column, required this.title, required this.subtitle, this.fallback = false});
+  final Map<String, dynamic> profile;
+  final String column;
+  final String title;
+  final String subtitle;
+  final bool fallback;
+
+  @override
+  ConsumerState<_ProfileSwitch> createState() => _ProfileSwitchState();
+}
+
+class _ProfileSwitchState extends ConsumerState<_ProfileSwitch> {
+  bool? _pending;
+
+  Future<void> _set(bool v) async {
+    setState(() => _pending = v);
+    final ok = await runWithFeedback(
+      context,
+      () => ref.read(supabaseProvider).from('profiles').update({widget.column: v}).eq('id', widget.profile['id'] as String),
+    );
+    if (ok) {
+      ref.invalidate(myProfileProvider);
+      try {
+        await ref.read(myProfileProvider.future);
+      } catch (_) {
+        return; // saved, but couldn't reload: keep showing the new value
+      }
+    }
+    if (mounted) setState(() => _pending = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => SwitchListTile(
+        title: Text(widget.title),
+        subtitle: Text(widget.subtitle),
+        value: _pending ?? widget.profile[widget.column] as bool? ?? widget.fallback,
+        onChanged: _pending == null ? _set : null,
+      );
+}

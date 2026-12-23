@@ -60,7 +60,10 @@ void main() {
   });
 
   testWidgets('event card shows title and starting price', (t) async {
-    await t.pumpWidget(_app(Scaffold(body: SingleChildScrollView(child: EventCard(event: _event('e1', 'Founders Mixer'))))));
+    await t.pumpWidget(ProviderScope(
+      overrides: [currentUserIdProvider.overrideWithValue(null)],
+      child: _app(Scaffold(body: SingleChildScrollView(child: EventCard(event: _event('e1', 'Founders Mixer'))))),
+    ));
     expect(find.text('Founders Mixer'), findsOneWidget);
     expect(find.text('From ₹499'), findsOneWidget);
   });
@@ -94,8 +97,9 @@ void main() {
     await t.pumpWidget(ProviderScope(
       overrides: [
         upcomingEventsProvider.overrideWith((ref) async => events),
+        currentUserIdProvider.overrideWithValue(null),
         latestNewsProvider.overrideWith((ref) async => const []),
-        myProfileProvider.overrideWith((ref) async => {'full_name': 'Amir Ali'}),
+        myProfileProvider.overrideWith((ref) async => {'full_name': 'Amir Ali', 'city': 'Hyderabad'}),
       ],
       child: _app(const HomeScreen()),
     ));

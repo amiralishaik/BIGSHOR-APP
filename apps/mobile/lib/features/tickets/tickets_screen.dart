@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/format.dart';
+import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/motion.dart';
@@ -17,27 +20,92 @@ import '../../core/widgets/ticket_stub.dart';
 import '../events/event_cover.dart';
 
 /// The signed-in person's tickets, newest booking first. Row-level security returns only their own.
+/// With no signal, the copy kept on this phone is used; those rows carry `_cached: true`.
 final myTicketsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final me = ref.watch(currentUserIdProvider);
   if (me == null) return const [];
-  return ref
-      .watch(supabaseProvider)
-      .from('tickets')
-      .select('id, status, order_id, checked_in_at, ticket_tiers(name), events(id, title, starts_at, ends_at, city, venues(name))')
-      .eq('holder_id', me)
-      .order('created_at', ascending: false);
+  final cache = TicketCache(ref.watch(prefsProvider), me);
+  try {
+    final rows = await ref
+        .watch(supabaseProvider)
+        .from('tickets')
+        .select('id, status, order_id, checked_in_at, ticket_tiers(name), orders(subtotal_paise, discount_paise), '
+            'events(id, title, starts_at, ends_at, city, status, refund_policy, venues(name))')
+        .eq('holder_id', me)
+        .order('created_at', ascending: false)
+        .timeout(const Duration(seconds: 12));
+    await cache.saveList(rows);
+    // Fetch QR codes for what's coming up now, so they're on the phone before the venue's bad signal.
+    final soon = rows.map(_Ticket.new).where((t) => !t.past && !t.checkedIn).take(10).toList();
+    for (final t in soon) {
+      if (cache.readQr(t.id) == null) unawaited(ref.read(ticketQrProvider(t.id).future).then((_) {}, onError: (_) {}));
+    }
+    return rows;
+  } catch (e) {
+    final saved = isOffline(e) ? cache.readList() : null;
+    if (saved == null) rethrow;
+    return [for (final r in saved) {...r, '_cached': true}];
+  }
 });
 
-/// Signed QR payload for one ticket, from the ticket-qr function. Kept for the session so it opens offline.
+/// Signed QR payload for one ticket, from the ticket-qr function, with the copy on the phone as backup.
 final ticketQrProvider = FutureProvider.family<String, String>((ref, ticketId) async {
-  ref.keepAlive();
-  final res = await ref.watch(supabaseProvider).functions.invoke(
-        'ticket-qr',
-        method: HttpMethod.get,
-        queryParameters: {'ticket_id': ticketId},
-      );
-  return (res.data as Map)['qr'] as String;
+  final me = ref.watch(currentUserIdProvider);
+  if (me == null) throw const AuthException('not_signed_in');
+  final cache = TicketCache(ref.watch(prefsProvider), me);
+  try {
+    final res = await ref
+        .watch(supabaseProvider)
+        .functions
+        .invoke('ticket-qr', method: HttpMethod.get, queryParameters: {'ticket_id': ticketId})
+        .timeout(const Duration(seconds: 8));
+    final qr = (res.data as Map)['qr'] as String;
+    await cache.saveQr(ticketId, qr);
+    return qr;
+  } catch (e) {
+    // "Cancelled" and "not yours" are real answers. Anything else can use the saved code.
+    final refused = e is FunctionException && (e.status == 404 || e.status == 410 || e.status == 401);
+    final saved = refused ? null : cache.readQr(ticketId);
+    if (saved == null) rethrow;
+    return saved;
+  }
 });
+
+/// After paying, the server hears from Razorpay a few seconds later. This keeps looking for the new
+/// tickets for about 30 seconds. The state is true while it's waiting.
+final ticketArrivalProvider = NotifierProvider<TicketArrival, bool>(TicketArrival.new);
+
+class TicketArrival extends Notifier<bool> {
+  int _run = 0;
+
+  @override
+  bool build() {
+    ref.onDispose(() => _run++);
+    return false;
+  }
+
+  Future<void> waitFor(String eventId) async {
+    final run = ++_run;
+    Set<Object?> idsIn(List<Map<String, dynamic>> rows) => {
+          for (final t in rows)
+            if ((t['events'] as Map?)?['id'] == eventId) t['id'],
+        };
+    final before = idsIn(ref.read(myTicketsProvider).value ?? const []);
+    state = true;
+    for (final wait in const [0, 2, 3, 5, 8, 12]) {
+      await Future<void>.delayed(Duration(seconds: wait));
+      if (run != _run) return;
+      try {
+        final now = idsIn(await ref.refresh(myTicketsProvider.future));
+        if (run != _run) return;
+        if (now.difference(before).isNotEmpty) break;
+      } catch (_) {
+        // No signal for a moment. Try again on the next round.
+      }
+    }
+    if (run == _run) state = false;
+  }
+}
 
 /// A short code people can read out at the gate, from the ticket id: "BS-7Q4K-2291".
 String ticketCode(String id) {
@@ -53,7 +121,7 @@ String doorsLabel(DateTime startsAt, DateTime? endsAt, {DateTime? now}) {
   if (left.isNegative) return (endsAt != null && endsAt.isAfter(n)) ? 'Happening now' : 'Ended';
   if (left.inMinutes < 60) return 'Doors in ${left.inMinutes}m';
   if (left.inHours < 12) return 'Doors in ${left.inHours}h ${left.inMinutes % 60}m';
-  final days = DateTime(startsAt.year, startsAt.month, startsAt.day).difference(DateTime(n.year, n.month, n.day)).inDays;
+  final days = calendarDaysBetween(n, startsAt);
   if (days <= 0) return 'Today';
   if (days == 1) return 'Tomorrow';
   return 'In $days days';
@@ -71,6 +139,17 @@ class _Ticket {
 
   String get id => row['id'] as String;
   String get status => row['status'] as String;
+  /// 2 of 3, when one booking has several tickets.
+  int number = 1;
+  int count = 1;
+  String get tierLine => count > 1 ? '$tier · $number of $count' : tier;
+
+  /// What was paid for the seats, without fees. Null on rows saved by an older version.
+  int? get paidPaise {
+    final o = row['orders'] as Map?;
+    return o == null ? null : (o['subtotal_paise'] as int) - (o['discount_paise'] as int);
+  }
+
   String get eventId => (event['id'] as String?) ?? '';
   String get title => (event['title'] as String?) ?? 'Event';
   DateTime? get startsAt => event['starts_at'] == null ? null : DateTime.parse(event['starts_at'] as String);
@@ -80,6 +159,23 @@ class _Ticket {
   bool get checkedIn => status == 'checked_in';
   bool get past => cancelled || (endsAt ?? startsAt)?.isBefore(DateTime.now()) == true;
   String get when => [if (startsAt != null) formatEventDate(startsAt!), ?place].join(' · ');
+}
+
+List<_Ticket> _numbered(List<Map<String, dynamic>> rows) {
+  final all = rows.map(_Ticket.new).toList();
+  final byOrder = <Object?, List<_Ticket>>{};
+  for (final t in all) {
+    (byOrder[t.row['order_id']] ??= []).add(t);
+  }
+  for (final group in byOrder.values) {
+    group.sort((a, b) => a.id.compareTo(b.id)); // the same order every time
+    for (final (i, t) in group.indexed) {
+      t
+        ..number = i + 1
+        ..count = group.length;
+    }
+  }
+  return all;
 }
 
 /// The event's artwork colour, or its darker partner when white text wouldn't read on it.
@@ -111,15 +207,30 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
             value: ref.watch(myTicketsProvider),
             onRetry: () => ref.invalidate(myTicketsProvider),
             builder: (rows) {
-              final all = rows.map(_Ticket.new).toList();
+              final all = _numbered(rows);
+              final offline = rows.any((r) => r['_cached'] == true);
               final shown = all.where((t) => t.past == (_filter == _Filter.past)).toList();
               if (_filter == _Filter.upcoming) {
                 shown.sort((a, b) => (a.startsAt ?? DateTime(9999)).compareTo(b.startsAt ?? DateTime(9999)));
               }
               return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 120),
                 children: [
-                  const ScreenHeader(title: 'Tickets'),
+                  ScreenHeader(
+                    title: 'Tickets',
+                    trailing: IconButton(tooltip: 'Orders and refunds', onPressed: () => context.push('/orders'), icon: const Icon(Icons.receipt_long_outlined)),
+                  ),
+                  if (ref.watch(ticketArrivalProvider))
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+                      child: NoticeBox(icon: Icons.hourglass_top_rounded, text: 'Getting your new tickets. This takes a few seconds.'),
+                    ),
+                  if (offline)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+                      child: NoticeBox(icon: Icons.wifi_off_rounded, text: 'You\'re offline. These tickets are saved on this phone and still work.'),
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                     child: Align(
@@ -186,7 +297,7 @@ class _TicketCard extends StatelessWidget {
     };
     return Semantics(
       button: !t.cancelled,
-      label: '${t.title}, ${t.tier}, $pill',
+      label: '${t.title}, ${t.tierLine}, ${t.when}, $pill',
       child: Pressable(
         onTap: t.cancelled
             ? null
@@ -194,7 +305,7 @@ class _TicketCard extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   useSafeArea: true,
-                  builder: (_) => TicketSheet(ticket: t.row),
+                  builder: (_) => TicketSheet(ticket: t.row, number: t.number, count: t.count),
                 ),
         child: TicketStub(
           color: color,
@@ -221,7 +332,7 @@ class _TicketCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(t.tier, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    Text(t.tierLine, style: const TextStyle(fontWeight: FontWeight.w800)),
                     Text(ticketCode(t.id), style: const TextStyle(color: BsLightColors.textSecondary, fontSize: BsFontSize.caption)),
                   ],
                 ),
@@ -238,8 +349,12 @@ class _TicketCard extends StatelessWidget {
 
 /// The full-size ticket: drops in on a spring, the QR fades up, with a medium haptic.
 class TicketSheet extends ConsumerStatefulWidget {
-  const TicketSheet({super.key, required this.ticket});
+  const TicketSheet({super.key, required this.ticket, this.number = 1, this.count = 1});
   final Map<String, dynamic> ticket;
+
+  /// Which ticket this is in its booking.
+  final int number;
+  final int count;
 
   @override
   ConsumerState<TicketSheet> createState() => _TicketSheetState();
@@ -266,19 +381,34 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
   }
 
   Future<void> _cancel(_Ticket t) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        icon: const Icon(Icons.event_busy_rounded),
-        title: const Text('Cancel this booking?'),
-        content: const Text('Every ticket in this order is cancelled. The refund follows the event\'s policy, and the booking fee is not refunded.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep tickets')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Cancel booking')),
-        ],
-      ),
+    final paid = t.paidPaise;
+    final policy = (t.event['refund_policy'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final percent = t.startsAt == null ? 0 : refundPercent(policy, t.startsAt!);
+    final all = t.count == 1 ? 'Your ticket is' : 'All ${t.count} tickets in this booking are';
+    if (paid != null && paid > 0 && percent == 0) {
+      await confirm(
+        context,
+        icon: Icons.event_busy_rounded,
+        title: 'This booking can\'t be refunded now',
+        message: refundPolicyLines(policy).join('\n'),
+        action: 'OK',
+        cancel: 'Close',
+      );
+      return;
+    }
+    final ok = await confirm(
+      context,
+      icon: Icons.event_busy_rounded,
+      title: 'Cancel this booking?',
+      message: paid == null
+          ? '$all cancelled. The refund follows the event\'s policy, and the booking fee isn\'t refunded.'
+          : paid == 0
+              ? '$all cancelled, and someone else can take the place.'
+              : '$all cancelled. You get back ${formatPaise(paid * percent ~/ 100, freeLabel: false)} ($percent% of the ticket price). The booking fee isn\'t refunded.',
+      action: 'Cancel booking',
+      cancel: 'Keep tickets',
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     try {
@@ -286,7 +416,9 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
       ref.invalidate(myTicketsProvider);
       nav.pop();
       final amount = (refund as Map?)?['amount_paise'] as int? ?? 0;
-      messenger.showSnackBar(SnackBar(content: Text('Booking cancelled. ${formatPaise(amount, freeLabel: false)} will be refunded in 5–7 working days.')));
+      messenger.showSnackBar(SnackBar(
+        content: Text(amount == 0 ? 'Booking cancelled.' : 'Booking cancelled. ${formatPaise(amount, freeLabel: false)} will be refunded in 5 to 7 working days.'),
+      ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
@@ -295,7 +427,10 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final t = _Ticket(widget.ticket);
+    final t = _Ticket(widget.ticket)
+      ..number = widget.number
+      ..count = widget.count;
+    final started = t.startsAt?.isBefore(DateTime.now()) ?? false;
     final color = t.past ? theme.colorScheme.onSurfaceVariant : _stubColor(t.eventId);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, BsSpace.xl),
@@ -351,8 +486,21 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                       const SizedBox(height: BsSpace.md),
                       Row(
                         children: [
-                          Expanded(child: Text(t.tier, style: const TextStyle(fontWeight: FontWeight.w800))),
-                          Text(ticketCode(t.id), style: const TextStyle(color: BsLightColors.textSecondary)),
+                          Expanded(child: Text(t.tierLine, style: const TextStyle(fontWeight: FontWeight.w800, color: BsLightColors.textPrimary))),
+                          Semantics(
+                            button: true,
+                            label: 'Copy ticket code ${ticketCode(t.id)}',
+                            excludeSemantics: true,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(foregroundColor: BsLightColors.textSecondary),
+                              onPressed: () {
+                                Clipboard.setData(ClipboardData(text: ticketCode(t.id)));
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ticket code copied.')));
+                              },
+                              icon: const Icon(Icons.copy_rounded, size: 16),
+                              label: Text(ticketCode(t.id)),
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -361,7 +509,9 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
               ),
               const SizedBox(height: BsSpace.md),
               Text(
-                'Show this at the entrance. Turn your screen brightness up.',
+                t.count > 1
+                    ? 'Each person needs their own QR code. Staff can also type the code under it.'
+                    : 'Show this at the entrance. If it won\'t scan, staff can type the code under it.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -375,7 +525,7 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                 icon: const Icon(Icons.forum_outlined),
                 label: const Text('Event page, people and chat'),
               ),
-              if (!t.checkedIn && !t.past)
+              if (!t.checkedIn && !t.past && !started)
                 TextButton(
                   onPressed: () => _cancel(t),
                   style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),

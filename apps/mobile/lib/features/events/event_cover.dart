@@ -39,10 +39,15 @@ class EventCover extends StatelessWidget {
           ),
           child: event.coverUrl == null
               ? CustomPaint(painter: _ArtPainter(seed: seed))
-              : Image.network(
+              : LayoutBuilder(
+                  builder: (context, box) => Image.network(
                   event.coverUrl!,
                   fit: BoxFit.cover,
+                  // Decode at the size shown: a 12-megapixel poster would use 48 MB of memory.
+                  cacheWidth: box.maxWidth.isFinite && box.maxWidth > 0 ? (box.maxWidth * MediaQuery.devicePixelRatioOf(context)).round() : null,
+                  excludeFromSemantics: true,
                   errorBuilder: (_, _, _) => CustomPaint(painter: _ArtPainter(seed: seed)),
+                  ),
                 ),
         ),
         // Darkens the bottom so white text on top stays readable on any photo.

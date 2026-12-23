@@ -1,15 +1,27 @@
 // Minimal Razorpay REST client. Docs: https://razorpay.com/docs/api/
-import { requireEnv, timingSafeEqual } from "./http.ts";
+import { fetchWithTimeout, requireEnv, timingSafeEqual } from "./http.ts";
 
 const BASE = "https://api.razorpay.com/v1";
+
+export class RazorpayError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** True when Razorpay clearly said no. A timeout or 5xx means "unknown", so the job tries again later. */
+export function isFinalRejection(e: unknown): boolean {
+  return e instanceof RazorpayError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 409 && e.status !== 429;
+}
 
 async function call<T>(path: string, body: Record<string, unknown>, idempotencyKey?: string): Promise<T> {
   const auth = btoa(`${requireEnv("RAZORPAY_KEY_ID")}:${requireEnv("RAZORPAY_KEY_SECRET")}`);
   const headers: Record<string, string> = { Authorization: `Basic ${auth}`, "Content-Type": "application/json" };
   if (idempotencyKey) headers["X-Razorpay-Idempotency-Key"] = idempotencyKey;
-  const res = await fetch(`${BASE}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(`Razorpay ${path} failed: ${res.status} ${JSON.stringify(data)}`);
+  const res = await fetchWithTimeout(`${BASE}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+  const text = await res.text(); // an outage page is HTML, not JSON
+  if (!res.ok) throw new RazorpayError(`Razorpay ${path} failed: ${res.status} ${text.slice(0, 500)}`, res.status);
+  const data = JSON.parse(text);
   return data as T;
 }
 

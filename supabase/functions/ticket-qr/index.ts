@@ -1,13 +1,13 @@
 // GET ?ticket_id=... -> the signed QR payload for one of the caller's own tickets.
 // The app caches it so tickets work offline at the venue.
-import { corsHeaders, json } from "../_shared/http.ts";
+import { corsHeaders, isUuid, json } from "../_shared/http.ts";
 import { userClient } from "../_shared/supabase.ts";
 import { makeTicketQr } from "../_shared/qr.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const ticketId = new URL(req.url).searchParams.get("ticket_id");
-  if (!ticketId) return json({ error: "ticket_id_required" }, 400);
+  if (!isUuid(ticketId)) return json({ error: "ticket_id_required" }, 400);
 
   // Row-level security only returns tickets the caller holds (or staffs).
   const { data: auth } = await userClient(req).auth.getUser();

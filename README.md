@@ -13,11 +13,11 @@ See [docs/README.md](docs/README.md) for how the code maps to it.
 | Folder | What it is |
 | --- | --- |
 | `supabase/migrations` | Database tables, row-level security, and the booking, refund, payout, check-in and networking logic |
-| `supabase/functions` | Edge Functions: Razorpay checkout and webhook, ticket QR, scanning, refunds, payouts, news sync |
-| `supabase/tests` | Database tests that act as real users (15 scenarios) |
-| `apps/mobile` | Flutter app: Home, Explore, Tickets, Connect, Profile, event pages, checkout, scanner |
-| `apps/web` | Next.js public site: upcoming events and shareable event pages |
-| `apps/admin` | Next.js admin: event review queue, reports, payouts |
+| `supabase/functions` | Edge Functions: Razorpay checkout and webhook, ticket QR, scanning, refunds, payouts, news sync, account deletion |
+| `supabase/tests` | Database tests that act as real users (27 scenarios) |
+| `apps/mobile` | Flutter app: Home, Explore, Tickets, Connect, Profile, event pages, checkout, saved events, notifications, settings, scanner |
+| `apps/web` | Next.js public site: searchable events and shareable event pages |
+| `apps/admin` | Next.js admin: event review, reports, organizer checks, people, refunds, payouts, activity log |
 | `packages/design-tokens` | Colours, spacing and type in one JSON file, generated into Dart and CSS |
 | `scripts` | Test runners (database tests, 500-buyer oversell test) |
 
@@ -50,7 +50,7 @@ cp config/development.example.json config/development.json   # then paste the ke
 flutter run --dart-define-from-file=config/development.json
 ```
 
-Seed accounts (local only): Asha owns the organizer "Asha Events", Ravi and Meera are attendees,
+Seed accounts (local only): Asha owns the organizer "Bangalore Builders", Ravi and Meera are attendees,
 and one admin account. The seed has a startup mixer, a comedy night and a free community meetup (to try booking without Razorpay).
 
 ## Local secrets
@@ -67,15 +67,17 @@ environment file for `supabase functions serve`, and in the Supabase dashboard f
 | `NEWS_WP_URL` | The news site to sync articles from |
 
 Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` to functions itself.
-The app and website only ever get the public (anon or publishable) key.
+The app and website only ever get the public (anon or publishable) key. The website also reads the optional
+`NEXT_PUBLIC_SITE_URL` (default `https://bigshor.com`) for its sitemap and link previews.
 
 ## Tests
 
 ```bash
-scripts/test-db.sh                  # 15 database scenarios against a throwaway database
+scripts/test-db.sh                  # 27 database scenarios against a throwaway database
 scripts/test-concurrency.sh         # 500 parallel buyers for 100 seats: never oversells
 cd supabase/functions && deno check */index.ts && deno test _shared/
 cd apps/mobile && flutter analyze && flutter test
+npm test -w @bigshor/web
 npm run build:web && npm run build:admin
 ```
 
@@ -95,5 +97,6 @@ These were decided by default during setup. Each one is easy to change.
 ## Not in the MVP yet
 
 Reader view for news, push notifications, the organizer event editor in the app (organizers use
-the dashboard for now), reviews UI, saved items, and PostHog analytics. The blueprint lists the
-order these come in.
+the Supabase dashboard for now), and PostHog analytics. The blueprint lists the order these come in.
+
+The December 2026 round of 100 changes is listed in [docs/100-improvements.md](docs/100-improvements.md).

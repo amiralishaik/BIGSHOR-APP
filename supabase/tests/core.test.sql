@@ -173,8 +173,8 @@ reset role;
 -- 11. Organizers cannot verify themselves, change commission, or self-publish by editing status
 select pg_temp.act_as(:'asha');
 create temp table t_neworg as select * from create_organizer('Comedy Collective', 'comedy-collective');
-select pg_temp.expect_error($$update organizers set kyc_status = 'verified' where slug = 'comedy-collective'$$, 'row-level security');
-select pg_temp.expect_error($$update events set is_featured = true where id = '00000000-0000-0000-0000-00000000e101'$$, 'row-level security');
+select pg_temp.expect_error($$update organizers set kyc_status = 'verified' where slug = 'comedy-collective'$$, 'permission denied');
+select pg_temp.expect_error($$update events set is_featured = true where id = '00000000-0000-0000-0000-00000000e101'$$, 'permission denied');
 insert into events (organizer_id, title, slug, starts_at, ends_at, mode, status)
   values ((select id from t_neworg), 'Paid Show', 'paid-show', now() + interval '5 days', now() + interval '5 days 2 hours', 'online', 'draft');
 insert into ticket_tiers (event_id, name, price_paise, quantity) values ((select id from events where slug = 'paid-show'), 'GA', 19900, 100);
@@ -252,6 +252,7 @@ select pg_temp.act_as(:'admin');
 select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), false)$$, 'reason_required');
 do $$ begin assert review_event((select id from events where slug = 'paid-show'), true) = 'published', 'admin approves'; end $$;
 select pg_temp.expect_error($$select review_event((select id from events where slug = 'paid-show'), true)$$, 'not_in_review');
+do $$ begin assert (select count(*) from audit_logs where action = 'REVIEW' and after ->> 'status' = 'published') = 1, 'review is in the audit log'; end $$;
 select pg_temp.act_as(:'ravi');
 insert into reports (reporter_id, target_type, target_id, reason) values (:'ravi', 'event', (select id from events where slug = 'paid-show'), 'spam');
 select pg_temp.act_as(:'admin');
@@ -260,5 +261,250 @@ select pg_temp.expect_error($$select resolve_report((select id from reports wher
 reset role;
 do $$ begin assert exists (select 1 from notifications where kind = 'event_approved'), 'organizer told'; end $$;
 \echo 'ok 15 - admin review and report resolution'
+
+-- ---------------------------------------------------------------------------
+-- December 2026 fixes (20261223000700)
+-- ---------------------------------------------------------------------------
+-- A fresh paid event for these scenarios, run by Asha's verified organizer.
+insert into events (id, organizer_id, venue_id, title, slug, starts_at, ends_at, city, status, published_at, online_url) values
+  ('00000000-0000-0000-0000-00000000e201', '00000000-0000-0000-0000-00000000f001', '00000000-0000-0000-0000-00000000e001', 'Big Gala', 'big-gala',
+   now() + interval '30 days', now() + interval '30 days 4 hours', 'Bengaluru', 'published', now(), 'https://meet.example/secret');
+insert into ticket_tiers (id, event_id, name, price_paise, quantity, max_per_order) values
+  ('00000000-0000-0000-0000-00000000b201', '00000000-0000-0000-0000-00000000e201', 'Table', 5000000, 100, 20),
+  ('00000000-0000-0000-0000-00000000b202', '00000000-0000-0000-0000-00000000e201', 'Free pass', 0, 100, 5);
+insert into promo_codes (event_id, code, kind, value, max_uses) values ('00000000-0000-0000-0000-00000000e201', 'GALA10', 'percent', 10, 2);
+delete from blocks;
+
+-- 16. Large orders price correctly, and reserving again replaces the earlier hold
+select pg_temp.act_as(:'meera');
+create temp table t_big as select * from create_order_with_hold('00000000-0000-0000-0000-00000000e201', '[{"tier_id":"00000000-0000-0000-0000-00000000b201","quantity":10}]', ' gala10 ');
+create temp table t_big2 as select * from create_order_with_hold('00000000-0000-0000-0000-00000000e201', '[{"tier_id":"00000000-0000-0000-0000-00000000b201","quantity":4}]', 'GALA10');
+select pg_temp.expect_error($$select create_order_with_hold('00000000-0000-0000-0000-00000000e201', '[{"tier_id":"00000000-0000-0000-0000-00000000b201","quantity":3},{"tier_id":"00000000-0000-0000-0000-00000000b201","quantity":-1}]')$$, 'bad_quantity');
+reset role;
+do $$ begin
+  assert (select subtotal_paise from t_big) = 50000000, 'five lakh rupees';
+  assert (select discount_paise from t_big) = 5000000, '10 percent off';
+  assert (select convenience_fee_paise from t_big) = 1125000, '2.5 percent fee without overflow';
+  assert (select status from orders where id = (select id from t_big)) = 'expired', 'first hold replaced';
+  assert (select sold from ticket_tiers where id = '00000000-0000-0000-0000-00000000b201') = 4, 'only the new hold counts';
+  assert (select used from promo_codes where code = 'GALA10') = 1, 'promo counted once';
+end $$;
+\echo 'ok 16 - large totals do not overflow; a new hold replaces the old one'
+
+-- 17. Closing checkout frees seats; a late payment re-reserves them and recounts the promo; a second payment is refunded
+select pg_temp.act_as(:'ravi');
+do $$ begin assert not release_my_hold((select id from t_big2)), 'cannot release someone else''s hold'; end $$;
+select pg_temp.act_as(:'meera');
+do $$ begin assert release_my_hold((select id from t_big2)), 'released'; end $$;
+reset role;
+do $$ begin
+  assert (select sold from ticket_tiers where id = '00000000-0000-0000-0000-00000000b201') = 0, 'seats back at once';
+  assert (select used from promo_codes where code = 'GALA10') = 0, 'promo back';
+end $$;
+update orders set razorpay_order_id = 'order_G' where id = (select id from t_big2);
+select total_paise as tg from t_big2 \gset
+set role service_role;
+do $$ begin assert (select settle_payment('order_G', 'pay_G1', (select total_paise from orders where razorpay_order_id = 'order_G'), 'upi', '{}')) = 'paid'; end $$;
+select settle_payment('order_G', 'pay_G2', :tg, 'upi', '{}');
+select settle_payment('order_G', 'pay_G2', :tg, 'upi', '{}');
+reset role;
+do $$ begin
+  assert (select sold from ticket_tiers where id = '00000000-0000-0000-0000-00000000b201') = 4, 'seats taken again';
+  assert (select used from promo_codes where code = 'GALA10') = 1, 'promo counted again';
+  assert (select count(*) from tickets where order_id = (select id from t_big2)) = 4, 'tickets issued once';
+  assert (select count(*) from refunds r join payments p on p.id = r.payment_id where p.razorpay_payment_id = 'pay_G2' and r.reason = 'duplicate_payment') = 1, 'second payment refunded once';
+end $$;
+\echo 'ok 17 - released holds, late payments and double payments'
+
+-- 18. Free bookings can be cancelled; the seat, promo and attendee entry go back
+select pg_temp.act_as(:'ravi');
+create temp table t_free as select * from create_order_with_hold('00000000-0000-0000-0000-00000000e201', '[{"tier_id":"00000000-0000-0000-0000-00000000b202","quantity":2}]');
+do $$ begin
+  assert (select status from t_free) = 'paid', 'free order is confirmed';
+  assert (request_cancellation((select id from t_free))).id is null, 'no refund row for a free booking';
+end $$;
+reset role;
+do $$ begin
+  assert (select sold from ticket_tiers where id = '00000000-0000-0000-0000-00000000b202') = 0, 'free seats back';
+  assert not exists (select 1 from event_attendance where event_id = '00000000-0000-0000-0000-00000000e201' and profile_id = '00000000-0000-0000-0000-0000000000b2'), 'left the attendee list';
+end $$;
+\echo 'ok 18 - free bookings can be cancelled'
+
+-- 19. Nothing can be cancelled after the start; payments for a cancelled event are refunded, not ticketed
+select pg_temp.act_as(:'ravi');
+create temp table t_late as select * from create_order_with_hold('00000000-0000-0000-0000-00000000e201', '[{"tier_id":"00000000-0000-0000-0000-00000000b201","quantity":1}]');
+reset role;
+update orders set razorpay_order_id = 'order_GL' where id = (select id from t_late);
+update events set starts_at = now() - interval '5 minutes' where id = '00000000-0000-0000-0000-00000000e201';
+select pg_temp.act_as(:'meera');
+select pg_temp.expect_error($$select request_cancellation((select id from t_big2))$$, 'event_started');
+select pg_temp.act_as(:'asha');
+do $$ begin assert cancel_event('00000000-0000-0000-0000-00000000e201', 'Storm') = 1, 'one booking cancelled'; end $$;
+reset role;
+do $$ begin
+  assert (select status from orders where id = (select id from t_late)) = 'expired', 'pending hold released with the event';
+  assert (select count(*) from notifications where kind = 'event_cancelled' and payload ->> 'event_id' = '00000000-0000-0000-0000-00000000e201') = 1, 'only current ticket holders are told';
+end $$;
+set role service_role;
+do $$ begin assert settle_payment('order_GL', 'pay_GL', (select total_paise from orders where razorpay_order_id = 'order_GL'), 'upi', '{}') = 'needs_refund'; end $$;
+select queue_full_refunds();
+reset role;
+do $$ begin
+  assert not exists (select 1 from tickets where order_id = (select id from t_late)), 'no ticket for a cancelled event';
+  assert (select sum(r.amount_paise) from refunds r where r.order_id = (select id from t_late)) = (select total_paise from t_late), 'late payer refunded';
+  assert (select count(*) from refunds where order_id = (select id from t_big2)) = 2, 'each payment refunded once, never twice';
+end $$;
+\echo 'ok 19 - late cancellations and payments for a cancelled event'
+
+-- 20. Private fields stay private, and nobody can promote themselves
+select pg_temp.act_as(:'meera');
+select pg_temp.expect_error($$select date_of_birth from profiles$$, 'permission denied');
+select pg_temp.expect_error($$select online_url from events$$, 'permission denied');
+select pg_temp.expect_error($$select gstin from organizers$$, 'permission denied');
+select pg_temp.expect_error($$update profiles set is_verified = true where id = auth.uid()$$, 'permission denied');
+select pg_temp.expect_error($$update profiles set date_of_birth = '1980-01-01' where id = auth.uid()$$, 'permission denied');
+select pg_temp.expect_error($$insert into profiles (id, username, full_name, date_of_birth, is_verified) values (gen_random_uuid(), 'faker', 'F', '1990-01-01', true)$$, 'permission denied');
+select pg_temp.expect_error($$update conversation_members set role = 'moderator' where profile_id = auth.uid()$$, 'permission denied');
+select pg_temp.expect_error($$update messages set body = 'edited' where sender_id = auth.uid()$$, 'permission denied');
+select pg_temp.expect_error($$update notifications set payload = '{}' where recipient_id = auth.uid()$$, 'permission denied');
+update notifications set read_at = now() where recipient_id = auth.uid();
+update profiles set headline = 'Investor' where id = auth.uid();
+do $$ begin
+  assert (select headline from my_profile()) = 'Investor', 'own profile can be edited';
+  assert (select date_of_birth from my_profile()) = '1994-01-05', 'own birthday through my_profile';
+  assert not username_available('RAVI') and username_available('someone_new') and not username_available('a b'), 'username check';
+end $$;
+select pg_temp.act_as(:'asha');
+select pg_temp.expect_error($$insert into events (organizer_id, title, slug, starts_at, ends_at, is_featured) values ('00000000-0000-0000-0000-00000000f001', 'Star', 'star', now(), now() + interval '1 hour', true)$$, 'permission denied');
+select pg_temp.expect_error($$update events set organizer_id = (select id from organizers where slug = 'comedy-collective') where slug = 'big-gala'$$, 'permission denied');
+select pg_temp.expect_error($$update organizers set payout_hold_days = 0$$, 'permission denied');
+select pg_temp.expect_error($$update ticket_tiers set event_id = '00000000-0000-0000-0000-00000000e103'$$, 'permission denied');
+update ticket_tiers set name = 'Free pass' where id = '00000000-0000-0000-0000-00000000a301';
+select pg_temp.expect_error($$update ticket_tiers set price_paise = 100 where id = '00000000-0000-0000-0000-00000000a101'$$, 'price_locked');
+update events set summary = 'A bigger mixer' where id = '00000000-0000-0000-0000-00000000e103';
+do $$ begin assert (select name from ticket_tiers where id = '00000000-0000-0000-0000-00000000a301') = 'Free pass', 'staff can rename a ticket type'; end $$;
+do $$ begin assert (select summary from events where id = '00000000-0000-0000-0000-00000000e103') = 'A bigger mixer', 'staff can still edit details'; end $$;
+reset role;
+\echo 'ok 20 - private fields and self-promotion are closed off'
+
+-- 21. Connections: decline cools off, remove ends the chat, block ends the connection, unread counts and deleting
+select pg_temp.act_as(:'asha');
+select pg_temp.expect_error($$select send_connection_request('00000000-0000-0000-0000-0000000000c3', repeat('x', 301))$$, 'note_too_long');
+reset role;
+update profiles set discoverable = true;
+delete from connections;
+select pg_temp.act_as(:'ravi');
+create temp table t_c1 as select * from send_connection_request(:'asha', 'Hello');
+select pg_temp.act_as(:'asha');
+select respond_to_connection((select id from t_c1), false);
+select pg_temp.act_as(:'ravi');
+select pg_temp.expect_error($$select send_connection_request('00000000-0000-0000-0000-0000000000a1')$$, 'already_requested_or_connected');
+select pg_temp.act_as(:'asha');
+create temp table t_c2 as select * from send_connection_request(:'ravi');
+select pg_temp.act_as(:'ravi');
+select respond_to_connection((select id from t_c2), true);
+create temp table t_dm2 as select start_direct_conversation(:'asha') as id;
+insert into messages (conversation_id, sender_id, body) select id, :'ravi', 'secret plan' from t_dm2;
+select pg_temp.act_as(:'asha');
+do $$ begin
+  assert (select unread from my_conversations() where conversation_id = (select id from t_dm2)) = 1, 'one unread';
+  perform mark_conversation_read((select id from t_dm2));
+  assert (select unread from my_conversations() where conversation_id = (select id from t_dm2)) = 0, 'read';
+end $$;
+insert into reports (reporter_id, target_type, target_id, reason) select auth.uid(), 'message', id, 'harassment' from messages where body = 'secret plan';
+select pg_temp.expect_error($$select delete_message((select id from messages where body = 'secret plan'))$$, 'not_found');
+select pg_temp.act_as(:'ravi');
+select delete_message((select id from messages where body = 'secret plan'));
+reset role;
+do $$ begin
+  assert not exists (select 1 from messages where body = 'secret plan'), 'deleted text is really gone';
+  assert (select snapshot from reports where reason = 'harassment') = 'secret plan', 'moderators still see what was reported';
+end $$;
+select pg_temp.act_as(:'ravi');
+select remove_connection((select id from t_c2));
+select pg_temp.expect_error($$insert into messages (conversation_id, sender_id, body) select id, '00000000-0000-0000-0000-0000000000b2', 'still here?' from t_dm2$$, 'row-level security');
+select block_user(:'asha');
+do $$ begin assert (select full_name from my_blocked_people()) = 'Asha Rao', 'blocked list shows names'; end $$;
+delete from blocks where blocker_id = auth.uid();
+do $$ begin assert (select count(*) from my_blocked_people()) = 0, 'unblocked'; end $$;
+reset role;
+\echo 'ok 21 - connections, unread counts, deleting and blocking'
+
+-- 22. Door: check in by the printed code, staff only, with shared totals
+select pg_temp.act_as(:'ravi');
+create temp table t_f2 as select * from create_order_with_hold('00000000-0000-0000-0000-00000000e103', '[{"tier_id":"00000000-0000-0000-0000-00000000a301","quantity":2}]');
+create temp table t_code as select id, 'bs-' || left(replace(id::text, '-', ''), 4) || '-' || right(id::text, 4) as code from tickets where order_id = (select id from t_f2) limit 1;
+select pg_temp.expect_error($$select check_in_by_code('00000000-0000-0000-0000-00000000e103', 'BS-0000-0000')$$, 'not_event_staff');
+select pg_temp.act_as(:'asha');
+do $$ begin
+  assert check_in_by_code('00000000-0000-0000-0000-00000000e103', (select code from t_code)) ->> 'result' = 'ok', 'code admits';
+  assert check_in_by_code('00000000-0000-0000-0000-00000000e103', (select code from t_code)) ->> 'result' = 'already_checked_in', 'once only';
+  assert check_in_by_code('00000000-0000-0000-0000-00000000e103', 'hello') ->> 'result' = 'invalid_code', 'nonsense rejected';
+  assert event_door_stats('00000000-0000-0000-0000-00000000e103') = '{"total": 2, "checked_in": 1}'::jsonb, 'totals';
+end $$;
+\echo 'ok 22 - manual check-in and door totals'
+
+-- 23. Ticket holders hear about announcements and changes of time
+insert into announcements (event_id, author_id, title, body) values ('00000000-0000-0000-0000-00000000e103', auth.uid(), 'Doors at 6', 'Come early');
+update events set starts_at = starts_at + interval '1 hour' where id = '00000000-0000-0000-0000-00000000e103';
+select pg_temp.act_as(:'ravi');
+do $$ begin
+  assert (select count(*) from notifications where kind = 'announcement') = 1, 'one announcement each, not one per ticket';
+  assert (select payload ->> 'time_changed' from notifications where kind = 'event_updated') = 'true', 'new time';
+end $$;
+reset role;
+\echo 'ok 23 - announcements and time changes reach ticket holders'
+
+-- 24. Admin tools: suspend stops posting, organizer checks, hiding content, overview
+select pg_temp.act_as(:'ravi');
+select pg_temp.expect_error($$select set_account_status('00000000-0000-0000-0000-0000000000c3', 'banned', 'x')$$, 'not_allowed');
+select pg_temp.expect_error($$select * from admin_organizers()$$, 'not_allowed');
+select pg_temp.expect_error($$select admin_overview()$$, 'not_allowed');
+insert into posts (event_id, author_id, body) values ('00000000-0000-0000-0000-00000000e103', auth.uid(), 'buy followers');
+select pg_temp.act_as(:'admin');
+select pg_temp.expect_error($$select set_account_status('00000000-0000-0000-0000-0000000000b2', 'suspended', ' ')$$, 'reason_required');
+select set_account_status(:'ravi', 'suspended', 'spam');
+select hide_content('post', (select id from posts where body = 'buy followers'));
+select feature_event('00000000-0000-0000-0000-00000000e103', true);
+do $$ begin
+  assert review_organizer((select id from organizers where slug = 'comedy-collective'), 'verified') = 'verified', 'kyc decision';
+  assert (admin_overview() ->> 'members')::int = 3, 'suspended member not counted';
+end $$;
+select pg_temp.act_as(:'ravi');
+select pg_temp.expect_error($$insert into posts (event_id, author_id, body) values ('00000000-0000-0000-0000-00000000e103', auth.uid(), 'again')$$, 'row-level security');
+select pg_temp.expect_error($$select create_order_with_hold('00000000-0000-0000-0000-00000000e103', '[{"tier_id":"00000000-0000-0000-0000-00000000a301","quantity":1}]')$$, 'account_not_active');
+do $$ begin assert (select count(*) from posts) = 0, 'hidden post is gone'; end $$;
+reset role;
+update profiles set status = 'active' where id = :'ravi';
+\echo 'ok 24 - admin tools'
+
+-- 25. Posting floods are stopped
+select pg_temp.act_as(:'asha');
+insert into posts (event_id, author_id, body) select '00000000-0000-0000-0000-00000000e103', auth.uid(), 'post ' || g from generate_series(1, 10) g;
+select pg_temp.expect_error($$insert into posts (event_id, author_id, body) values ('00000000-0000-0000-0000-00000000e103', auth.uid(), 'one more')$$, 'slow_down');
+reset role;
+\echo 'ok 25 - flood guard'
+
+-- 26. Closing an account wipes personal details, and is refused while tickets or an organizer depend on it
+select pg_temp.act_as(:'ravi');
+select pg_temp.expect_error($$select close_my_account()$$, 'has_upcoming_tickets');
+select pg_temp.act_as(:'asha');
+select pg_temp.expect_error($$select close_my_account()$$, 'owns_organizer');
+select pg_temp.act_as(:'meera');
+select close_my_account();
+reset role;
+do $$ begin
+  assert (select full_name || status::text from profiles where id = '00000000-0000-0000-0000-0000000000c3') = 'Deleted memberdeleted', 'anonymised';
+  assert exists (select 1 from orders where buyer_id = '00000000-0000-0000-0000-0000000000c3'), 'orders kept for tax records';
+end $$;
+\echo 'ok 26 - account closing'
+
+-- 27. Every policy works out auth.uid() once per query, and chat is live
+do $$ begin
+  assert not exists (select 1 from pg_policies where schemaname = 'public'
+    and regexp_replace(coalesce(qual, '') || coalesce(with_check, ''), 'SELECT auth\.uid\(\)', '', 'g') like '%auth.uid()%'), 'policies use (select auth.uid())';
+  assert (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('messages', 'notifications')) = 2, 'realtime tables';
+end $$;
+\echo 'ok 27 - policy performance and realtime'
 
 \echo 'ALL TESTS PASSED'

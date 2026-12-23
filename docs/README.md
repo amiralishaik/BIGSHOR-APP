@@ -15,6 +15,7 @@ The plan this code follows: [BIGSHOR Product & Technical Blueprint](https://clau
 | Networking and chat | `send_connection_request`, `respond_to_connection`, `start_direct_conversation`, `apps/mobile/lib/features/connect` |
 | Admin moderation | `supabase/migrations/20261202000500_admin_review.sql`, `apps/admin` |
 | Design system | `packages/design-tokens/tokens.json` |
+| Account deletion | `close_my_account`, `supabase/functions/account-delete` |
 | Scheduled jobs | `supabase/migrations/20261202000400_scheduled_jobs.sql` |
 
 ## Decisions worth knowing
