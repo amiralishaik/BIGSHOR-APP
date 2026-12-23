@@ -31,6 +31,10 @@ run backend/database/90_firebase.sql
 run backend/database/90_firebase.sql # safe to run again
 run supabase/seed.sql
 
+# Since PostgreSQL 16 the creator of a role may manage it but not act as it. The scenarios switch roles and read back
+# what each role made, so the owner gets that now, after the setup and migrations have proved they work without it.
+psql "$URL" -q -v ON_ERROR_STOP=1 -c "set client_min_messages = warning; grant anon, authenticated, service_role to $OWNER with inherit true, set true"
+
 out=$(psql "$URL" -q -v ON_ERROR_STOP=1 -f supabase/tests/core.test.sql 2>&1) && status=0 || status=$?
 echo "$out" | grep -E '^(ok |ALL TESTS|psql:|ERROR|DETAIL|CONTEXT)' || true
 [ $status -eq 0 ] || exit $status
