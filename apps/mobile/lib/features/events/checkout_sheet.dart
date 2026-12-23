@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
+import '../../core/haptics.dart';
 import '../../core/format.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
@@ -83,7 +83,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
       if (mounted) setState(() => _error = 'Finish paying in ${r.walletName ?? 'your wallet app'}. Your tickets appear here once it goes through.');
     })
     ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
-      HapticFeedback.heavyImpact();
+      BsHaptics.heavy();
       // The payment may still have gone through, so keep the seats until the hold ends.
       if (r.code == Razorpay.NETWORK_ERROR) _settled = true;
       if (mounted) setState(() => _error = paymentErrorText(r.code));
@@ -109,7 +109,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
       final order = await _events.startCheckout(widget.event.id, widget.selection, promoCode: _promo.text);
       if (order['status'] == 'paid') return _done(); // free tickets
       if (!mounted) return unawaited(_events.releaseHold(order['order_id'] as String));
-      HapticFeedback.selectionClick();
+      BsHaptics.tick();
       final until = DateTime.tryParse((order['hold_expires_at'] as String?) ?? '');
       _expiry?.cancel();
       if (until != null) {
@@ -169,7 +169,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
   void _done() {
     _settled = true;
     if (!mounted) return;
-    HapticFeedback.mediumImpact();
+    BsHaptics.medium();
     ref.read(ticketArrivalProvider.notifier).waitFor(widget.event.id);
     ref.invalidate(eventProvider(widget.event.id));
     final messenger = ScaffoldMessenger.of(context);

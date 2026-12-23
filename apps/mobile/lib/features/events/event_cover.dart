@@ -1,13 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
+import '../../core/prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
 import 'event_models.dart';
 
 /// An event's cover image, or brand-coloured artwork made from its id when it has none,
 /// so every event looks intentional even before the organizer uploads a photo.
-class EventCover extends StatelessWidget {
+class EventCover extends ConsumerWidget {
   const EventCover({super.key, required this.event, this.child});
 
   final EventSummary event;
@@ -27,7 +30,9 @@ class EventCover extends StatelessWidget {
   static List<Color> paletteOf(String eventId) => _palettes[_seedOf(eventId) % _palettes.length];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Data saver shows the drawn artwork instead of downloading the photo.
+    final photo = ref.watch(dataSaverProvider) ? null : event.coverUrl;
     final seed = event.id.codeUnits.fold(0, (a, b) => (a * 31 + b) & 0x7fffffff);
     final colors = _palettes[seed % _palettes.length];
     return Stack(
@@ -37,11 +42,11 @@ class EventCover extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
           ),
-          child: event.coverUrl == null
+          child: photo == null
               ? CustomPaint(painter: _ArtPainter(seed: seed))
               : LayoutBuilder(
                   builder: (context, box) => Image.network(
-                  event.coverUrl!,
+                  photo,
                   fit: BoxFit.cover,
                   // Decode at the size shown: a 12-megapixel poster would use 48 MB of memory.
                   cacheWidth: box.maxWidth.isFinite && box.maxWidth > 0 ? (box.maxWidth * MediaQuery.devicePixelRatioOf(context)).round() : null,
@@ -126,5 +131,4 @@ class CoverTag extends StatelessWidget {
 }
 
 /// "Sat · 7 pm" in local time.
-String shortWhen(DateTime when) =>
-    DateFormat('EEE · h:mm a').format(when.toLocal()).replaceAll(':00', '').replaceAll('AM', 'am').replaceAll('PM', 'pm');
+String shortWhen(DateTime when) => '${DateFormat('EEE').format(when.toLocal())} · ${use24HourClock ? formatClock(when) : formatClock(when).replaceAll(':00', '')}';

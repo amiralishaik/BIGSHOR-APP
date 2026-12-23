@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content.g.dart';
 import '../../core/format.dart';
 import '../../core/links.dart';
+import '../../core/prefs.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/tokens.g.dart';
@@ -12,35 +14,33 @@ import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/shape_chip.dart';
 import '../notifications/notifications_screen.dart';
+import '../tickets/tickets_screen.dart';
+import 'categories.dart';
 import 'event_card.dart';
 import 'event_cover.dart';
 import 'event_filter.dart';
 import 'event_models.dart';
 import 'event_repository.dart';
 
-/// Categories on Home. Each opens Explore filtered to that category; the slugs match the database.
-final _categories = [
-  (label: 'Concerts', slug: 'concerts', icon: Icons.music_note_rounded, shape: MaterialShapes.cookie6Sided, color: const Color(0xFF3B2FD9)),
-  (label: 'Comedy', slug: 'comedy', icon: Icons.sentiment_very_satisfied_rounded, shape: MaterialShapes.clover4Leaf, color: const Color(0xFFE8473B)),
-  (label: 'Business', slug: 'business', icon: Icons.handshake_rounded, shape: MaterialShapes.gem, color: const Color(0xFF7B3FE4)),
-  (label: 'Workshops', slug: 'workshops', icon: Icons.auto_awesome_rounded, shape: MaterialShapes.pill, color: const Color(0xFFC77A00)),
-  (label: 'Meetups', slug: 'meetups', icon: Icons.groups_rounded, shape: MaterialShapes.sunny, color: const Color(0xFF0B7FA3)),
-  (label: 'Sports', slug: 'sports', icon: Icons.sports_soccer_rounded, shape: MaterialShapes.arch, color: const Color(0xFF1F9D55)),
-  (label: 'Outdoors', slug: 'outdoors', icon: Icons.terrain_rounded, shape: MaterialShapes.clover4Leaf, color: const Color(0xFF3B2FD9)),
-  (label: 'Exhibitions', slug: 'exhibitions', icon: Icons.museum_rounded, shape: MaterialShapes.cookie6Sided, color: const Color(0xFFE8473B)),
-];
-
-/// The city Home shows. Starts as the one on your profile; null means every city.
+/// The city Home shows, remembered on this phone. Starts as the one on your profile; null means every city.
 final homeCityProvider = NotifierProvider<_HomeCity, String?>(_HomeCity.new);
 
 class _HomeCity extends Notifier<String?> {
+  static const _key = 'home_city';
+  static const _everywhere = '*';
+
   @override
   String? build() {
+    final kept = ref.watch(prefsProvider)?.getString(_key);
+    if (kept != null) return kept == _everywhere ? null : kept;
     final city = (ref.watch(myProfileProvider).value?['city'] as String?)?.trim();
     return city == null || city.isEmpty ? null : city;
   }
 
-  void set(String? city) => state = city;
+  void set(String? city) {
+    state = city;
+    ref.read(prefsProvider)?.setString(_key, city ?? _everywhere);
+  }
 }
 
 const _titlePad = EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md);
@@ -74,16 +74,17 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(0, BsSpace.md, 0, BsSpace.xl),
             children: [
               const _Header(),
+              const _UpNext(),
               const SizedBox(height: BsSpace.lg),
               SizedBox(
                 height: 60 + MediaQuery.textScalerOf(context).scale(24),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
-                  itemCount: _categories.length,
+                  itemCount: categoryLooks.length,
                   separatorBuilder: (_, _) => const SizedBox(width: BsSpace.md),
                   itemBuilder: (_, i) {
-                    final c = _categories[i];
+                    final c = categoryLooks[i];
                     return SizedBox(
                       width: 72,
                       child: ShapeChip(
@@ -97,6 +98,8 @@ class HomeScreen extends ConsumerWidget {
                   },
                 ),
               ),
+              const SizedBox(height: BsSpace.md),
+              const _QuickPicks(),
               const SizedBox(height: BsSpace.xl),
               AsyncView(
                 value: events,
@@ -112,7 +115,12 @@ class HomeScreen extends ConsumerWidget {
                   final list = eventsForCity(all, city);
                   // Picked by the BIGSHOR team first, then the soonest.
                   final featured = [...list.where((e) => e.isFeatured), ...list.where((e) => !e.isFeatured)].take(5).toList();
-                  final rest = list.where((e) => !featured.contains(e)).toList();
+                  final live = list.where((e) => e.isLive).take(8).toList();
+                  final rest = list.where((e) => !featured.contains(e) && !live.contains(e)).toList();
+                  final now = DateTime.now();
+                  final weekend = DateFilter.weekend.range(now)!;
+                  final byId = {for (final e in all) e.id: e};
+                  List<EventSummary> pick(bool Function(EventSummary) test) => list.where(test).take(8).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -126,18 +134,41 @@ class HomeScreen extends ConsumerWidget {
                           onAction: () => ref.read(homeCityProvider.notifier).set(null),
                         ),
                       _Featured(events: featured, wide: wide),
+                      EventRail(title: 'On now', events: live),
+                      EventRail(
+                        title: 'Recently viewed',
+                        events: [for (final id in ref.watch(recentlyViewedProvider)) if (byId[id] != null) byId[id]!],
+                      ),
+                      // With only a handful of events, these would repeat the same few cards.
+                      if (list.length > 8) ...[
+                        EventRail(
+                          title: 'This weekend',
+                          events: pick((e) => e.endsAt.isAfter(weekend.start) && e.startsAt.isBefore(weekend.end)),
+                          onMore: () => context.go('/explore?show=weekend'),
+                        ),
+                        EventRail(title: 'Free to join', events: pick((e) => e.fromPricePaise == 0), onMore: () => context.go('/explore?show=free')),
+                        EventRail(title: 'From your sofa', events: pick((e) => e.isOnline), onMore: () => context.go('/explore?show=online')),
+                        EventRail(title: 'Just added', events: pick((e) => e.isNew), onMore: () => context.go('/explore?show=new')),
+                      ],
                       if (rest.isNotEmpty) ...[
                         const SizedBox(height: BsSpace.xl),
                         SectionTitle(padding: _titlePad, city == null ? 'Coming up' : 'Happening near you'),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
-                          child: _Grid(columns: wide ? 2 : 1, children: [for (final e in rest) EventCard(event: e)]),
+                          child: _Grid(columns: wide ? 2 : 1, children: [for (final e in rest.take(12)) EventCard(event: e)]),
                         ),
+                        if (rest.length > 12)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+                            child: OutlinedButton(onPressed: () => context.go('/explore'), child: Text('See all ${list.length} events')),
+                          ),
                       ],
+                      if (cityGuide(city) case final g?) _CityGuideCard(guide: g),
                     ],
                   );
                 },
               ),
+              const _TipOfTheDay(),
               const SizedBox(height: BsSpace.xl),
               AsyncView(
                 value: news,
@@ -153,6 +184,115 @@ class HomeScreen extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The next event someone has a ticket for, with a countdown. Shows from two weeks before.
+class _UpNext extends ConsumerWidget {
+  const _UpNext();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final next = nextTicket(ref.watch(myTicketsProvider).value ?? const [], DateTime.now());
+    if (next == null) return const SizedBox.shrink();
+    final event = (next['events'] as Map).cast<String, dynamic>();
+    final start = DateTime.parse(event['starts_at'] as String);
+    final scheme = Theme.of(context).colorScheme;
+    final when = countdown(start);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.lg, BsSpace.lg, 0),
+      child: Card(
+        color: scheme.primaryContainer,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: Icon(Icons.confirmation_number_rounded, color: scheme.onPrimaryContainer),
+          title: Text(event['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700)),
+          subtitle: Text(when == null ? 'Happening now' : 'Starts $when · ${formatEventDate(start)}', style: TextStyle(color: scheme.onPrimaryContainer)),
+          trailing: Icon(Icons.chevron_right_rounded, color: scheme.onPrimaryContainer),
+          onTap: () => context.go('/tickets'),
+        ),
+      ),
+    );
+  }
+}
+
+/// The soonest event still to finish that I hold a live ticket for, if it starts within two weeks.
+Map<String, dynamic>? nextTicket(List<Map<String, dynamic>> tickets, DateTime now) {
+  DateTime? at(Map<String, dynamic> t, String key) => DateTime.tryParse(((t['events'] as Map?)?[key] as String?) ?? '');
+  final live = [
+    for (final t in tickets)
+      if (t['status'] != 'cancelled' && at(t, 'starts_at') != null && (at(t, 'ends_at') ?? at(t, 'starts_at')!).isAfter(now) && at(t, 'starts_at')!.difference(now) < const Duration(days: 14)) t,
+  ]..sort((a, b) => at(a, 'starts_at')!.compareTo(at(b, 'starts_at')!));
+  return live.firstOrNull;
+}
+
+/// One tap to the lists people look for most.
+class _QuickPicks extends StatelessWidget {
+  const _QuickPicks();
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
+        child: Row(spacing: BsSpace.sm, children: [
+          for (final (label, show) in const [('Today', 'today'), ('Tomorrow', 'tomorrow'), ('This weekend', 'weekend'), ('Free', 'free'), ('Online', 'online')])
+            ActionChip(label: Text(label), onPressed: () => context.go('/explore?show=$show')),
+        ]),
+      );
+}
+
+class _CityGuideCard extends StatelessWidget {
+  const _CityGuideCard({required this.guide});
+  final CityGuide guide;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.xl, BsSpace.lg, 0),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(BsSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Going out in ${guide.name}', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: BsSpace.md),
+                for (final (icon, text) in [(Icons.directions_transit_rounded, guide.gettingAround), (Icons.umbrella_rounded, guide.weather)])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: BsSpace.sm),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(width: BsSpace.md),
+                      Expanded(child: Text(text)),
+                    ]),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// A different safety tip each day.
+class _TipOfTheDay extends StatelessWidget {
+  const _TipOfTheDay();
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final day = DateTime.utc(now.year, now.month, now.day).difference(DateTime.utc(2026)).inDays;
+    final tip = BsContent.safetyTips[day % BsContent.safetyTips.length];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.xl, BsSpace.lg, 0),
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          leading: const Icon(Icons.health_and_safety_outlined),
+          title: Text(tip.title),
+          subtitle: Text(tip.body),
+          onTap: () => context.push('/safety'),
         ),
       ),
     );
@@ -265,14 +405,14 @@ class _CityPicker extends StatelessWidget {
 }
 
 /// A story from news.bigshor.com. Opens in the browser.
-class _NewsRow extends StatelessWidget {
+class _NewsRow extends ConsumerWidget {
   const _NewsRow({required this.article});
   final Map<String, dynamic> article;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final image = article['image_url'] as String?;
+    final image = ref.watch(dataSaverProvider) ? null : article['image_url'] as String?;
     final when = DateTime.tryParse((article['published_at'] as String?) ?? '');
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg, vertical: BsSpace.xs),
@@ -289,6 +429,7 @@ class _NewsRow extends StatelessWidget {
               child: Image.network(image, width: 72, height: 72, cacheWidth: 216, fit: BoxFit.cover, excludeFromSemantics: true, errorBuilder: (_, _, _) => const SizedBox(width: 72, height: 72, child: Icon(Icons.article_outlined))),
             ),
       onTap: () => openLink(context, article['url'] as String),
+      onLongPress: () => shareTextFrom(context, '${article['title']}\n${article['url']}'),
     );
   }
 }

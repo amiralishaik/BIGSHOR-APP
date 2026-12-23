@@ -20,8 +20,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
 
-Future<FakeEventRepository> _pump(WidgetTester t, Widget child, {List<EventSummary>? events, List<Map<String, dynamic>>? tickets, double textScale = 1, bool dark = false}) async {
-  t.view.physicalSize = const Size(400, 1800);
+Future<FakeEventRepository> _pump(WidgetTester t, Widget child, {List<EventSummary>? events, List<Map<String, dynamic>>? tickets, double textScale = 1, bool dark = false, double height = 1800}) async {
+  t.view.physicalSize = Size(400, height);
   t.view.devicePixelRatio = 1;
   t.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(t.view.reset);
@@ -127,7 +127,7 @@ void main() {
   });
 
   testWidgets('explore filters by price and offers a way back from no results', (t) async {
-    await _pump(t, const ExploreScreen());
+    await _pump(t, const ExploreScreen(), height: 5000);
     expect(find.text('Monsoon Beats Live'), findsOneWidget);
     await t.ensureVisible(find.widgetWithText(FilterChip, 'Free'));
     await t.tap(find.widgetWithText(FilterChip, 'Free'));
@@ -211,7 +211,7 @@ void main() {
   });
 
   testWidgets('settings: theme choice sticks and deleting needs the username', (t) async {
-    await _pump(t, const SettingsScreen());
+    await _pump(t, const SettingsScreen(), height: 4000);
     await t.tap(find.text('Dark'));
     await t.pumpAndSettle();
     expect(t.widget<SegmentedButton<ThemeMode>>(find.byType(SegmentedButton<ThemeMode>)).selected, {ThemeMode.dark});

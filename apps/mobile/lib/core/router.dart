@@ -8,19 +8,23 @@ import '../features/auth/onboarding_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/connect/connect_screen.dart';
 import '../features/connect/inbox.dart';
+import '../features/connect/my_code_screen.dart';
 import '../features/connect/person_screen.dart';
 import '../features/events/event_screen.dart';
 import '../features/events/explore_screen.dart';
 import '../features/events/home_screen.dart';
 import '../features/events/saved_screen.dart';
+import '../features/help/help_screens.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/organizer/scanner_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_sections.dart';
+import '../features/profile/profile_tools.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/tickets/orders_screen.dart';
 import '../features/tickets/tickets_screen.dart';
+import 'prefs.dart';
 import 'supabase.dart';
 import 'widgets/adaptive_scaffold.dart';
 import 'widgets/async_view.dart';
@@ -33,7 +37,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(refresh.dispose);
 
   return GoRouter(
-    initialLocation: '/home',
+    initialLocation: ref.read(startTabProvider).path,
     refreshListenable: refresh,
     redirect: (context, state) {
       return authRedirect(signedIn: auth.currentSession != null, uri: state.uri);
@@ -47,7 +51,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/saved', builder: (_, _) => const SavedScreen()),
       GoRoute(path: '/orders', builder: (_, _) => const OrdersScreen()),
       GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+      GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
+      GoRoute(path: '/help/topic/:id', builder: (_, s) => HelpTopicScreen(topicId: s.pathParameters['id']!)),
+      GoRoute(path: '/help/a/:id', builder: (_, s) => HelpArticleScreen(articleId: s.pathParameters['id']!)),
+      GoRoute(path: '/guidelines', builder: (_, _) => const GuidelinesScreen()),
+      GoRoute(path: '/safety', builder: (_, _) => const SafetyScreen()),
+      GoRoute(path: '/glossary', builder: (_, _) => const GlossaryScreen()),
+      GoRoute(path: '/your-data', builder: (_, _) => const YourDataScreen()),
+      GoRoute(path: '/whats-new', builder: (_, _) => const WhatsNewScreen()),
       GoRoute(path: '/settings/blocked', builder: (_, _) => const BlockedScreen()),
+      GoRoute(path: '/my-code', builder: (_, _) => const MyCodeScreen()),
+      GoRoute(path: '/scan-code', builder: (_, _) => const ScanCodeScreen()),
+      GoRoute(path: '/profile/preview', builder: (_, _) => const ProfilePreviewScreen()),
       GoRoute(path: '/profile/edit', builder: (_, _) => const EditProfileScreen()),
       GoRoute(
         path: '/profile/section/:kind',
@@ -61,7 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => _TabShell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, s) => ExploreScreen(initialQuery: s.uri.queryParameters['q'], initialCategory: s.uri.queryParameters['c']))]),
+          StatefulShellBranch(routes: [GoRoute(path: '/explore', builder: (_, s) => ExploreScreen(initialQuery: s.uri.queryParameters['q'], initialCategory: s.uri.queryParameters['c'], initialShow: s.uri.queryParameters['show']))]),
           StatefulShellBranch(routes: [GoRoute(path: '/tickets', builder: (_, _) => const TicketsScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/connect', builder: (_, _) => const ConnectScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
@@ -71,12 +86,16 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
+/// Pages anyone can read without signing in.
+bool isPublicPath(String path) => const ['/help', '/guidelines', '/safety', '/glossary', '/your-data'].any((p) => path == p || path.startsWith('$p/'));
+
 /// Where to send someone who isn't signed in, or just did. Null means stay.
 /// The page they were opening is kept in `from`, so a shared event link survives signing in.
 String? authRedirect({required bool signedIn, required Uri uri}) {
   final atAuth = uri.path == '/sign-in';
   if (!signedIn) {
-    if (atAuth) return null;
+    // Help and safety pages open without an account, because not being able to sign in is a reason to need them.
+    if (atAuth || isPublicPath(uri.path)) return null;
     final here = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
     return here == '/home' || here == '/' || here.isEmpty ? '/sign-in' : '/sign-in?from=${Uri.encodeQueryComponent(here)}';
   }

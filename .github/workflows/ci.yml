@@ -77,6 +77,8 @@ jobs:
       - run: npm run tokens
       - name: Generated tokens are committed
         run: git diff --exit-code packages/design-tokens/dist apps/mobile/lib/core/theme/tokens.g.dart
+      - name: Help and guide text is finished, and generated files are up to date
+        run: node packages/content/build.mjs --check && npm test -w @bigshor/content
       - run: npm test -w @bigshor/web
       - run: npm run build:web
       - run: npm run build:admin

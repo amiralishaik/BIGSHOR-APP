@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content.g.dart';
 import '../../core/supabase.dart';
 import '../../core/theme/tokens.g.dart';
 import '../../core/widgets/async_view.dart';
 import '../../core/widgets/screen_header.dart';
+import '../../core/widgets/suggestion_chips.dart';
 
 /// Name, headline, city and bio. The username can't change here, because it's also the sign-in name.
 class EditProfileScreen extends ConsumerWidget {
@@ -36,6 +38,19 @@ class _FormState extends ConsumerState<_Form> {
   late final _city = TextEditingController(text: widget.profile['city'] as String?);
   late final _bio = TextEditingController(text: widget.profile['bio'] as String?);
   bool _busy = false;
+  bool _saved = false;
+
+  bool get _changed {
+    bool differs(TextEditingController c, String column) => c.text.trim() != ((widget.profile[column] as String?) ?? '').trim();
+    return !_saved && (differs(_name, 'full_name') || differs(_headline, 'headline') || differs(_city, 'city') || differs(_bio, 'bio'));
+  }
+
+  /// Closing with unsaved words asks first.
+  Future<void> _leave() async {
+    final nav = Navigator.of(context);
+    final sure = await confirm(context, icon: Icons.edit_off_outlined, title: 'Leave without saving?', message: 'Your changes will be lost.', action: 'Leave', cancel: 'Keep editing');
+    if (sure) nav.pop();
+  }
 
   @override
   void dispose() {
@@ -62,14 +77,20 @@ class _FormState extends ConsumerState<_Form> {
     );
     if (ok) {
       ref.invalidate(myProfileProvider);
-      return nav.pop();
+      if (mounted) setState(() => _saved = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) => nav.pop());
+      return;
     }
     if (mounted) setState(() => _busy = false);
   }
 
   @override
-  Widget build(BuildContext context) => Form(
+  Widget build(BuildContext context) => PopScope(
+        canPop: !_changed,
+        onPopInvokedWithResult: (popped, _) => popped ? null : _leave(),
+        child: Form(
         key: _form,
+        onChanged: () => setState(() {}),
         child: ListView(
           padding: const EdgeInsets.all(BsSpace.lg),
           children: [
@@ -86,13 +107,16 @@ class _FormState extends ConsumerState<_Form> {
                     validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
                   ),
                   TextFormField(controller: _headline, maxLength: 120, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Headline', hintText: 'Founder, BIGSHOR')),
+                  if (_headline.text.trim().isEmpty) SuggestionChips(label: 'Ideas', values: BsContent.headlineIdeas, onPick: (v) => setState(() => _headline.text = v)),
                   TextFormField(controller: _city, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'City', counterText: '')),
-                  TextFormField(controller: _bio, maxLength: 500, minLines: 3, maxLines: 6, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'About you')),
+                  CityChips(controller: _city, onPicked: () => setState(() {})),
+                  TextFormField(controller: _bio, maxLength: 500, minLines: 3, maxLines: 6, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: 'About you', helperText: _bio.text.trim().isEmpty ? BsContent.aboutPrompts[DateTime.now().day % BsContent.aboutPrompts.length] : null)),
                   FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
                 ],
               ),
             ),
           ],
+        ),
         ),
       );
 }
