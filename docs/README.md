@@ -12,8 +12,8 @@ The plan this code follows: [BIGSHOR Product & Technical Blueprint](https://clau
 | Refunds and cancellations | `request_cancellation`, `cancel_event`, `queue_full_refunds`, `supabase/functions/refund-worker` |
 | Organizer payouts | `compute_due_payouts`, `supabase/functions/payout-run` |
 | QR tickets and check-in | `supabase/functions/_shared/qr.ts`, `ticket-qr`, `scan-ticket`, `check_in_ticket` |
-| Networking and chat | `send_connection_request`, `respond_to_connection`, `start_direct_conversation`, `apps/mobile/lib/features/connect` |
-| Admin moderation | `supabase/migrations/20261202000500_admin_review.sql`, `apps/admin` |
+| Networking and chat | `send_connection_request`, `respond_to_connection`, `start_direct_conversation`, `apps/customer_mobile/lib/features/connect` |
+| Admin moderation | `supabase/migrations/20261202000500_admin_review.sql`, `apps/admin_web` |
 | Design system | `packages/design-tokens/tokens.json` |
 | Account deletion | `close_my_account`, `supabase/functions/account-delete` |
 | Scheduled jobs | `supabase/migrations/20261202000400_scheduled_jobs.sql` |

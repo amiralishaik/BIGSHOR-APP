@@ -15,3 +15,8 @@ names the one it replaces.
 7. **Mumbai (`asia-south1`).** A Firestore database can never change region.
 8. **Customer and provider apps are separate, on shared packages.** Next.js stays for public pages and admin.
 9. **Payments sit behind an adapter, and there is no wallet.** A licensed gateway holds and splits the money.
+10. **One Dart workspace, run by Melos.** Every Dart package shares one `pubspec.lock`, so apps cannot drift onto
+    different library versions. Packages may only depend downwards: apps, then `design_system` and `api_client`, then
+    `core`, then `shared_models` and `localization`.
+11. **`supabase/` stays where it is until milestone 2.** The live preview project deploys from it. `backend/database`
+    reads the same migrations, so there is one copy.

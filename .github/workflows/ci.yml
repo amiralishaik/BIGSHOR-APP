@@ -52,9 +52,6 @@ jobs:
 
   mobile:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -62,8 +59,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      - run: dart run melos run analyze
+      - run: dart run melos run test
 
   web:
     runs-on: ubuntu-latest
@@ -76,7 +73,7 @@ jobs:
       - run: npm ci
       - run: npm run tokens
       - name: Generated tokens are committed
-        run: git diff --exit-code packages/design-tokens/dist apps/mobile/lib/core/theme/tokens.g.dart
+        run: git diff --exit-code packages/design-tokens/dist packages/design_system/lib/theme/tokens.g.dart
       - name: Help and guide text is finished, and generated files are up to date
         run: node packages/content/build.mjs --check && npm test -w @bigshor/content
       - run: npm test -w @bigshor/web

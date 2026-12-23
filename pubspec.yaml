@@ -1,0 +1,28 @@
+name: bigshor_workspace
+description: Every Dart package in this repository. One `flutter pub get` here sets them all up.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/customer_mobile
+  - packages/api_client
+  - packages/core
+  - packages/design_system
+  - packages/localization
+  - packages/shared_models
+
+dev_dependencies:
+  melos: ^8.11.1
+
+melos:
+  scripts:
+    analyze:
+      description: Static analysis of every app and package.
+      run: flutter analyze apps packages
+    test:
+      description: Every app's and package's tests.
+      exec: flutter test
+      packageFilters:
+        dirExists: test

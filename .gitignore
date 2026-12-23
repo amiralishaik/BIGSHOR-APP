@@ -1,8 +1,8 @@
 # Secrets stay local. See README "Local secrets" for the variables to set.
 .env
 .env.*
-apps/mobile/config/*.json
-!apps/mobile/config/*.example.json
+apps/customer_mobile/config/*.json
+!apps/customer_mobile/config/*.example.json
 supabase/functions/.env
 
 # Build output
@@ -19,3 +19,8 @@ backend/functions/lib/
 backend/functions/.env*
 .firebase/
 *-debug.log
+
+# Dart workspace
+.dart_tool/
+/build/
+/packages/*/build/

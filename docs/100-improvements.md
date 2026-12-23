@@ -52,11 +52,11 @@ and items marked **Fn** once that Edge Function is deployed. Until then the app 
 | 30 | News titles no longer show codes such as `&#8211;`, and one broken post doesn't stop the rest. **Fn** | `html.ts`, `news-sync` |
 | 31 | A shared event link survives signing in. It used to drop you on Home. | `authRedirect` in `router.dart` |
 | 32 | Home and Profile no longer overflow with large text. | `home_screen.dart`, `profile_screen.dart` |
-| 33 | The website's Book button linked to its own page. It now opens the app. | `apps/web/app/e/[id]` |
-| 34 | The website knows about sale dates and finished events, so it no longer offers tickets that can't be bought. | `apps/web/lib/events.ts` |
+| 33 | The website's Book button linked to its own page. It now opens the app. | `apps/public_web/app/e/[id]` |
+| 34 | The website knows about sale dates and finished events, so it no longer offers tickets that can't be bought. | `apps/public_web/lib/events.ts` |
 | 35 | If the website can't load events it says so, instead of claiming there are none. | `queries.ts`, `error.tsx` |
-| 36 | The admin dashboard no longer flashes on screen before the access check finishes. | `apps/admin/app/page.tsx` |
-| 37 | Admin payouts show exact paise, so they match the bank statement. | `apps/admin/lib/supabase.ts` |
+| 36 | The admin dashboard no longer flashes on screen before the access check finishes. | `apps/admin_web/app/page.tsx` |
+| 37 | Admin payouts show exact paise, so they match the bank statement. | `apps/admin_web/lib/supabase.ts` |
 | 38 | Publishing an event or sending it back is now in the audit log. **DB** | `audit_event_review` |
 
 ## Additions: new things you can do
@@ -105,16 +105,16 @@ and items marked **Fn** once that Edge Function is deployed. Until then the app 
 
 | # | What was added | Where |
 | --- | --- | --- |
-| 69 | Search, city and category filters on the website. | `apps/web/app/(home)` |
-| 70 | Agenda, speakers and the refund policy in plain words on event pages. | `apps/web/app/e/[id]` |
+| 69 | Search, city and category filters on the website. | `apps/public_web/app/(home)` |
+| 70 | Agenda, speakers and the refund policy in plain words on event pages. | `apps/public_web/app/e/[id]` |
 | 71 | Sitemap, robots file and event data for search engines. | `sitemap.ts`, `robots.ts` |
-| 72 | Proper "not found", "didn't load" and loading pages, and a site icon. | `apps/web/app` |
+| 72 | Proper "not found", "didn't load" and loading pages, and a site icon. | `apps/public_web/app` |
 | 73 | Admin overview: events to review, reports, refunds, members, tickets and sales. **DB** | `admin_overview` |
 | 74 | Admin tab to verify or reject organizers. **DB** | `review_organizer` |
 | 75 | Admin tab to find people, and suspend, ban or restore them with a reason. **DB** | `set_account_status` |
 | 76 | Hide reported content in one step, and see what it said even if it was deleted. **DB** | `hide_content`, `reports.snapshot` |
 | 77 | Feature an event on the app's Home screen. **DB** | `feature_event` |
-| 78 | Unfinished refunds, a full payout breakdown and an activity log. | `apps/admin/app/tabs.tsx` |
+| 78 | Unfinished refunds, a full payout breakdown and an activity log. | `apps/admin_web/app/tabs.tsx` |
 
 ## Improvements: things that now work better
 
@@ -139,7 +139,7 @@ and items marked **Fn** once that Edge Function is deployed. Until then the app 
 | 95 | Server functions check every request before using it, and give up after 15 seconds instead of hanging. **Fn** | `checkout.ts`, `http.ts` |
 | 96 | Android no longer backs up tickets to the cloud, installs on phones without a camera, and opens BIGSHOR links. iOS shows the right name and camera text. | `AndroidManifest.xml`, `Info.plist` |
 | 97 | Both sites send security headers that stop them being embedded in other pages. | `next.config.ts` |
-| 98 | Website accessibility and sharing: skip link, visible focus, labelled fields, larger tap targets, and proper link previews. | `apps/web/app` |
+| 98 | Website accessibility and sharing: skip link, visible focus, labelled fields, larger tap targets, and proper link previews. | `apps/public_web/app` |
 | 99 | Every admin change asks first, takes a reason where one is needed, and can't be sent twice. Each role sees only the tabs it can use. | `ui.tsx` |
 | 100 | More automatic checks: database scenarios went from 15 to 27, the app, functions and website have new tests, and CI runs with read-only access. | `ci.yml` |
 
@@ -147,5 +147,5 @@ and items marked **Fn** once that Edge Function is deployed. Until then the app 
 
 - **Apply the migration and deploy the functions** on the hosted project. Install the new app first: older copies can't load your own profile after the migration.
 - **Razorpay keys** are needed before paid booking, refunds and payouts can be tried for real. They have only been tested with made-up data.
-- **https://bigshor.com/e/... links** show the event only once `apps/web` runs on that address. For Android to open them in the app by itself, that site also needs `/.well-known/assetlinks.json` with the release key's fingerprint. iPhones need the matching Apple file and entitlement.
+- **https://bigshor.com/e/... links** show the event only once `apps/public_web` runs on that address. For Android to open them in the app by itself, that site also needs `/.well-known/assetlinks.json` with the release key's fingerprint. iPhones need the matching Apple file and entitlement.
 - **The iOS app** was not built, because that needs a Mac and an Apple developer account.

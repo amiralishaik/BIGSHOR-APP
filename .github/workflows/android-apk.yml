@@ -6,10 +6,10 @@ name: Android APK
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["apps/mobile/**", ".github/workflows/android-apk.yml"]
+    paths: ["apps/customer_mobile/**", "packages/**", "pubspec.*", ".github/workflows/android-apk.yml"]
   push:
     branches: [main]
-    paths: ["apps/mobile/**", ".github/workflows/android-apk.yml"]
+    paths: ["apps/customer_mobile/**", "packages/**", "pubspec.*", ".github/workflows/android-apk.yml"]
 
 permissions:
   contents: write # lets the last step publish the APK to the apk-latest branch
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/mobile
+        working-directory: apps/customer_mobile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bigshor-android-apk
-          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          path: apps/customer_mobile/build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
       # Also keep the newest APK on its own branch, so it can be fetched with plain git
       # (artifact downloads need a browser sign-in). Same-repository runs only.
@@ -54,7 +54,7 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         working-directory: ${{ runner.temp }}
         env:
-          APK: ${{ github.workspace }}/apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+          APK: ${{ github.workspace }}/apps/customer_mobile/build/app/outputs/flutter-apk/app-release.apk
           TOKEN: ${{ github.token }}
         run: |
           mkdir apk-latest && cd apk-latest
