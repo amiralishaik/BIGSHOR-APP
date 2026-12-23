@@ -3,25 +3,20 @@
 import { corsHeaders, fromDbError, json, requireEnv } from "../_shared/http.ts";
 import { adminClient, userClient } from "../_shared/supabase.ts";
 import { createOrder } from "../_shared/razorpay.ts";
+import { parseCheckout } from "../_shared/checkout.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
-  let body: { event_id?: string; items?: { tier_id: string; quantity: number }[]; promo_code?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
-  }
-  if (!body.event_id || !Array.isArray(body.items) || body.items.length === 0) {
-    return json({ error: "event_id_and_items_required" }, 400);
-  }
+  const body = parseCheckout(await req.json().catch(() => null));
+  if (!body) return json({ error: "bad_request" }, 400);
 
-  const { data: order, error } = await userClient(req).rpc("create_order_with_hold", {
+  const db = userClient(req);
+  const { data: order, error } = await db.rpc("create_order_with_hold", {
     p_event: body.event_id,
     p_items: body.items,
-    p_promo: body.promo_code ?? null,
+    p_promo: body.promo_code,
   });
   if (error) return fromDbError(error);
 
@@ -50,8 +45,10 @@ Deno.serve(async (req) => {
       },
     });
   } catch (e) {
-    // The hold expires on its own within minutes, so stock is not lost.
     console.error("checkout-create failed", e);
+    // Free the seats now. If this fails too, the hold still expires on its own within minutes.
+    const { error: releaseError } = await db.rpc("release_my_hold", { p_order: order.id });
+    if (releaseError) console.error("release_my_hold failed", releaseError);
     return json({ error: "payment_provider_unavailable" }, 502);
   }
 });
