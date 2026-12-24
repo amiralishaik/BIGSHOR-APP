@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// The server writes almost everything, and the Admin SDK it uses is not subject to these rules.
+// Apps may only read what is theirs, send chat text, show typing, and mark things as read.
+// Anything not listed here is refused.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // Copies of published records, rebuilt by the server at any time.
+    match /publicEvents/{eventId} {
+      allow read: if true;
+    }
+    match /publicProfiles/{uid} {
+      allow get: if signedIn();
+    }
+
+    match /users/{uid}/notifications/{notificationId} {
+      allow read: if isMe(uid);
+      allow update: if isMe(uid) && onlyChanges(['readAt']) && request.resource.data.readAt == request.time;
+    }
+    // People this user has blocked. The server keeps it in step with the main database.
+    match /users/{uid}/blocked/{otherUid} {
+      allow read: if isMe(uid);
+    }
+
+    match /conversations/{conversationId} {
+      function conversation() {
+        return get(/databases/$(database)/documents/conversations/$(conversationId)).data;
+      }
+      function isMember() {
+        return signedIn() && request.auth.uid in conversation().memberIds;
+      }
+      // The server sets open to false when someone blocks, leaves a pair chat, or an event chat ends.
+      function canWrite() {
+        return isMember() && conversation().open == true;
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      match /messages/{messageId} {
+        allow get: if isMember();
+        allow list: if isMember() && request.query.limit <= 100;
+        // Text only. Files go through the server, which scans them first.
+        allow create: if canWrite()
+          && request.resource.data.keys().hasOnly(['senderId', 'kind', 'text', 'replyTo', 'createdAt'])
+          && request.resource.data.keys().hasAll(['senderId', 'kind', 'text', 'createdAt'])
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.kind == 'text'
+          && request.resource.data.text is string
+          && request.resource.data.text.trim().size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.get('replyTo', '') is string
+          && request.resource.data.get('replyTo', '').size() <= 128
+          && request.resource.data.createdAt == request.time;
+      }
+      match /typing/{uid} {
+        allow read: if isMember();
+        allow create, update: if isMe(uid) && canWrite()
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+        allow delete: if isMe(uid);
+      }
+      match /reads/{uid} {
+        allow read: if isMember();
+        allow create, update: if isMe(uid) && isMember()
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+    }
+
+    // Lists of posts come from the server, which applies audience and blocks. Apps follow one post live.
+    match /posts/{postId} {
+      function canSee(post) {
+        return signedIn() && (post.authorId == request.auth.uid
+          || (post.status == 'visible' && post.audience == 'everyone'
+              && !exists(/databases/$(database)/documents/users/$(post.authorId)/blocked/$(request.auth.uid))));
+      }
+      function canSeeParent() {
+        return canSee(get(/databases/$(database)/documents/posts/$(postId)).data);
+      }
+
+      allow get: if canSee(resource.data);
+      match /comments/{commentId} {
+        allow list: if canSeeParent() && resource.data.status == 'visible' && request.query.limit <= 100;
+      }
+      match /reactions/{uid} {
+        allow get: if isMe(uid);
+      }
+    }
+  }
+}

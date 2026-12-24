@@ -1,0 +1,22 @@
+rules_version = '2';
+
+// uploads/   raw files from apps, seen only by their owner until the server has checked them
+// public/    checked and resized media
+// documents/ identity and business papers, reached only through short-lived links the server signs
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /uploads/{uid}/{fileName} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      // "create" also covers replacing a file's contents, so an existing file is refused:
+      // a picture must not be swapped after it was checked.
+      allow create: if resource == null
+        && request.auth != null && request.auth.uid == uid
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType in ['image/jpeg', 'image/png', 'image/webp'];
+    }
+    match /public/{path=**} {
+      allow get: if true;
+    }
+  }
+}

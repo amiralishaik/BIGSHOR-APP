@@ -1,0 +1,16 @@
+name: bigshor_shared_models
+description: 'Data classes shared by every BIGSHOR app.'
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  bigshor_localization: any
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

@@ -15,9 +15,15 @@ See [docs/README.md](docs/README.md) for how the code maps to it.
 | `supabase/migrations` | Database tables, row-level security, and the booking, refund, payout, check-in and networking logic |
 | `supabase/functions` | Edge Functions: Razorpay checkout and webhook, ticket QR, scanning, refunds, payouts, news sync, account deletion |
 | `supabase/tests` | Database tests that act as real users (27 scenarios) |
-| `apps/mobile` | Flutter app: Home, Explore, Tickets, Connect, Profile, event pages, checkout, saved events, notifications, settings, scanner |
-| `apps/web` | Next.js public site: searchable events and shareable event pages |
-| `apps/admin` | Next.js admin: event review, reports, organizer checks, people, refunds, payouts, activity log |
+| `apps/customer_mobile` | Flutter app: Home, Explore, Tickets, Connect, Profile, event pages, checkout, saved events, notifications, settings, scanner |
+| `apps/public_web` | Next.js public site: searchable events and shareable event pages |
+| `apps/admin_web` | Next.js admin: event review, reports, organizer checks, people, refunds, payouts, activity log |
+| `packages/core` | Settings, errors, formatting, links and on-device preferences, shared by every Flutter app |
+| `packages/design_system` | Theme, fonts and reusable widgets |
+| `packages/shared_models` | Data classes |
+| `packages/api_client` | How the apps reach the server: Supabase today, the Firebase API from milestone 2 |
+| `packages/localization` | Every word the apps show: screen text in `lib/l10n/app_en.arb` (run `flutter gen-l10n` there after a change), help and guides generated from `packages/content` |
+| `backend` | The Firebase and Cloud SQL foundation. Not deployed; see [backend/README.md](backend/README.md) |
 | `packages/design-tokens` | Colours, spacing and type in one JSON file, generated into Dart and CSS |
 | `scripts` | Test runners (database tests, 500-buyer oversell test) |
 
@@ -45,7 +51,7 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_ANON_KEY=<k
 # same variables, then: npm run dev -w @bigshor/admin   (port 3001)
 
 # App
-cd apps/mobile
+cd apps/customer_mobile
 cp config/development.example.json config/development.json   # then paste the key
 flutter run --dart-define-from-file=config/development.json
 ```
@@ -76,7 +82,9 @@ The app and website only ever get the public (anon or publishable) key. The webs
 scripts/test-db.sh                  # 27 database scenarios against a throwaway database
 scripts/test-concurrency.sh         # 500 parallel buyers for 100 seats: never oversells
 cd supabase/functions && deno check */index.ts && deno test _shared/
-cd apps/mobile && flutter analyze && flutter test
+flutter pub get                     # once, from the top folder: sets up every Dart package
+dart run melos run analyze
+dart run melos run test
 npm test -w @bigshor/web
 npm run build:web && npm run build:admin
 ```

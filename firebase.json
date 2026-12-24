@@ -1,0 +1,25 @@
+{
+  "firestore": {
+    "location": "asia-south1",
+    "rules": "backend/firestore_rules/firestore.rules",
+    "indexes": "backend/firestore_indexes/firestore.indexes.json"
+  },
+  "storage": { "rules": "backend/storage_rules/storage.rules" },
+  "functions": [
+    {
+      "source": "backend/functions",
+      "codebase": "api",
+      "runtime": "nodejs24",
+      "ignore": ["node_modules", ".git", "src", "test", "*.log"],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ],
+  "emulators": {
+    "singleProjectMode": true,
+    "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
+    "firestore": { "port": 8080 },
+    "storage": { "port": 9199 },
+    "ui": { "enabled": true, "port": 4000 }
+  }
+}

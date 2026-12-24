@@ -1,0 +1,7 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Written by `flutter gen-l10n`.
+    - lib/l10n/**
+    - build/**

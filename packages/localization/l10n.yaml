@@ -1,0 +1,6 @@
+# `flutter gen-l10n` in this folder turns lib/l10n/app_*.arb into lib/l10n/bs_words*.dart. The output is committed.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: bs_words.dart
+output-class: BsWords
+nullable-getter: false

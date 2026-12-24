@@ -25,7 +25,7 @@ for (const [group, cls] of [["space", "BsSpace"], ["radius", "BsRadius"], ["font
   dart += "}\n\n";
 }
 dart += `/// Durations for fades and colour changes. Movement uses the Material [Springs] tokens instead (see core/theme/motion.dart).\nabstract final class BsMotion {\n  static const fast = Duration(milliseconds: ${t.motion.fastMs});\n  static const standard = Duration(milliseconds: ${t.motion.standardMs});\n}\n`;
-const dartOut = join(root, "apps/mobile/lib/core/theme/tokens.g.dart");
+const dartOut = join(root, "packages/design_system/lib/theme/tokens.g.dart");
 mkdirSync(dirname(dartOut), { recursive: true });
 writeFileSync(dartOut, dart);
 

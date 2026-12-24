@@ -1,0 +1,18 @@
+name: bigshor_api_client
+description: 'The one place the apps reach the server. Supabase today; the Firebase API takes over in milestone 2.'
+publish_to: none
+version: 0.1.0
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  bigshor_core: any
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  supabase_flutter: ^2.18.3
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

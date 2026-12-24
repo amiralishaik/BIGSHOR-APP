@@ -28,7 +28,7 @@ dart = dart.trimEnd() + "\n}\n";
 
 const outputs = {
   [join(here, "dist/content.json")]: JSON.stringify(content, null, 1) + "\n",
-  [join(here, "../../apps/mobile/lib/core/content.g.dart")]: dart,
+  [join(here, "../../packages/localization/lib/content.g.dart")]: dart,
 };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes("--check");
