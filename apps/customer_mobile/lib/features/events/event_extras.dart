@@ -19,10 +19,10 @@ class _FactPills extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: BsSpace.sm),
       child: Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
-        if (soon == null) pill('Happening now', icon: Icons.sensors_rounded, urgent: true) else pill('Starts $soon', icon: Icons.schedule_rounded),
-        if (event.saleState == SaleState.onSale && event.ticketsLeft <= 20) pill('${plural(event.ticketsLeft, 'ticket')} left', icon: Icons.local_fire_department_rounded, urgent: true),
-        if (event.isNew) pill('New'),
-        if (event.isFeatured) pill('Picked by BIGSHOR', icon: Icons.auto_awesome_rounded),
+        if (soon == null) pill(words.eventExtrasHappeningNow, icon: Icons.sensors_rounded, urgent: true) else pill(words.eventExtrasStarts(soon), icon: Icons.schedule_rounded),
+        if (event.saleState == SaleState.onSale && event.ticketsLeft <= 20) pill(words.eventExtrasTicketsLeft(event.ticketsLeft, formatCount(event.ticketsLeft)), icon: Icons.local_fire_department_rounded, urgent: true),
+        if (event.isNew) pill(words.eventExtrasNew),
+        if (event.isFeatured) pill(words.eventExtrasPickedByBigshor, icon: Icons.auto_awesome_rounded),
       ]),
     );
   }
@@ -39,7 +39,7 @@ class _TapToEnlarge extends ConsumerWidget {
     if (event.coverUrl == null || ref.watch(dataSaverProvider)) return child;
     return Semantics(
       button: true,
-      label: 'Enlarge the cover photo',
+      label: words.eventExtrasEnlargeTheCoverPhoto,
       child: GestureDetector(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           fullscreenDialog: true,
@@ -51,8 +51,8 @@ class _TapToEnlarge extends ConsumerWidget {
               child: Center(
                 child: Image.network(
                   event.coverUrl!,
-                  semanticLabel: 'Cover photo of ${event.title}',
-                  errorBuilder: (_, _, _) => const Text('This photo couldn\'t be loaded.', style: TextStyle(color: Colors.white)),
+                  semanticLabel: words.eventExtrasCoverPhotoOf(event.title),
+                  errorBuilder: (_, _, _) => Text(words.eventExtrasThisPhotoCouldntBeLoaded, style: const TextStyle(color: Colors.white)),
                 ),
               ),
             ),
@@ -65,7 +65,7 @@ class _TapToEnlarge extends ConsumerWidget {
 }
 
 Future<void> _editNote(BuildContext context, WidgetRef ref, EventSummary e) async {
-  final note = await showNoteSheet(context, initial: ref.read(eventNotesProvider)[e.id] ?? '', hint: 'Meeting Asha at the metro at 6');
+  final note = await showNoteSheet(context, initial: ref.read(eventNotesProvider)[e.id] ?? '', hint: words.eventExtrasMeetingAshaAtTheMetro);
   if (note != null) ref.read(eventNotesProvider.notifier).put(e.id, note);
 }
 
@@ -83,7 +83,7 @@ class _MyNote extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: const Icon(Icons.sticky_note_2_outlined),
-          title: const Text('Your note'),
+          title: Text(words.eventExtrasYourNote),
           subtitle: Text(note),
           trailing: const Icon(Icons.edit_outlined, size: 20),
           onTap: () => _editNote(context, ref, event),
@@ -118,8 +118,8 @@ class _AgendaState extends ConsumerState<_Agenda> {
       children: [
         if (mine.isNotEmpty)
           Wrap(spacing: BsSpace.sm, children: [
-            ChoiceChip(label: const Text('Everything'), selected: !_mine, onSelected: (_) => setState(() => _mine = false)),
-            ChoiceChip(label: Text('My plan · ${mine.length}'), selected: _mine, onSelected: (_) => setState(() => _mine = true)),
+            ChoiceChip(label: Text(words.eventExtrasEverything), selected: !_mine, onSelected: (_) => setState(() => _mine = false)),
+            ChoiceChip(label: Text(words.eventExtrasMyPlan(mine.length)), selected: _mine, onSelected: (_) => setState(() => _mine = true)),
           ]),
         for (final (i, s) in shown.indexed) ...[
           // Events over several days get a heading for each day.
@@ -175,7 +175,7 @@ class _RatingBars extends StatelessWidget {
       child: Column(children: [
         for (final (i, n) in counts.indexed)
           Semantics(
-            label: '${5 - i} stars: ${plural(n, 'review')}',
+            label: words.eventExtrasStarsReviews(5 - i, n, formatCount(n)),
             excludeSemantics: true,
             child: Row(children: [
               SizedBox(width: 16, child: Text('${5 - i}')),
@@ -201,16 +201,16 @@ class _Details extends ConsumerWidget {
     final faqs = ref.watch(eventFaqsProvider(eventId)).value ?? const [];
     final languages = (d['languages'] as List?)?.join(', ') ?? '';
     final rows = <(IconData, String, String?)>[
-      (Icons.translate_rounded, 'Language', languages),
-      (Icons.badge_outlined, 'Age', d['min_age'] == null ? null : '${d['min_age']} and over'),
-      (Icons.meeting_room_outlined, 'Doors', d['doors_open_minutes'] == null ? null : '${d['doors_open_minutes']} min before the start'),
-      (Icons.backpack_outlined, 'Bring', d['what_to_bring'] as String?),
-      (Icons.checkroom_rounded, 'Wear', d['dress_code'] as String?),
-      (Icons.restaurant_rounded, 'Food and drink', d['food'] as String?),
-      (Icons.local_parking_rounded, 'Parking', d['parking'] as String?),
-      (Icons.directions_transit_rounded, 'Getting there', d['getting_there'] as String?),
-      (Icons.accessible_rounded, 'Accessibility', d['accessibility'] as String?),
-      (Icons.gavel_rounded, 'House rules', d['house_rules'] as String?),
+      (Icons.translate_rounded, words.eventExtrasLanguage, languages),
+      (Icons.badge_outlined, words.eventExtrasAge, d['min_age'] == null ? null : words.eventExtrasAndOver(d['min_age'])),
+      (Icons.meeting_room_outlined, words.eventExtrasDoors, d['doors_open_minutes'] == null ? null : words.eventExtrasMinBeforeTheStart(d['doors_open_minutes'])),
+      (Icons.backpack_outlined, words.eventExtrasBring, d['what_to_bring'] as String?),
+      (Icons.checkroom_rounded, words.eventExtrasWear, d['dress_code'] as String?),
+      (Icons.restaurant_rounded, words.eventExtrasFoodAndDrink, d['food'] as String?),
+      (Icons.local_parking_rounded, words.eventExtrasParking, d['parking'] as String?),
+      (Icons.directions_transit_rounded, words.eventExtrasGettingThere, d['getting_there'] as String?),
+      (Icons.accessible_rounded, words.eventExtrasAccessibility, d['accessibility'] as String?),
+      (Icons.gavel_rounded, words.eventExtrasHouseRules, d['house_rules'] as String?),
     ].where((r) => (r.$3 ?? '').isNotEmpty).toList();
     if (rows.isEmpty && faqs.isEmpty) return const SizedBox.shrink();
     const heading = EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm);
@@ -218,11 +218,11 @@ class _Details extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (rows.isNotEmpty) ...[
-          const SectionTitle('Good to know', padding: heading),
+          SectionTitle(words.eventExtrasGoodToKnow, padding: heading),
           for (final (icon, label, text) in rows) ListTile(contentPadding: EdgeInsets.zero, leading: Icon(icon), title: Text(label), subtitle: Text(text!)),
         ],
         if (faqs.isNotEmpty) ...[
-          const SectionTitle('Common questions', padding: heading),
+          SectionTitle(words.eventExtrasCommonQuestions, padding: heading),
           for (final f in faqs)
             ExpansionTile(
               shape: const Border(),
@@ -254,26 +254,26 @@ class _HostCard extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Hosted by', padding: EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
+        SectionTitle(words.eventExtrasHostedBy, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
         Card(
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             leading: ShapeAvatar(seed: id, initials: ShapeAvatar.initialsOf(name)),
             title: Text(name),
             subtitle: Text([
-              if (social['organizer_rating'] != null) '${social['organizer_rating']} out of 5',
-              if (((social['followers'] as num?) ?? 0) > 0) plural((social['followers'] as num).toInt(), 'follower'),
-              others.isEmpty ? 'No other events right now' : '${plural(others.length, 'more event')} coming up',
+              if (social['organizer_rating'] != null) words.eventExtrasOutOf5(social['organizer_rating']),
+              if (((social['followers'] as num?) ?? 0) > 0) words.eventExtrasFollowers((social['followers'] as num).toInt(), formatCount((social['followers'] as num).toInt())),
+              others.isEmpty ? words.eventExtrasNoOtherEventsRightNow : words.eventExtrasMoreEventsComingUp(others.length, formatCount(others.length)),
             ].join(' · ')),
             trailing: social['following'] == null || me == null
                 ? null
                 : OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                     onPressed: () async {
-                      final ok = await runWithFeedback(context, () => ref.read(communityProvider).setFollowing(id, me, !following), done: following ? 'You don\'t follow $name any more.' : 'You hear about new events from $name.');
+                      final ok = await runWithFeedback(context, () => ref.read(communityProvider).setFollowing(id, me, !following), done: following ? words.eventExtrasYouDontFollowAnyMore(name) : words.eventExtrasYouHearAboutNewEvents(name));
                       if (ok) ref.invalidate(eventSocialProvider(event.id));
                     },
-                    child: Text(following ? 'Following' : 'Follow'),
+                    child: Text(following ? words.eventExtrasFollowing : words.eventExtrasFollow),
                   ),
           ),
         ),
@@ -298,18 +298,18 @@ class _Questions extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle('Questions', count: list.isEmpty ? null : list.length, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
-        if (list.isEmpty) const Text('Nobody has asked anything yet.'),
+        SectionTitle(words.eventExtrasQuestions, count: list.isEmpty ? null : list.length, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
+        if (list.isEmpty) Text(words.eventExtrasNobodyHasAskedAnythingYet),
         for (final q in list)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(q['body'] as String),
-            subtitle: Text(q['answer'] == null ? 'Asked by ${q['asked_by']} · waiting for an answer' : 'Answer: ${q['answer']}'),
+            subtitle: Text(q['answer'] == null ? words.eventExtrasAskedByWaitingForAn(q['asked_by']) : words.eventExtrasAnswer(q['answer'])),
             trailing: q['is_mine'] == true
                 ? null
                 : TextButton.icon(
                     icon: Icon(q['voted'] == true ? Icons.thumb_up_rounded : Icons.thumb_up_outlined, size: 18),
-                    label: Text('${q['votes'] ?? 0}', semanticsLabel: '${q['votes'] ?? 0} want to know this too'),
+                    label: Text('${q['votes'] ?? 0}', semanticsLabel: words.eventExtrasWantToKnowThisToo(q['votes'] ?? 0)),
                     onPressed: () async {
                       if (await runWithFeedback(context, () => repo.toggleQuestionVote(q['id'] as String))) reload();
                     },
@@ -320,11 +320,11 @@ class _Questions extends ConsumerWidget {
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
               icon: const Icon(Icons.help_outline_rounded),
-              label: const Text('Ask the organizer'),
+              label: Text(words.eventExtrasAskTheOrganizer),
               onPressed: () async {
                 final text = await showModalBottomSheet<String>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _AskSheet());
                 if (text == null || !context.mounted) return;
-                if (await runWithFeedback(context, () => repo.ask(event.id, text), done: 'Question sent. You\'re told when it is answered.')) reload();
+                if (await runWithFeedback(context, () => repo.ask(event.id, text), done: words.eventExtrasQuestionSentYoureToldWhen)) reload();
               },
             ),
           ),
@@ -356,10 +356,10 @@ class _AskSheetState extends State<_AskSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: BsSpace.md,
           children: [
-            Text('Ask the organizer', style: AppTheme.display(24)),
-            const Text('Everyone looking at this event can see your question and your first name.'),
-            TextField(controller: _text, autofocus: true, minLines: 2, maxLines: 5, maxLength: 500, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'Is there step-free entry?')),
-            FilledButton(onPressed: _text.text.trim().length < 3 ? null : () => Navigator.pop(context, _text.text.trim()), child: const Text('Send question')),
+            Text(words.eventExtrasAskTheOrganizer, style: AppTheme.display(24)),
+            Text(words.eventExtrasEveryoneLookingAtThisEvent),
+            TextField(controller: _text, autofocus: true, minLines: 2, maxLines: 5, maxLength: 500, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: words.eventExtrasIsThereStepFreeEntry)),
+            FilledButton(onPressed: _text.text.trim().length < 3 ? null : () => Navigator.pop(context, _text.text.trim()), child: Text(words.eventExtrasSendQuestion)),
           ],
         ),
       );
@@ -377,11 +377,11 @@ class _BeforeYouGo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Before you go', padding: EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
+        SectionTitle(words.eventExtrasBeforeYouGo, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
         if (kind != null) ...[
           _Line(icon: Icons.lightbulb_outline_rounded, text: kind.expect),
-          if (!event.isOnline) _Line(icon: Icons.backpack_outlined, text: 'Handy to bring: ${kind.bring.join(', ').toLowerCase()}.'),
-          _Line(icon: Icons.waving_hand_outlined, text: 'First time? ${kind.firstTime}'),
+          if (!event.isOnline) _Line(icon: Icons.backpack_outlined, text: words.eventExtrasHandyToBring(kind.bring.join(', ').toLowerCase())),
+          _Line(icon: Icons.waving_hand_outlined, text: words.eventExtrasFirstTime(kind.firstTime)),
         ],
         if (city != null) ...[
           _Line(icon: Icons.directions_transit_rounded, text: city.gettingAround),
@@ -389,7 +389,7 @@ class _BeforeYouGo extends StatelessWidget {
         ],
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(onPressed: () => context.push('/safety'), icon: const Icon(Icons.health_and_safety_outlined, size: 18), label: const Text('Safety tips')),
+          child: TextButton.icon(onPressed: () => context.push('/safety'), icon: const Icon(Icons.health_and_safety_outlined, size: 18), label: Text(words.eventExtrasSafetyTips)),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:bigshor_api_client/supabase.dart';
+import 'package:bigshor_localization/words.dart';
 
 typedef Row = Map<String, dynamic>;
 
@@ -84,7 +85,7 @@ class CommunityRepository {
   Future<Row> exportMyData() async => _row(await _rpc('export_my_data'));
   Future<List<({int id, String name, String group})>> interests() async => [
         for (final r in await _db.from('interests').select('id, name, category').order('name'))
-          (id: r['id'] as int, name: r['name'] as String, group: (r['category'] as String?) ?? 'Other'),
+          (id: r['id'] as int, name: r['name'] as String, group: (r['category'] as String?) ?? words.communityRepositoryOther),
       ];
   Future<Set<int>> myInterests(String me) async => {for (final r in await _db.from('profile_interests').select('interest_id').eq('profile_id', me)) r['interest_id'] as int};
   Future<void> setInterests(String me, Set<int> before, Set<int> after) async {

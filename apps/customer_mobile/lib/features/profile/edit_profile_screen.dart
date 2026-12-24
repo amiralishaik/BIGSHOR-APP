@@ -7,6 +7,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/suggestion_chips.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Name, headline, city and bio. The username can't change here, because it's also the sign-in name.
 class EditProfileScreen extends ConsumerWidget {
@@ -14,7 +15,7 @@ class EditProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('Edit profile')),
+        appBar: AppBar(title: Text(words.editProfileEditProfile)),
         body: AsyncView(
           value: ref.watch(myProfileProvider),
           onRetry: () => ref.invalidate(myProfileProvider),
@@ -48,7 +49,7 @@ class _FormState extends ConsumerState<_Form> {
   /// Closing with unsaved words asks first.
   Future<void> _leave() async {
     final nav = Navigator.of(context);
-    final sure = await confirm(context, icon: Icons.edit_off_outlined, title: 'Leave without saving?', message: 'Your changes will be lost.', action: 'Leave', cancel: 'Keep editing');
+    final sure = await confirm(context, icon: Icons.edit_off_outlined, title: words.editProfileLeaveWithoutSaving, message: words.editProfileYourChangesWillBeLost, action: words.editProfileLeave, cancel: words.editProfileKeepEditing);
     if (sure) nav.pop();
   }
 
@@ -73,7 +74,7 @@ class _FormState extends ConsumerState<_Form> {
         'city': value(_city),
         'bio': value(_bio),
       }).eq('id', widget.profile['id'] as String),
-      done: 'Profile saved.',
+      done: words.editProfileProfileSaved,
     );
     if (ok) {
       ref.invalidate(myProfileProvider);
@@ -103,15 +104,15 @@ class _FormState extends ConsumerState<_Form> {
                     controller: _name,
                     maxLength: 80,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Full name'),
-                    validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+                    decoration: InputDecoration(labelText: words.editProfileFullName),
+                    validator: (v) => (v ?? '').trim().isEmpty ? words.editProfileEnterYourName : null,
                   ),
-                  TextFormField(controller: _headline, maxLength: 120, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Headline', hintText: 'Founder, BIGSHOR')),
-                  if (_headline.text.trim().isEmpty) SuggestionChips(label: 'Ideas', values: BsContent.headlineIdeas, onPick: (v) => setState(() => _headline.text = v)),
-                  TextFormField(controller: _city, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'City', counterText: '')),
+                  TextFormField(controller: _headline, maxLength: 120, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.editProfileHeadline, hintText: words.editProfileFounderBigshor)),
+                  if (_headline.text.trim().isEmpty) SuggestionChips(label: words.editProfileIdeas, values: BsContent.headlineIdeas, onPick: (v) => setState(() => _headline.text = v)),
+                  TextFormField(controller: _city, maxLength: 60, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: words.editProfileCity, counterText: '')),
                   CityChips(controller: _city, onPicked: () => setState(() {})),
-                  TextFormField(controller: _bio, maxLength: 500, minLines: 3, maxLines: 6, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: 'About you', helperText: _bio.text.trim().isEmpty ? BsContent.aboutPrompts[DateTime.now().day % BsContent.aboutPrompts.length] : null)),
-                  FilledButton(onPressed: _busy ? null : _save, child: const Text('Save')),
+                  TextFormField(controller: _bio, maxLength: 500, minLines: 3, maxLines: 6, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.editProfileAboutYou, helperText: _bio.text.trim().isEmpty ? BsContent.aboutPrompts[DateTime.now().day % BsContent.aboutPrompts.length] : null)),
+                  FilledButton(onPressed: _busy ? null : _save, child: Text(words.editProfileSave)),
                 ],
               ),
             ),

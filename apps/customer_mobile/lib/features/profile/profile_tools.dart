@@ -10,18 +10,19 @@ import 'package:bigshor_design_system/widgets/linked_text.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/shape_chip.dart';
 import 'profile_sections.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// The parts that make a profile worth reading, whether each is done, and where to fill it in.
 List<({String label, bool done, String path})> profileSteps(Map<String, dynamic> profile, List<Map<String, dynamic>> sections) {
   bool has(String column) => ((profile[column] as String?) ?? '').trim().isNotEmpty;
   bool filled(String kind) => sectionItems(sections.where((s) => s['kind'] == kind).firstOrNull).isNotEmpty;
   return [
-    (label: 'Write a headline', done: has('headline'), path: '/profile/edit'),
-    (label: 'Add your city', done: has('city'), path: '/profile/edit'),
-    (label: 'Say something about you', done: has('bio'), path: '/profile/edit'),
-    (label: 'Add an interest or a language', done: filled('personal'), path: '/profile/section/personal'),
-    (label: 'Add your work or your studies', done: filled('work') || filled('education'), path: '/profile/section/work'),
-    (label: 'Add a skill', done: filled('skills'), path: '/profile/section/skills'),
+    (label: words.profileToolsWriteAHeadline, done: has('headline'), path: '/profile/edit'),
+    (label: words.profileToolsAddYourCity, done: has('city'), path: '/profile/edit'),
+    (label: words.profileToolsSaySomethingAboutYou, done: has('bio'), path: '/profile/edit'),
+    (label: words.profileToolsAddAnInterestOrA, done: filled('personal'), path: '/profile/section/personal'),
+    (label: words.profileToolsAddYourWorkOrYour, done: filled('work') || filled('education'), path: '/profile/section/work'),
+    (label: words.profileToolsAddASkill, done: filled('skills'), path: '/profile/section/skills'),
   ];
 }
 
@@ -47,9 +48,9 @@ class ProfileMeter extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: BsSpace.sm,
             children: [
-              Text('Your profile is $done of ${steps.length} done', style: Theme.of(context).textTheme.titleMedium),
-              LinearProgressIndicator(value: done / steps.length, minHeight: 8, borderRadius: BorderRadius.circular(4), semanticsLabel: 'Profile progress'),
-              Row(children: [Expanded(child: Text('Next: ${next.label.toLowerCase()}')), const Icon(Icons.chevron_right_rounded)]),
+              Text(words.profileToolsYourProfileIsOfDone(done, steps.length), style: Theme.of(context).textTheme.titleMedium),
+              LinearProgressIndicator(value: done / steps.length, minHeight: 8, borderRadius: BorderRadius.circular(4), semanticsLabel: words.profileToolsProfileProgress),
+              Row(children: [Expanded(child: Text(words.profileToolsNext(next.label.toLowerCase()))), const Icon(Icons.chevron_right_rounded)]),
             ],
           ),
         ),
@@ -59,12 +60,16 @@ class ProfileMeter extends StatelessWidget {
 }
 
 enum Viewer {
-  anyone('Anyone', {'public'}),
-  attendee('People at my events', {'public', 'event_attendees'}),
-  connection('Connections', {'public', 'event_attendees', 'connections'});
+  anyone({'public'}),
+  attendee({'public', 'event_attendees'}),
+  connection({'public', 'event_attendees', 'connections'});
 
-  const Viewer(this.label, this.sees);
-  final String label;
+  const Viewer(this.sees);
+  String get label => switch (this) {
+        Viewer.anyone => words.profileToolsAnyone,
+        Viewer.attendee => words.profileToolsPeopleAtMyEvents,
+        Viewer.connection => words.profileToolsConnections,
+      };
 
   /// The visibility settings this person gets past. The same rule as on the server.
   final Set<String> sees;
@@ -90,12 +95,12 @@ class _ProfilePreviewScreenState extends ConsumerState<ProfilePreviewScreen> {
     final sections = ref.watch(mySectionsProvider).value ?? const [];
     final muted = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return Scaffold(
-      appBar: AppBar(title: const Text('How others see you')),
+      appBar: AppBar(title: Text(words.profileToolsHowOthersSeeYou)),
       body: AsyncView(
         value: ref.watch(myProfileProvider),
         onRetry: () => ref.invalidate(myProfileProvider),
         isEmpty: (p) => p == null,
-        empty: const EmptyState(icon: Icons.person_outline_rounded, title: 'Set up your profile first'),
+        empty: EmptyState(icon: Icons.person_outline_rounded, title: words.profileToolsSetUpYourProfileFirst),
         builder: (p) {
           final hidden = _viewer == Viewer.anyone && p!['discoverable'] == false;
           final shown = sectionsFor(_viewer, sections);
@@ -111,7 +116,7 @@ class _ProfilePreviewScreenState extends ConsumerState<ProfilePreviewScreen> {
                     ]),
                     const SizedBox(height: BsSpace.xl),
                     if (hidden)
-                      const EmptyState(icon: Icons.visibility_off_outlined, title: 'They can\'t open your profile', message: 'You turned off "Let people find my profile".')
+                      EmptyState(icon: Icons.visibility_off_outlined, title: words.profileToolsTheyCantOpenYourProfile, message: words.profileToolsYouTurnedOffLetPeople)
                     else ...[
                       Align(alignment: AlignmentDirectional.centerStart, child: ShapeAvatar.of(p!, size: 84)),
                       const SizedBox(height: BsSpace.md),
@@ -124,7 +129,7 @@ class _ProfilePreviewScreenState extends ConsumerState<ProfilePreviewScreen> {
                         for (final i in sectionItems(s)) SectionItemRow(item: i),
                       ],
                       const SizedBox(height: BsSpace.xl),
-                      Text('Never shown to anyone: your email, phone number and birthday.', style: muted),
+                      Text(words.profileToolsNeverShownToAnyoneYour, style: muted),
                     ],
                   ],
                 ),

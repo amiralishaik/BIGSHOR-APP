@@ -1,18 +1,26 @@
 import 'package:bigshor_shared_models/event_models.dart';
+import 'package:bigshor_localization/words.dart';
 
 typedef EventCategory = ({int id, String name, String slug});
 
 enum DateFilter {
-  any('Any date'),
-  today('Today'),
-  tomorrow('Tomorrow'),
-  weekend('This weekend'),
-  week('Next 7 days'),
-  month('This month'),
-  custom('Choose dates');
+  any,
+  today,
+  tomorrow,
+  weekend,
+  week,
+  month,
+  custom;
 
-  const DateFilter(this.label);
-  final String label;
+  String get label => switch (this) {
+        DateFilter.any => words.eventFilterAnyDate,
+        DateFilter.today => words.eventFilterToday,
+        DateFilter.tomorrow => words.eventFilterTomorrow,
+        DateFilter.weekend => words.eventFilterThisWeekend,
+        DateFilter.week => words.eventFilterNext7Days,
+        DateFilter.month => words.eventFilterThisMonth,
+        DateFilter.custom => words.eventFilterChooseDates,
+      };
 
   /// Local start (inclusive) and end (exclusive), or null for no limit.
   ({DateTime start, DateTime end})? range(DateTime now) {
@@ -40,12 +48,16 @@ enum DateFilter {
 
 /// When in the day an event starts, in the phone's time.
 enum DayPart {
-  morning('Morning', 5, 12),
-  afternoon('Afternoon', 12, 17),
-  evening('Evening', 17, 29); // to 5 am the next day
+  morning(5, 12),
+  afternoon(12, 17),
+  evening(17, 29); // to 5 am the next day
 
-  const DayPart(this.label, this.from, this.to);
-  final String label;
+  const DayPart(this.from, this.to);
+  String get label => switch (this) {
+        DayPart.morning => words.eventFilterMorning,
+        DayPart.afternoon => words.eventFilterAfternoon,
+        DayPart.evening => words.eventFilterEvening,
+      };
   final int from;
   final int to;
 
@@ -56,14 +68,19 @@ enum DayPart {
 }
 
 enum EventSort {
-  soonest('Soonest first'),
-  cheapest('Lowest price'),
-  priciest('Highest price'),
-  newest('Newly added'),
-  title('A to Z');
+  soonest,
+  cheapest,
+  priciest,
+  newest,
+  title;
 
-  const EventSort(this.label);
-  final String label;
+  String get label => switch (this) {
+        EventSort.soonest => words.eventFilterSoonestFirst,
+        EventSort.cheapest => words.eventFilterLowestPrice,
+        EventSort.priciest => words.eventFilterHighestPrice,
+        EventSort.newest => words.eventFilterNewlyAdded,
+        EventSort.title => words.eventFilterAToZ,
+      };
 }
 
 /// Everything Explore can narrow by.
@@ -254,7 +271,7 @@ List<({String label, List<EventSummary> events})> groupByWhen(List<EventSummary>
   String label(EventSummary e) {
     final s = e.startsAt.toLocal();
     final days = DateTime.utc(s.year, s.month, s.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
-    return days <= 0 ? 'Today' : days == 1 ? 'Tomorrow' : days < 7 ? 'This week' : days < 31 ? 'This month' : 'Later';
+    return days <= 0 ? words.eventFilterToday : days == 1 ? words.eventFilterTomorrow : days < 7 ? words.eventFilterThisWeek : days < 31 ? words.eventFilterThisMonth : words.eventFilterLater;
   }
 
   final groups = <String, List<EventSummary>>{};
@@ -262,7 +279,7 @@ List<({String label, List<EventSummary> events})> groupByWhen(List<EventSummary>
     groups.putIfAbsent(label(e), () => []).add(e);
   }
   return [
-    for (final l in const ['Today', 'Tomorrow', 'This week', 'This month', 'Later'])
+    for (final l in [words.eventFilterToday, words.eventFilterTomorrow, words.eventFilterThisWeek, words.eventFilterThisMonth, words.eventFilterLater])
       if (groups[l] != null) (label: l, events: groups[l]!),
   ];
 }

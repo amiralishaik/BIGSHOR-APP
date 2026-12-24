@@ -15,7 +15,7 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
   Widget build(BuildContext context) {
     final event = widget.event;
     if (!event.attendeeListEnabled) {
-      return const EmptyState(icon: Icons.visibility_off_outlined, title: 'The organizer turned off the attendee list');
+      return EmptyState(icon: Icons.visibility_off_outlined, title: words.eventCommunityTabsTheOrganizerTurnedOffThe);
     }
     final me = ref.watch(currentUserIdProvider);
     final going = ref.watch(myTicketsForEventProvider(event.id)).isNotEmpty;
@@ -40,17 +40,17 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
                         padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.sm, BsSpace.lg, BsSpace.sm),
                         child: TextField(
                           onChanged: (v) => setState(() => _find = v),
-                          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: 'Name or what they do · ${plural(others.length, 'person', 'people')}'),
+                          decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: words.eventCommunityTabsNameOrWhatTheyDo(others.length, formatCount(others.length))),
                         ),
                       ),
-                    if (others.isNotEmpty && list.isEmpty) const EmptyState(icon: Icons.person_search_rounded, title: 'Nobody matches that'),
+                    if (others.isNotEmpty && list.isEmpty) EmptyState(icon: Icons.person_search_rounded, title: words.eventCommunityTabsNobodyMatchesThat),
                     if (others.isEmpty)
                       going
-                          ? const EmptyState(icon: Icons.groups_outlined, title: 'Nobody else is visible yet', message: 'People who choose to be seen show up here.')
-                          : const EmptyState(
+                          ? EmptyState(icon: Icons.groups_outlined, title: words.eventCommunityTabsNobodyElseIsVisibleYet, message: words.eventCommunityTabsPeopleWhoChooseToBe)
+                          : EmptyState(
                               icon: Icons.groups_outlined,
-                              title: 'Book a ticket to meet other attendees',
-                              message: 'Once you have a ticket, you can see people who chose to be visible, and choose whether to show yourself.',
+                              title: words.eventCommunityTabsBookATicketToMeet,
+                              message: words.eventCommunityTabsOnceYouHaveATicket,
                             ),
                     for (final row in list)
                       PersonRow(
@@ -113,8 +113,8 @@ class _VisibilityToggleState extends ConsumerState<_VisibilityToggle> {
   Widget build(BuildContext context) {
     if (_visible == null) return const SizedBox.shrink(); // no ticket yet
     return SwitchListTile(
-      title: const Text('Show me in the attendee list'),
-      subtitle: const Text('Others see your name, photo and headline. Change this any time.'),
+      title: Text(words.eventCommunityTabsShowMeInTheAttendee),
+      subtitle: Text(words.eventCommunityTabsOthersSeeYourNamePhoto),
       value: _visible!,
       onChanged: _set,
     );
@@ -166,8 +166,8 @@ class _FeedTab extends ConsumerWidget {
                   if (list.isEmpty && announcements.isEmpty)
                     EmptyState(
                       icon: Icons.dynamic_feed_outlined,
-                      title: 'No posts yet',
-                      message: going ? 'Say hello, or ask who else is coming.' : 'Ticket holders can post updates here.',
+                      title: words.eventCommunityTabsNoPostsYet,
+                      message: going ? words.eventCommunityTabsSayHelloOrAskWho : words.eventCommunityTabsTicketHoldersCanPostUpdates,
                     ),
                   for (final p in list) _PostRow(post: p, mine: p['author_id'] == me, eventId: event.id),
                 ],
@@ -187,14 +187,14 @@ class _PostRow extends ConsumerWidget {
   final String eventId;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await confirm(context, icon: Icons.delete_outline_rounded, title: 'Delete this post?', message: 'It disappears for everyone.', action: 'Delete', cancel: 'Keep it');
+    final ok = await confirm(context, icon: Icons.delete_outline_rounded, title: words.eventCommunityTabsDeleteThisPost, message: words.eventCommunityTabsItDisappearsForEveryone, action: words.eventCommunityTabsDelete, cancel: words.eventCommunityTabsKeepIt);
     if (!ok || !context.mounted) return;
     if (await runWithFeedback(context, () => ref.read(eventRepositoryProvider).deletePost(post['id'] as String))) ref.invalidate(_postsProvider(eventId));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final author = (post['profiles'] as Map?)?.cast<String, dynamic>() ?? {'id': post['author_id'], 'full_name': 'Attendee'};
+    final author = (post['profiles'] as Map?)?.cast<String, dynamic>() ?? {'id': post['author_id'], 'full_name': words.eventCommunityTabsAttendee};
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: ShapeAvatar.of(author),
@@ -207,9 +207,9 @@ class _PostRow extends ConsumerWidget {
       ])),
       subtitle: LinkedText((post['body'] as String?) ?? '', style: Theme.of(context).textTheme.bodyMedium, foldAfter: 10),
       trailing: PopupMenuButton<String>(
-        tooltip: 'More',
-        onSelected: (_) => mine ? _delete(context, ref) : showReportSheet(context, type: 'post', id: post['id'] as String, title: 'Report this post'),
-        itemBuilder: (_) => [PopupMenuItem(value: 'x', child: Text(mine ? 'Delete' : 'Report'))],
+        tooltip: words.eventCommunityTabsMore,
+        onSelected: (_) => mine ? _delete(context, ref) : showReportSheet(context, type: 'post', id: post['id'] as String, title: words.eventCommunityTabsReportThisPost),
+        itemBuilder: (_) => [PopupMenuItem(value: 'x', child: Text(mine ? words.eventCommunityTabsDelete : words.eventCommunityTabsReport))],
       ),
     );
   }
@@ -263,8 +263,8 @@ class _PostComposerState extends ConsumerState<_PostComposer> {
           buildCounter: (_, {required currentLength, required isFocused, maxLength}) => currentLength > 2800 ? Text('$currentLength/$maxLength') : null,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
-            hintText: 'Share something with everyone going',
-            suffixIcon: IconButton(tooltip: 'Post', onPressed: _busy ? null : _post, icon: const Icon(Icons.send_rounded)),
+            hintText: words.eventCommunityTabsShareSomethingWithEveryoneGoing,
+            suffixIcon: IconButton(tooltip: words.eventCommunityTabsPost, onPressed: _busy ? null : _post, icon: const Icon(Icons.send_rounded)),
           ),
         ),
         ]),
@@ -286,7 +286,7 @@ class _ChatTab extends ConsumerWidget {
         value: ref.watch(_eventChatIdProvider(event.id)),
         onRetry: () => ref.invalidate(_eventChatIdProvider(event.id)),
         builder: (id) => id == null
-            ? const EmptyState(icon: Icons.forum_outlined, title: 'Book a ticket to join the event chat')
+            ? EmptyState(icon: Icons.forum_outlined, title: words.eventCommunityTabsBookATicketToJoin)
             : ChatView(conversationId: id, readOnly: !event.chatOpen, group: true),
       );
 }

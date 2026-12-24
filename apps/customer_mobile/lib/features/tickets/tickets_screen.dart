@@ -20,6 +20,7 @@ import 'package:bigshor_design_system/widgets/pressable.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/ticket_stub.dart';
 import '../events/event_cover.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// The signed-in person's tickets, newest booking first. Row-level security returns only their own.
 /// With no signal, the copy kept on this phone is used; those rows carry `_cached: true`.
@@ -120,20 +121,20 @@ String ticketCode(String id) {
 String doorsLabel(DateTime startsAt, DateTime? endsAt, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final left = startsAt.difference(n);
-  if (left.isNegative) return (endsAt != null && endsAt.isAfter(n)) ? 'Happening now' : 'Ended';
-  if (left.inMinutes < 60) return 'Doors in ${left.inMinutes}m';
-  if (left.inHours < 12) return 'Doors in ${left.inHours}h ${left.inMinutes % 60}m';
+  if (left.isNegative) return (endsAt != null && endsAt.isAfter(n)) ? words.ticketsHappeningNow : words.ticketsEnded;
+  if (left.inMinutes < 60) return words.ticketsDoorsInM(left.inMinutes);
+  if (left.inHours < 12) return words.ticketsDoorsInHM(left.inHours, left.inMinutes % 60);
   final days = calendarDaysBetween(n, startsAt);
-  if (days <= 0) return 'Today';
-  if (days == 1) return 'Tomorrow';
-  return 'In $days days';
+  if (days <= 0) return words.ticketsToday;
+  if (days == 1) return words.ticketsTomorrow;
+  return words.ticketsInDays(days);
 }
 
 /// A ticket row from Supabase, read into the parts the wallet shows.
 class _Ticket {
   _Ticket(this.row)
       : event = (row['events'] as Map?)?.cast<String, dynamic>() ?? const {},
-        tier = (row['ticket_tiers'] as Map?)?['name'] as String? ?? 'Ticket';
+        tier = (row['ticket_tiers'] as Map?)?['name'] as String? ?? words.ticketsTicket;
 
   final Map<String, dynamic> row;
   final Map<String, dynamic> event;
@@ -144,7 +145,7 @@ class _Ticket {
   /// 2 of 3, when one booking has several tickets.
   int number = 1;
   int count = 1;
-  String get tierLine => count > 1 ? '$tier · $number of $count' : tier;
+  String get tierLine => count > 1 ? words.ticketsOf(tier, number, count) : tier;
 
   /// What was paid for the seats, without fees. Null on rows saved by an older version.
   int? get paidPaise {
@@ -153,7 +154,7 @@ class _Ticket {
   }
 
   String get eventId => (event['id'] as String?) ?? '';
-  String get title => (event['title'] as String?) ?? 'Event';
+  String get title => (event['title'] as String?) ?? words.ticketsEvent;
   DateTime? get startsAt => event['starts_at'] == null ? null : DateTime.parse(event['starts_at'] as String);
   DateTime? get endsAt => event['ends_at'] == null ? null : DateTime.parse(event['ends_at'] as String);
   String? get place => ((event['venues'] as Map?)?['name'] as String?) ?? event['city'] as String?;
@@ -188,7 +189,7 @@ Color _stubColor(String eventId) {
 
 /// What gets sent when someone shares a ticket's details. Never the code or the QR: either of those lets someone in.
 String ticketShareText({required String title, required String eventId, DateTime? startsAt, String? place, int count = 1}) => [
-      'I\'m going to $title${count > 1 ? ' with ${plural(count - 1, 'other')}' : ''}.',
+      words.ticketsImGoingTo(title, count > 1 ? words.ticketsWithOthers(count - 1, formatCount(count - 1)) : ''),
       [if (startsAt != null) formatEventDate(startsAt), ?place].join(' · '),
       BigshorLinks.event(eventId),
     ].where((l) => l.isNotEmpty).join('\n');
@@ -231,18 +232,18 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                 padding: const EdgeInsets.only(bottom: 120),
                 children: [
                   ScreenHeader(
-                    title: 'Tickets',
-                    trailing: IconButton(tooltip: 'Orders and refunds', onPressed: () => context.push('/orders'), icon: const Icon(Icons.receipt_long_outlined)),
+                    title: words.ticketsTickets,
+                    trailing: IconButton(tooltip: words.ticketsOrdersAndRefunds, onPressed: () => context.push('/orders'), icon: const Icon(Icons.receipt_long_outlined)),
                   ),
                   if (ref.watch(ticketArrivalProvider))
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
-                      child: NoticeBox(icon: Icons.hourglass_top_rounded, text: 'Getting your new tickets. This takes a few seconds.'),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+                      child: NoticeBox(icon: Icons.hourglass_top_rounded, text: words.ticketsGettingYourNewTicketsThis),
                     ),
                   if (offline)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
-                      child: NoticeBox(icon: Icons.wifi_off_rounded, text: 'You\'re offline. These tickets are saved on this phone and still work.'),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
+                      child: NoticeBox(icon: Icons.wifi_off_rounded, text: words.ticketsYoureOfflineTheseTicketsAre),
                     ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -251,8 +252,8 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       child: SegmentedButton<_Filter>(
                         showSelectedIcon: false,
                         segments: [
-                          ButtonSegment(value: _Filter.upcoming, label: Text(upcoming == 0 ? 'Upcoming' : 'Upcoming · $upcoming')),
-                          const ButtonSegment(value: _Filter.past, label: Text('Past')),
+                          ButtonSegment(value: _Filter.upcoming, label: Text(upcoming == 0 ? words.ticketsUpcoming : words.ticketsUpcoming2(upcoming))),
+                          ButtonSegment(value: _Filter.past, label: Text(words.ticketsPast)),
                         ],
                         selected: {_filter},
                         onSelectionChanged: (s) => setState(() => _filter = s.first),
@@ -265,21 +266,21 @@ class _TicketsScreenState extends ConsumerState<TicketsScreen> {
                       padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
                       child: TextField(
                         onChanged: (v) => setState(() => _find = v),
-                        decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Event, venue or ticket code'),
+                        decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: words.ticketsEventVenueOrTicketCode),
                       ),
                     ),
                   if (shown.isEmpty && inTab.isNotEmpty)
-                    const EmptyState(icon: Icons.search_off_rounded, title: 'No tickets match that')
+                    EmptyState(icon: Icons.search_off_rounded, title: words.ticketsNoTicketsMatchThat)
                   else if (shown.isEmpty)
                     _filter == _Filter.upcoming
                         ? EmptyState(
                             icon: Icons.confirmation_number_outlined,
-                            title: 'No tickets yet',
-                            message: 'Tickets you book show up here, and work offline at the venue.',
-                            actionLabel: 'Find events',
+                            title: words.ticketsNoTicketsYet,
+                            message: words.ticketsTicketsYouBookShowUp,
+                            actionLabel: words.ticketsFindEvents,
                             onAction: () => context.go('/explore'),
                           )
-                        : const EmptyState(icon: Icons.history_rounded, title: 'Nothing here yet', message: 'Events you\'ve been to will be kept here.')
+                        : EmptyState(icon: Icons.history_rounded, title: words.ticketsNothingHereYet, message: words.ticketsEventsYouveBeenToWill)
                   else
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -314,13 +315,13 @@ class _TicketCard extends StatelessWidget {
     final t = ticket;
     final color = t.past ? theme.colorScheme.onSurfaceVariant : _stubColor(t.eventId);
     final pill = switch (t.status) {
-      'cancelled' => 'Cancelled',
-      'checked_in' => 'Checked in',
-      _ => t.startsAt == null ? 'Ticket' : doorsLabel(t.startsAt!, t.endsAt),
+      'cancelled' => words.ticketsCancelled,
+      'checked_in' => words.ticketsCheckedIn,
+      _ => t.startsAt == null ? words.ticketsTicket : doorsLabel(t.startsAt!, t.endsAt),
     };
     return Semantics(
       button: !t.cancelled,
-      label: '${t.title}, ${t.tierLine}, ${t.when}, $pill',
+      label: words.ticketsText(t.title, t.tierLine, t.when, pill),
       child: Pressable(
         onTap: t.cancelled
             ? null
@@ -361,7 +362,7 @@ class _TicketCard extends StatelessWidget {
                 ),
               ),
               if (!t.cancelled)
-                const Text('Show QR', style: TextStyle(color: BsLightColors.primary, fontWeight: FontWeight.w700, fontSize: BsFontSize.label)),
+                Text(words.ticketsShowQr, style: const TextStyle(color: BsLightColors.primary, fontWeight: FontWeight.w700, fontSize: BsFontSize.label)),
             ],
           ),
         ),
@@ -407,29 +408,29 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
     final paid = t.paidPaise;
     final policy = (t.event['refund_policy'] as Map?)?.cast<String, dynamic>() ?? const {};
     final percent = t.startsAt == null ? 0 : refundPercent(policy, t.startsAt!);
-    final all = t.count == 1 ? 'Your ticket is' : 'All ${t.count} tickets in this booking are';
+    final all = t.count == 1 ? words.ticketsYourTicketIs : words.ticketsAllTicketsInThisBooking(t.count);
     if (paid != null && paid > 0 && percent == 0) {
       await confirm(
         context,
         icon: Icons.event_busy_rounded,
-        title: 'This booking can\'t be refunded now',
+        title: words.ticketsThisBookingCantBeRefunded,
         message: refundPolicyLines(policy).join('\n'),
-        action: 'OK',
-        cancel: 'Close',
+        action: words.ticketsOk,
+        cancel: words.ticketsClose,
       );
       return;
     }
     final ok = await confirm(
       context,
       icon: Icons.event_busy_rounded,
-      title: 'Cancel this booking?',
+      title: words.ticketsCancelThisBooking,
       message: paid == null
-          ? '$all cancelled. The refund follows the event\'s policy, and the booking fee isn\'t refunded.'
+          ? words.ticketsCancelledTheRefundFollowsThe(all)
           : paid == 0
-              ? '$all cancelled, and someone else can take the place.'
-              : '$all cancelled. You get back ${formatPaise(paid * percent ~/ 100, freeLabel: false)} ($percent% of the ticket price). The booking fee isn\'t refunded.',
-      action: 'Cancel booking',
-      cancel: 'Keep tickets',
+              ? words.ticketsCancelledAndSomeoneElseCan(all)
+              : words.ticketsCancelledYouGetBackOf(all, formatPaise(paid * percent ~/ 100, freeLabel: false), percent),
+      action: words.ticketsCancelBooking,
+      cancel: words.ticketsKeepTickets,
     );
     if (!ok || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -440,7 +441,7 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
       nav.pop();
       final amount = (refund as Map?)?['amount_paise'] as int? ?? 0;
       messenger.showSnackBar(SnackBar(
-        content: Text(amount == 0 ? 'Booking cancelled.' : 'Booking cancelled. ${formatPaise(amount, freeLabel: false)} will be refunded in 5 to 7 working days.'),
+        content: Text(amount == 0 ? words.ticketsBookingCancelled : words.ticketsBookingCancelledWillBeRefunded(formatPaise(amount, freeLabel: false))),
       ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyError(e))));
@@ -483,12 +484,12 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                   stub: Column(
                     children: [
                       if (t.checkedIn)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: BsSpace.xxl),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: BsSpace.xxl),
                           child: Column(children: [
-                            Icon(Icons.check_circle_rounded, size: 64, color: BsLightColors.success),
-                            SizedBox(height: BsSpace.sm),
-                            Text('You\'re checked in. Enjoy the event!', style: TextStyle(fontWeight: FontWeight.w700)),
+                            const Icon(Icons.check_circle_rounded, size: 64, color: BsLightColors.success),
+                            const SizedBox(height: BsSpace.sm),
+                            Text(words.ticketsYoureCheckedInEnjoyThe, style: const TextStyle(fontWeight: FontWeight.w700)),
                           ]),
                         )
                       else
@@ -502,7 +503,7 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                               duration: BsMotionX.reduced(context) ? Duration.zero : const Duration(milliseconds: 400),
                               builder: (_, v, child) => Opacity(opacity: v, child: child),
                               // QR codes need a light background, which the stub always is.
-                              child: QrImageView(data: qr, padding: EdgeInsets.zero, semanticsLabel: 'Ticket QR code'),
+                              child: QrImageView(data: qr, padding: EdgeInsets.zero, semanticsLabel: words.ticketsTicketQrCode),
                             ),
                           ),
                         ),
@@ -512,13 +513,13 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                           Expanded(child: Text(t.tierLine, style: const TextStyle(fontWeight: FontWeight.w800, color: BsLightColors.textPrimary))),
                           Semantics(
                             button: true,
-                            label: 'Copy ticket code ${ticketCode(t.id)}',
+                            label: words.ticketsCopyTicketCode(ticketCode(t.id)),
                             excludeSemantics: true,
                             child: TextButton.icon(
                               style: TextButton.styleFrom(foregroundColor: BsLightColors.textSecondary),
                               onPressed: () {
                                 Clipboard.setData(ClipboardData(text: ticketCode(t.id)));
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ticket code copied.')));
+                                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words.ticketsTicketCodeCopied)));
                               },
                               icon: const Icon(Icons.copy_rounded, size: 16),
                               label: Text(ticketCode(t.id)),
@@ -533,8 +534,8 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
               const SizedBox(height: BsSpace.md),
               Text(
                 t.count > 1
-                    ? 'Each person needs their own QR code. Staff can also type the code under it.'
-                    : 'Show this at the entrance. If it won\'t scan, staff can type the code under it.',
+                    ? words.ticketsEachPersonNeedsTheirOwn
+                    : words.ticketsShowThisAtTheEntrance,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),
@@ -548,13 +549,13 @@ class _TicketSheetState extends ConsumerState<TicketSheet> with SingleTickerProv
                   context.push('/e/${t.eventId}');
                 },
                 icon: const Icon(Icons.forum_outlined),
-                label: const Text('Event page, people and chat'),
+                label: Text(words.ticketsEventPagePeopleAndChat),
               ),
               if (!t.checkedIn && !t.past && !started)
                 TextButton(
                   onPressed: () => _cancel(t),
                   style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-                  child: const Text('Cancel booking'),
+                  child: Text(words.ticketsCancelBooking),
                 ),
             ],
           ),
@@ -582,7 +583,7 @@ class _TicketActions extends ConsumerWidget {
         if (!t.checkedIn && !t.past)
           ActionChip(
             avatar: const Icon(Icons.fullscreen_rounded, size: 18),
-            label: const Text('Full screen'),
+            label: Text(words.ticketsFullScreen),
             onPressed: () {
               final rows = ref.read(myTicketsProvider).value ?? [t.row];
               final mine = _numbered(rows).where((o) => o.row['order_id'] == t.row['order_id'] && !o.cancelled && !o.checkedIn).toList();
@@ -596,7 +597,7 @@ class _TicketActions extends ConsumerWidget {
         if (start != null && !t.past)
           ActionChip(
             avatar: const Icon(Icons.event_available_rounded, size: 18),
-            label: const Text('Add to calendar'),
+            label: Text(words.ticketsAddToCalendar),
             onPressed: () {
               final entry = CalendarEntry(id: t.eventId, title: t.title, start: start, end: t.endsAt ?? start.add(const Duration(hours: 2)), place: t.place);
               showCalendarSheet(context, entry, googleLink: googleCalendarLink(entry));
@@ -604,13 +605,13 @@ class _TicketActions extends ConsumerWidget {
           ),
         ActionChip(
           avatar: const Icon(Icons.ios_share_rounded, size: 18),
-          label: const Text('Tell a friend'),
+          label: Text(words.ticketsTellAFriend),
           onPressed: () => shareTextFrom(context, ticketShareText(title: t.title, eventId: t.eventId, startsAt: start, place: t.place, count: t.count), subject: t.title),
         ),
         if (paid > 0)
           ActionChip(
             avatar: const Icon(Icons.call_split_rounded, size: 18),
-            label: const Text('Split the cost'),
+            label: Text(words.ticketsSplitTheCost),
             onPressed: () => showSplitSheet(context, title: t.title, totalPaise: paid, people: t.count < 2 ? 2 : t.count),
           ),
       ],
@@ -647,7 +648,7 @@ class _DoorViewState extends State<_DoorView> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         foregroundColor: BsLightColors.textPrimary,
-        title: Text(list.length == 1 ? 'Your ticket' : 'Ticket ${_at + 1} of ${list.length}'),
+        title: Text(list.length == 1 ? words.ticketsYourTicket : words.ticketsTicketOf(_at + 1, list.length)),
       ),
       body: SafeArea(
         child: Consumer(
@@ -674,12 +675,12 @@ class _DoorViewState extends State<_DoorView> {
                           child: AsyncView(
                             value: ref.watch(ticketQrProvider(t.id)),
                             onRetry: () => ref.invalidate(ticketQrProvider(t.id)),
-                            builder: (qr) => QrImageView(data: qr, padding: EdgeInsets.zero, semanticsLabel: 'Ticket QR code'),
+                            builder: (qr) => QrImageView(data: qr, padding: EdgeInsets.zero, semanticsLabel: words.ticketsTicketQrCode),
                           ),
                         ),
                         Text(t.tierLine, style: ink.copyWith(fontWeight: FontWeight.w800, fontSize: 18)),
                         Text(ticketCode(t.id), style: ink.copyWith(fontSize: 22, letterSpacing: 1)),
-                        Text(list.length == 1 ? 'Turn your screen brightness up if it won\'t scan.' : 'Swipe for the next ticket.', style: ink, textAlign: TextAlign.center),
+                        Text(list.length == 1 ? words.ticketsTurnYourScreenBrightnessUp : words.ticketsSwipeForTheNextTicket, style: ink, textAlign: TextAlign.center),
                       ],
                     ),
                   ),
@@ -704,7 +705,7 @@ Future<void> showSplitSheet(BuildContext context, {required String title, requir
 /// "Your share for Monsoon Beats Live is ₹499 (₹998 between 2)."
 String splitMessage(String title, int totalPaise, int people) {
   final parts = splitPaise(totalPaise, people);
-  return 'Your share for $title is ${formatPaise(parts.first, freeLabel: false)} (${formatPaise(totalPaise, freeLabel: false)} between $people).';
+  return words.ticketsYourShareForIsBetween(title, formatPaise(parts.first, freeLabel: false), formatPaise(totalPaise, freeLabel: false), people);
 }
 
 class _SplitSheet extends StatefulWidget {
@@ -730,21 +731,21 @@ class _SplitSheetState extends State<_SplitSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: BsSpace.md,
         children: [
-          Text('Split the cost', style: AppTheme.display(24)),
-          Text('${formatPaise(widget.totalPaise, freeLabel: false)} for the tickets, without the booking fee.'),
+          Text(words.ticketsSplitTheCost, style: AppTheme.display(24)),
+          Text(words.ticketsForTheTicketsWithoutThe(formatPaise(widget.totalPaise, freeLabel: false))),
           Row(children: [
-            const Expanded(child: Text('People, with you')),
-            IconButton(tooltip: 'One fewer', onPressed: _people > 2 ? () => setState(() => _people--) : null, icon: const Icon(Icons.remove_circle_outline)),
+            Expanded(child: Text(words.ticketsPeopleWithYou)),
+            IconButton(tooltip: words.ticketsOneFewer, onPressed: _people > 2 ? () => setState(() => _people--) : null, icon: const Icon(Icons.remove_circle_outline)),
             Text('$_people', style: Theme.of(context).textTheme.titleLarge),
-            IconButton(tooltip: 'One more', onPressed: _people < 50 ? () => setState(() => _people++) : null, icon: const Icon(Icons.add_circle_outline)),
+            IconButton(tooltip: words.ticketsOneMore, onPressed: _people < 50 ? () => setState(() => _people++) : null, icon: const Icon(Icons.add_circle_outline)),
           ]),
-          Semantics(liveRegion: true, child: Text('${formatPaise(each, freeLabel: false)} each', style: AppTheme.display(32))),
+          Semantics(liveRegion: true, child: Text(words.ticketsEach(formatPaise(each, freeLabel: false)), style: AppTheme.display(32))),
           FilledButton.icon(
             onPressed: () => shareTextFrom(context, splitMessage(widget.title, widget.totalPaise, _people)),
             icon: const Icon(Icons.ios_share_rounded),
-            label: const Text('Send the message'),
+            label: Text(words.ticketsSendTheMessage),
           ),
-          const Text('BIGSHOR doesn\'t collect this money. Your friends pay you directly.', textAlign: TextAlign.center),
+          Text(words.ticketsBigshorDoesntCollectThisMoney, textAlign: TextAlign.center),
         ],
       ),
     );

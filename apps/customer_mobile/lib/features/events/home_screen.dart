@@ -21,6 +21,7 @@ import 'event_cover.dart';
 import 'event_filter.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// The city Home shows, remembered on this phone. Starts as the one on your profile; null means every city.
 final homeCityProvider = NotifierProvider<_HomeCity, String?>(_HomeCity.new);
@@ -105,10 +106,10 @@ class HomeScreen extends ConsumerWidget {
                 value: events,
                 onRetry: () => ref.invalidate(upcomingEventsProvider),
                 isEmpty: (list) => list.isEmpty,
-                empty: const EmptyState(
+                empty: EmptyState(
                   icon: Icons.event_busy_outlined,
-                  title: 'No upcoming events yet',
-                  message: 'New events are added every week. Pull down to check again.',
+                  title: words.homeNoUpcomingEventsYet,
+                  message: words.homeNewEventsAreAddedEvery,
                 ),
                 builder: (all) {
                   final cities = {for (final e in all) if (!e.isOnline && (e.city ?? '').isNotEmpty) e.city!}.toList()..sort();
@@ -128,31 +129,31 @@ class HomeScreen extends ConsumerWidget {
                       if (list.isEmpty)
                         EmptyState(
                           icon: Icons.location_city_rounded,
-                          title: 'Nothing in $city yet',
-                          message: all.length == 1 ? 'There is 1 event in another city.' : 'There are ${all.length} events in other cities.',
-                          actionLabel: 'Show all cities',
+                          title: words.homeNothingInYet(city),
+                          message: all.length == 1 ? words.homeThereIs1EventIn : words.homeThereAreEventsInOther(all.length),
+                          actionLabel: words.homeShowAllCities,
                           onAction: () => ref.read(homeCityProvider.notifier).set(null),
                         ),
                       _Featured(events: featured, wide: wide),
-                      EventRail(title: 'On now', events: live),
+                      EventRail(title: words.homeOnNow, events: live),
                       EventRail(
-                        title: 'Recently viewed',
+                        title: words.homeRecentlyViewed,
                         events: [for (final id in ref.watch(recentlyViewedProvider)) if (byId[id] != null) byId[id]!],
                       ),
                       // With only a handful of events, these would repeat the same few cards.
                       if (list.length > 8) ...[
                         EventRail(
-                          title: 'This weekend',
+                          title: words.homeThisWeekend,
                           events: pick((e) => e.endsAt.isAfter(weekend.start) && e.startsAt.isBefore(weekend.end)),
                           onMore: () => context.go('/explore?show=weekend'),
                         ),
-                        EventRail(title: 'Free to join', events: pick((e) => e.fromPricePaise == 0), onMore: () => context.go('/explore?show=free')),
-                        EventRail(title: 'From your sofa', events: pick((e) => e.isOnline), onMore: () => context.go('/explore?show=online')),
-                        EventRail(title: 'Just added', events: pick((e) => e.isNew), onMore: () => context.go('/explore?show=new')),
+                        EventRail(title: words.homeFreeToJoin, events: pick((e) => e.fromPricePaise == 0), onMore: () => context.go('/explore?show=free')),
+                        EventRail(title: words.homeFromYourSofa, events: pick((e) => e.isOnline), onMore: () => context.go('/explore?show=online')),
+                        EventRail(title: words.homeJustAdded, events: pick((e) => e.isNew), onMore: () => context.go('/explore?show=new')),
                       ],
                       if (rest.isNotEmpty) ...[
                         const SizedBox(height: BsSpace.xl),
-                        SectionTitle(padding: _titlePad, city == null ? 'Coming up' : 'Happening near you'),
+                        SectionTitle(padding: _titlePad, city == null ? words.homeComingUp : words.homeHappeningNearYou),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                           child: _Grid(columns: wide ? 2 : 1, children: [for (final e in rest.take(12)) EventCard(event: e)]),
@@ -160,7 +161,7 @@ class HomeScreen extends ConsumerWidget {
                         if (rest.length > 12)
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
-                            child: OutlinedButton(onPressed: () => context.go('/explore'), child: Text('See all ${list.length} events')),
+                            child: OutlinedButton(onPressed: () => context.go('/explore'), child: Text(words.homeSeeAllEvents(list.length))),
                           ),
                       ],
                       if (cityGuide(city) case final g?) _CityGuideCard(guide: g),
@@ -177,7 +178,7 @@ class HomeScreen extends ConsumerWidget {
                 builder: (list) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SectionTitle(padding: _titlePad, 'BIGSHOR News'),
+                    SectionTitle(padding: _titlePad, words.homeBigshorNews),
                     for (final a in list) _NewsRow(article: a),
                   ],
                 ),
@@ -210,7 +211,7 @@ class _UpNext extends ConsumerWidget {
         child: ListTile(
           leading: Icon(Icons.confirmation_number_rounded, color: scheme.onPrimaryContainer),
           title: Text(event['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w700)),
-          subtitle: Text(when == null ? 'Happening now' : 'Starts $when · ${formatEventDate(start)}', style: TextStyle(color: scheme.onPrimaryContainer)),
+          subtitle: Text(when == null ? words.homeHappeningNow : words.homeStarts(when, formatEventDate(start)), style: TextStyle(color: scheme.onPrimaryContainer)),
           trailing: Icon(Icons.chevron_right_rounded, color: scheme.onPrimaryContainer),
           onTap: () => context.go('/tickets'),
         ),
@@ -238,7 +239,7 @@ class _QuickPicks extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
         child: Row(spacing: BsSpace.sm, children: [
-          for (final (label, show) in const [('Today', 'today'), ('Tomorrow', 'tomorrow'), ('This weekend', 'weekend'), ('Free', 'free'), ('Online', 'online')])
+          for (final (label, show) in [(words.homeToday, 'today'), (words.homeTomorrow, 'tomorrow'), (words.homeThisWeekend, 'weekend'), (words.homeFree, 'free'), (words.homeOnline, 'online')])
             ActionChip(label: Text(label), onPressed: () => context.go('/explore?show=$show')),
         ]),
       );
@@ -257,7 +258,7 @@ class _CityGuideCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Going out in ${guide.name}', style: Theme.of(context).textTheme.titleLarge),
+                Text(words.homeGoingOutIn(guide.name), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: BsSpace.md),
                 for (final (icon, text) in [(Icons.directions_transit_rounded, guide.gettingAround), (Icons.umbrella_rounded, guide.weather)])
                   Padding(
@@ -309,7 +310,7 @@ class _Header extends ConsumerWidget {
     final name = (ref.watch(myProfileProvider).value?['full_name'] as String?)?.trim().split(' ').first;
     final unread = ref.watch(unreadNotificationsProvider);
     final hour = DateTime.now().hour;
-    final greeting = hour < 12 ? 'Good morning' : (hour < 17 ? 'Good afternoon' : 'Good evening');
+    final greeting = hour < 12 ? words.homeGoodMorning : (hour < 17 ? words.homeGoodAfternoon : words.homeGoodEvening);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
       child: Column(
@@ -318,19 +319,19 @@ class _Header extends ConsumerWidget {
           Row(
             children: [
               Expanded(child: Text('BIGSHOR', style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w800))),
-              IconButton(tooltip: 'Saved events', onPressed: () => context.push('/saved'), icon: const Icon(Icons.favorite_border_rounded)),
+              IconButton(tooltip: words.homeSavedEvents, onPressed: () => context.push('/saved'), icon: const Icon(Icons.favorite_border_rounded)),
               IconButton(
-                tooltip: unread == 0 ? 'Notifications' : 'Notifications, $unread unread',
+                tooltip: unread == 0 ? words.homeNotifications : words.homeNotificationsUnread(unread),
                 onPressed: () => context.push('/notifications'),
                 icon: unread == 0 ? const Icon(Icons.notifications_none_rounded) : Badge.count(count: unread, child: const Icon(Icons.notifications_rounded)),
               ),
             ],
           ),
-          Text(name == null || name.isEmpty ? greeting : '$greeting, $name', style: theme.textTheme.headlineSmall),
+          Text(name == null || name.isEmpty ? greeting : words.homeText(greeting, name), style: theme.textTheme.headlineSmall),
           const SizedBox(height: BsSpace.md),
           Semantics(
             button: true,
-            label: 'Search events',
+            label: words.homeSearchEvents,
             onTap: () => context.go('/explore'),
             excludeSemantics: true,
             child: Material(
@@ -348,7 +349,7 @@ class _Header extends ConsumerWidget {
                       const SizedBox(width: BsSpace.md),
                       Expanded(
                         child: Text(
-                          'Comedy, gigs, meetups…',
+                          words.homeComedyGigsMeetups,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -379,10 +380,10 @@ class _CityPicker extends StatelessWidget {
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: PopupMenuButton<String>(
-            tooltip: 'Choose a city',
+            tooltip: words.homeChooseACity,
             onSelected: (v) => onChanged(v.isEmpty ? null : v),
             itemBuilder: (_) => [
-              const PopupMenuItem(value: '', child: Text('All cities')),
+              PopupMenuItem(value: '', child: Text(words.homeAllCities)),
               for (final c in cities) PopupMenuItem(value: c, child: Text(c)),
             ],
             child: Container(
@@ -394,7 +395,7 @@ class _CityPicker extends StatelessWidget {
                 children: [
                   Icon(Icons.place_outlined, size: 18, color: Theme.of(context).colorScheme.primary),
                   const SizedBox(width: BsSpace.sm),
-                  Flexible(child: Text(city ?? 'All cities', overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge)),
+                  Flexible(child: Text(city ?? words.homeAllCities, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelLarge)),
                   const Icon(Icons.arrow_drop_down_rounded),
                 ],
               ),
@@ -481,7 +482,7 @@ class _FeaturedItem extends StatelessWidget {
                     Text(event.title, style: AppTheme.display(22, color: Colors.white), maxLines: 2, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: BsSpace.xs),
                     Text(
-                      [event.venueName ?? event.city, if (price != null) 'from ${formatPaise(price)}'].whereType<String>().join(' · '),
+                      [event.venueName ?? event.city, if (price != null) words.homeFrom(formatPaise(price))].whereType<String>().join(' · '),
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

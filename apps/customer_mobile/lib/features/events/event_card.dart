@@ -10,6 +10,7 @@ import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'event_cover.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// An event in a list: cover with a date tile, then title, place and price.
 class EventCard extends ConsumerWidget {
@@ -19,10 +20,10 @@ class EventCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final place = event.isOnline ? 'Online' : [?event.venueName, ?event.city].join(' · ');
+    final place = event.isOnline ? words.eventCardOnline : [?event.venueName, ?event.city].join(' · ');
     return Semantics(
       button: true,
-      label: '${event.title}, ${formatEventDate(event.startsAt)}, ${priceLabel(event)}',
+      label: words.eventCardText(event.title, formatEventDate(event.startsAt), priceLabel(event)),
       child: Pressable(
         onTap: () => context.push('/e/${event.id}'),
         child: Card(
@@ -129,7 +130,7 @@ class EventRail extends StatelessWidget {
             padding: padding,
             child: Row(children: [
               Expanded(child: SectionTitle(title, padding: EdgeInsets.zero)),
-              if (onMore != null) TextButton(onPressed: onMore, child: Text('See all', semanticsLabel: 'See all, $title')),
+              if (onMore != null) TextButton(onPressed: onMore, child: Text(words.eventCardSeeAll, semanticsLabel: words.eventCardSeeAll2(title))),
             ]),
           ),
           const SizedBox(height: BsSpace.md),
@@ -145,7 +146,7 @@ class EventRail extends StatelessWidget {
                     width: 200,
                     child: Semantics(
                       button: true,
-                      label: '${e.title}, ${formatEventDate(e.startsAt)}, ${priceLabel(e)}',
+                      label: words.eventCardText(e.title, formatEventDate(e.startsAt), priceLabel(e)),
                       onTap: () => context.push('/e/${e.id}'),
                       excludeSemantics: true,
                       child: Pressable(
@@ -163,7 +164,7 @@ class EventRail extends StatelessWidget {
                             const SizedBox(height: BsSpace.sm),
                             Text(e.title, style: theme.textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
                             Text(
-                              [e.isOnline ? 'Online' : e.city ?? '', priceLabel(e)].where((s) => s.isNotEmpty).join(' · '),
+                              [e.isOnline ? words.eventCardOnline : e.city ?? '', priceLabel(e)].where((s) => s.isNotEmpty).join(' · '),
                               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -184,20 +185,20 @@ class EventRail extends StatelessWidget {
 
 /// "From ₹499", or why it can't be booked.
 String priceLabel(EventSummary e) => switch (e.saleState) {
-      SaleState.cancelled => 'Cancelled',
-      SaleState.ended => 'Ended',
-      SaleState.soldOut => 'Sold out',
-      SaleState.over => 'Booking closed',
-      SaleState.notStarted => 'On sale soon',
-      SaleState.onSale => e.fromPricePaise == 0 ? (e.tiers.where((t) => t.onSale).every((t) => t.pricePaise == 0) ? 'Free' : 'From free') : 'From ${formatPaise(e.fromPricePaise!)}',
+      SaleState.cancelled => words.eventCardCancelled,
+      SaleState.ended => words.eventCardEnded,
+      SaleState.soldOut => words.eventCardSoldOut,
+      SaleState.over => words.eventCardBookingClosed,
+      SaleState.notStarted => words.eventCardOnSaleSoon,
+      SaleState.onSale => e.fromPricePaise == 0 ? (e.tiers.where((t) => t.onSale).every((t) => t.pricePaise == 0) ? words.eventCardFree : words.eventCardFromFree) : words.eventCardFrom(formatPaise(e.fromPricePaise!)),
     };
 
 /// The one thing most worth knowing at a glance, or null: it's on now, nearly full, or just added.
 String? eventFlag(EventSummary e) {
-  if (e.isLive) return 'Happening now';
+  if (e.isLive) return words.eventCardHappeningNow;
   if (e.saleState != SaleState.onSale) return null;
-  if (e.ticketsLeft <= 10) return 'Only ${plural(e.ticketsLeft, 'ticket')} left';
-  return e.isNew ? 'New' : null;
+  if (e.ticketsLeft <= 10) return words.eventCardOnlyTicketsLeft(e.ticketsLeft, formatCount(e.ticketsLeft));
+  return e.isNew ? words.eventCardNew : null;
 }
 
 /// Heart that saves an event for later.
@@ -212,7 +213,7 @@ class SaveButton extends ConsumerWidget {
       color: Colors.white,
       shape: const CircleBorder(),
       child: IconButton(
-        tooltip: saved ? 'Remove from saved' : 'Save event',
+        tooltip: saved ? words.eventCardRemoveFromSaved : words.eventCardSaveEvent,
         icon: Icon(saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: saved ? BsLightColors.accent : BsLightColors.textPrimary),
         onPressed: () {
           BsHaptics.tick();

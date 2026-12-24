@@ -15,6 +15,7 @@ import 'package:bigshor_design_system/widgets/screen_header.dart';
 import '../tickets/tickets_screen.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Opens checkout as a bottom sheet on phones and as a side sheet from the right on wide windows.
 Future<void> showCheckoutSheet(BuildContext context, {required EventSummary event, required Selection selection}) {
@@ -25,7 +26,7 @@ Future<void> showCheckoutSheet(BuildContext context, {required EventSummary even
   return showGeneralDialog(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close checkout',
+    barrierLabel: words.checkoutCloseCheckout,
     barrierColor: Colors.black54,
     transitionDuration: MediaQuery.maybeOf(context)?.reduceMotion ?? false ? Duration.zero : const Duration(milliseconds: 380),
     pageBuilder: (context, _, _) => Align(
@@ -46,9 +47,9 @@ Future<void> showCheckoutSheet(BuildContext context, {required EventSummary even
 
 /// What went wrong with a payment, from Razorpay's error code.
 String paymentErrorText(int? code) => switch (code) {
-      Razorpay.PAYMENT_CANCELLED => 'Payment cancelled. Your tickets are still held, so you can try again.',
-      Razorpay.NETWORK_ERROR => 'The connection dropped. If money left your account, your tickets will appear by themselves. If not, try again.',
-      _ => 'Payment didn\'t go through. Your tickets are still held, so you can try again.',
+      Razorpay.PAYMENT_CANCELLED => words.checkoutPaymentCancelledYourTicketsAre,
+      Razorpay.NETWORK_ERROR => words.checkoutTheConnectionDroppedIfMoney,
+      _ => words.checkoutPaymentDidntGoThroughYour,
     };
 
 /// Reserves the tickets, shows the price breakdown, then opens Razorpay.
@@ -80,7 +81,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
     ..on(Razorpay.EVENT_PAYMENT_SUCCESS, (_) => _done())
     ..on(Razorpay.EVENT_EXTERNAL_WALLET, (ExternalWalletResponse r) {
       _settled = true;
-      if (mounted) setState(() => _error = 'Finish paying in ${r.walletName ?? 'your wallet app'}. Your tickets appear here once it goes through.');
+      if (mounted) setState(() => _error = words.checkoutFinishPayingInYourTickets(r.walletName ?? words.checkoutYourWalletApp));
     })
     ..on(Razorpay.EVENT_PAYMENT_ERROR, (PaymentFailureResponse r) {
       BsHaptics.heavy();
@@ -152,7 +153,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
         },
       });
     } catch (_) {
-      setState(() => _error = 'Couldn\'t open the payment page. Please try again.');
+      setState(() => _error = words.checkoutCouldntOpenThePaymentPage);
     }
   }
 
@@ -176,7 +177,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
     router.go('/tickets');
-    messenger.showSnackBar(const SnackBar(content: Text('You\'re going! Your tickets will appear in a moment.')));
+    messenger.showSnackBar(SnackBar(content: Text(words.checkoutYoureGoingYourTicketsWill)));
   }
 
   @override
@@ -195,7 +196,7 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(header: true, child: Text(o == null ? 'Checkout' : 'Review and pay', style: AppTheme.display(BsFontSize.headline))),
+          Semantics(header: true, child: Text(o == null ? words.checkoutCheckout : words.checkoutReviewAndPay, style: AppTheme.display(BsFontSize.headline))),
           const SizedBox(height: BsSpace.xs),
           Text('${widget.event.title} · ${formatEventDate(widget.event.startsAt)}', style: muted, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: BsSpace.lg),
@@ -225,9 +226,9 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _busy ? null : _reserve(),
                         decoration: InputDecoration(
-                          hintText: 'Promo code (optional)',
-                          prefixIcon: Icon(Icons.local_offer_outlined),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(BsRadius.chip)), borderSide: BorderSide.none),
+                          hintText: words.checkoutPromoCodeOptional,
+                          prefixIcon: const Icon(Icons.local_offer_outlined),
+                          border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(BsRadius.chip)), borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: const BorderRadius.all(Radius.circular(BsRadius.chip)),
                           borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
@@ -235,14 +236,14 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                         ),
                       ),
                       const SizedBox(height: BsSpace.lg),
-                      Text(subtotal == 0 ? 'No payment needed.' : 'Fees and GST are added on the next step, before you pay.', style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      Text(subtotal == 0 ? words.checkoutNoPaymentNeeded : words.checkoutFeesAndGstAreAdded, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                       const SizedBox(height: BsSpace.md),
                       FilledButton.icon(
                         onPressed: _busy ? null : _reserve,
                         icon: _busy
                             ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onSurfaceVariant))
                             : const Icon(Icons.event_seat_rounded),
-                        label: Text(subtotal == 0 ? 'Get free tickets' : 'Reserve · ${formatPaise(subtotal, freeLabel: false)}'),
+                        label: Text(subtotal == 0 ? words.checkoutGetFreeTickets : words.checkoutReserve(formatPaise(subtotal, freeLabel: false))),
                       ),
                     ],
                   )
@@ -251,14 +252,14 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                     children: [
                       _Panel(
                         children: [
-                          _Row('Tickets', breakdown!['subtotal'] as int),
-                          if ((breakdown['discount'] as int) > 0) _Row('Discount', -(breakdown['discount'] as int), color: BsLightColors.success),
-                          if ((breakdown['convenience_fee'] as int) > 0) _Row('Booking fee', breakdown['convenience_fee'] as int),
-                          if ((breakdown['fee_tax'] as int) > 0) _Row('GST on fee', breakdown['fee_tax'] as int),
+                          _Row(words.checkoutTickets, breakdown!['subtotal'] as int),
+                          if ((breakdown['discount'] as int) > 0) _Row(words.checkoutDiscount, -(breakdown['discount'] as int), color: BsLightColors.success),
+                          if ((breakdown['convenience_fee'] as int) > 0) _Row(words.checkoutBookingFee, breakdown['convenience_fee'] as int),
+                          if ((breakdown['fee_tax'] as int) > 0) _Row(words.checkoutGstOnFee, breakdown['fee_tax'] as int),
                           const Padding(padding: EdgeInsets.symmetric(vertical: BsSpace.sm), child: Divider()),
                           Row(
                             children: [
-                              Expanded(child: Text('Total', style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary))),
+                              Expanded(child: Text(words.checkoutTotal, style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary))),
                               Text(formatPaise(o['amount_paise'] as int, freeLabel: false), style: AppTheme.display(24, color: scheme.primary)),
                             ],
                           ),
@@ -270,12 +271,12 @@ class _CheckoutSheetState extends ConsumerState<CheckoutSheet> {
                       FilledButton.icon(
                         onPressed: _busy ? null : (_expired ? _again : _pay),
                         icon: Icon(_expired ? Icons.event_seat_rounded : Icons.lock_rounded),
-                        label: Text(_expired ? 'Reserve again' : 'Pay ${formatPaise(o['amount_paise'] as int)}'),
+                        label: Text(_expired ? words.checkoutReserveAgain : words.checkoutPay(formatPaise(o['amount_paise'] as int))),
                       ),
                       const SizedBox(height: BsSpace.sm),
                       Text(refundPolicyLines(widget.event.refundPolicy).first, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
                       const SizedBox(height: BsSpace.xs),
-                      Text('Secure payment by Razorpay. UPI, cards and netbanking.', textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+                      Text(words.checkoutSecurePaymentByRazorpayUpi, textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                     ],
                   ),
           ),
@@ -337,7 +338,7 @@ class _HoldCountdownState extends State<HoldCountdown> {
     final ss = (left.inSeconds % 60).toString().padLeft(2, '0');
     return StatusPill(
       icon: expired ? Icons.timer_off_outlined : Icons.timer_outlined,
-      label: expired ? 'Hold expired. Reserve again to pay.' : 'Tickets held for $mm:$ss',
+      label: expired ? words.checkoutHoldExpiredReserveAgainTo : words.checkoutTicketsHeldFor(mm, ss),
       background: BsLightColors.highlight,
       foreground: BsLightColors.onHighlight,
     );

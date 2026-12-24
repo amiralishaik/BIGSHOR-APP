@@ -14,6 +14,7 @@ import 'package:bigshor_design_system/widgets/shape_chip.dart';
 import '../events/event_repository.dart';
 import 'chat_view.dart';
 import 'inbox.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Opens (or starts) the one-to-one chat with a connection.
 Future<void> openDirectChat(BuildContext context, WidgetRef ref, Map<String, dynamic> person) async {
@@ -93,41 +94,41 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ScreenHeader(
-                          title: 'Connect',
-                          subtitle: 'People you\'ve met at events.',
-                          trailing: IconButton(tooltip: 'My code', onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded)),
+                          title: words.connectConnect,
+                          subtitle: words.connectPeopleYouveMetAtEvents,
+                          trailing: IconButton(tooltip: words.connectMyCode, onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded)),
                         ),
                         if (rows.isEmpty)
                           EmptyState(
                             icon: Icons.people_outline,
-                            title: 'Meet people at events',
-                            message: 'Open an event you\'re going to and tap People, or scan the code on someone\'s phone.',
-                            actionLabel: 'Scan a code',
+                            title: words.connectMeetPeopleAtEvents,
+                            message: words.connectOpenAnEventYoureGoing,
+                            actionLabel: words.connectScanACode,
                             onAction: () => context.push('/scan-code'),
                           ),
                         if (incoming.isNotEmpty) ...[
-                          SectionTitle('Requests', count: incoming.length, padding: _titlePad),
+                          SectionTitle(words.connectRequests, count: incoming.length, padding: _titlePad),
                           for (final r in incoming) _RequestCard(row: r),
                         ],
                         if (chats.isNotEmpty) ...[
-                          const SectionTitle('Chats', padding: _titlePad),
+                          SectionTitle(words.connectChats, padding: _titlePad),
                           if (unread > 0 && unread < allChats.length)
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                               child: Align(
                                 alignment: AlignmentDirectional.centerStart,
-                                child: FilterChip(label: Text('Unread · $unread'), selected: _unreadOnly, onSelected: (v) => setState(() => _unreadOnly = v)),
+                                child: FilterChip(label: Text(words.connectUnread(unread)), selected: _unreadOnly, onSelected: (v) => setState(() => _unreadOnly = v)),
                               ),
                             ),
                           for (final c in chats) _ChatRow(chat: c, person: rows.map((r) => _other(r, me)).where((p) => p['id'] == c['other_id']).firstOrNull),
                         ],
                         if (rows.isNotEmpty) ...[
-                          SectionTitle('Connections', count: accepted.isEmpty ? null : accepted.length, padding: _titlePad),
+                          SectionTitle(words.connectConnections, count: accepted.isEmpty ? null : accepted.length, padding: _titlePad),
                           if (accepted.isEmpty)
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                               child: Text(
-                                'No connections yet. Accepted requests show up here.',
+                                words.connectNoConnectionsYetAcceptedRequests,
                                 style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                             ),
@@ -136,22 +137,22 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                               padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.sm),
                               child: TextField(
                                 onChanged: (v) => setState(() => _find = v),
-                                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Name, headline or your note'),
+                                decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: words.connectNameHeadlineOrYourNote),
                               ),
                             ),
                           if (accepted.length > 1)
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                               child: Wrap(spacing: BsSpace.sm, children: [
-                                ChoiceChip(label: const Text('Newest'), selected: !_az, onSelected: (_) => setState(() => _az = false)),
-                                ChoiceChip(label: const Text('A to Z'), selected: _az, onSelected: (_) => setState(() => _az = true)),
+                                ChoiceChip(label: Text(words.connectNewest), selected: !_az, onSelected: (_) => setState(() => _az = false)),
+                                ChoiceChip(label: Text(words.connectAToZ), selected: _az, onSelected: (_) => setState(() => _az = true)),
                               ]),
                             ),
-                          if (accepted.isNotEmpty && people.isEmpty) const EmptyState(icon: Icons.person_search_rounded, title: 'Nobody matches that'),
+                          if (accepted.isNotEmpty && people.isEmpty) EmptyState(icon: Icons.person_search_rounded, title: words.connectNobodyMatchesThat),
                           for (final p in people) _ConnectionTile(connectionId: ids[p['id']]!, other: p, note: notes[p['id']]),
                         ],
                         if (sent.isNotEmpty) ...[
-                          SectionTitle('Sent', padding: _titlePad),
+                          SectionTitle(words.connectSent, padding: _titlePad),
                           for (final r in sent)
                             PersonRow(
                               person: _other(r, me),
@@ -159,11 +160,11 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const StatusPill(label: 'Pending', background: BsLightColors.highlight, foreground: BsLightColors.onHighlight),
+                                  StatusPill(label: words.connectPending, background: BsLightColors.highlight, foreground: BsLightColors.onHighlight),
                                   IconButton(
-                                    tooltip: 'Withdraw request',
+                                    tooltip: words.connectWithdrawRequest,
                                     icon: const Icon(Icons.close_rounded, size: 20),
-                                    onPressed: () => removeConnection(context, ref, r['id'] as String, done: 'Request withdrawn.'),
+                                    onPressed: () => removeConnection(context, ref, r['id'] as String, done: words.connectRequestWithdrawn),
                                   ),
                                 ],
                               ),
@@ -199,7 +200,7 @@ class PersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final name = (person['full_name'] as String?) ?? 'Someone';
+    final name = (person['full_name'] as String?) ?? words.connectSomeone;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(BsRadius.card),
@@ -273,13 +274,13 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
                 padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                 child: Row(
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _respond(false), child: const Text('Decline'))),
+                    Expanded(child: OutlinedButton(onPressed: _busy ? null : () => _respond(false), child: Text(words.connectDecline))),
                     const SizedBox(width: BsSpace.md),
                     Expanded(
                       child: FilledButton(
                         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(40)),
                         onPressed: _busy ? null : () => _respond(true),
-                        child: const Text('Accept'),
+                        child: Text(words.connectAccept),
                       ),
                     ),
                   ],
@@ -305,13 +306,13 @@ Future<bool> blockPerson(BuildContext context, WidgetRef ref, Map<String, dynami
   final sure = await confirm(
     context,
     icon: Icons.block_rounded,
-    title: 'Block ${person['full_name'] ?? 'this person'}?',
-    message: 'They won\'t be able to see you at events or message you. They aren\'t told. You can unblock them in Settings.',
-    action: 'Block',
-    cancel: 'Cancel',
+    title: words.connectBlock(person['full_name'] ?? words.connectThisPerson),
+    message: words.connectTheyWontBeAbleTo,
+    action: words.connectBlock2,
+    cancel: words.connectCancel,
   );
   if (!sure || !context.mounted) return false;
-  final ok = await runWithFeedback(context, () => ref.read(supabaseProvider).rpc('block_user', params: {'p_target': person['id']}), done: 'Blocked.');
+  final ok = await runWithFeedback(context, () => ref.read(supabaseProvider).rpc('block_user', params: {'p_target': person['id']}), done: words.connectBlocked);
   if (ok) {
     ref.invalidate(connectionsProvider);
     ref.invalidate(inboxProvider);
@@ -330,7 +331,7 @@ class _ChatRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final unread = (chat['unread'] as int?) ?? 0;
     final direct = chat['kind'] == 'direct';
-    final title = (chat['title'] as String?) ?? 'Chat';
+    final title = (chat['title'] as String?) ?? words.connectChat;
     final other = person ?? {'id': chat['other_id'], 'full_name': title};
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
@@ -373,12 +374,12 @@ class _ConnectionTile extends ConsumerWidget {
     final sure = await confirm(
       context,
       icon: Icons.person_remove_outlined,
-      title: 'Remove ${other['full_name'] ?? 'this connection'}?',
-      message: 'You won\'t be able to message each other unless you connect again. They aren\'t told.',
-      action: 'Remove',
-      cancel: 'Cancel',
+      title: words.connectRemove(other['full_name'] ?? words.connectThisConnection),
+      message: words.connectYouWontBeAbleTo,
+      action: words.connectRemove2,
+      cancel: words.connectCancel,
     );
-    if (sure && context.mounted) await removeConnection(context, ref, connectionId, done: 'Connection removed.');
+    if (sure && context.mounted) await removeConnection(context, ref, connectionId, done: words.connectConnectionRemoved);
   }
 
   @override
@@ -386,7 +387,7 @@ class _ConnectionTile extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return PersonRow(
       person: other,
-      subtitle: note == null ? null : 'Note: $note',
+      subtitle: note == null ? null : words.connectNote(note),
       onTap: () => context.push('/p/${other['id']}'),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -399,14 +400,14 @@ class _ConnectionTile extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
             ),
             onPressed: () => openDirectChat(context, ref, other),
-            child: const Text('Message'),
+            child: Text(words.connectMessage),
           ),
           PopupMenuButton<String>(
-            tooltip: 'More',
+            tooltip: words.connectMore,
             onSelected: (v) => v == 'block' ? blockPerson(context, ref, other) : _remove(context, ref),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'remove', child: Text('Remove connection')),
-              PopupMenuItem(value: 'block', child: Text('Block')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'remove', child: Text(words.connectRemoveConnection)),
+              PopupMenuItem(value: 'block', child: Text(words.connectBlock2)),
             ],
           ),
         ],
@@ -430,7 +431,7 @@ class GroupChatScreen extends ConsumerWidget {
         title: Text(title, overflow: TextOverflow.ellipsis),
         actions: [
           _SearchButton(conversationId: conversationId),
-          if (eventId != null) IconButton(tooltip: 'Event page', icon: const Icon(Icons.event_rounded), onPressed: () => context.push('/e/$eventId')),
+          if (eventId != null) IconButton(tooltip: words.connectEventPage, icon: const Icon(Icons.event_rounded), onPressed: () => context.push('/e/$eventId')),
         ],
       ),
       body: ContentWidth(child: ChatView(conversationId: conversationId, group: true, readOnly: event != null && !event.chatOpen)),
@@ -447,29 +448,29 @@ class DirectChatScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final name = (person['full_name'] as String?) ?? 'Chat';
+    final name = (person['full_name'] as String?) ?? words.connectChat;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
         actions: [
           _SearchButton(conversationId: conversationId),
           PopupMenuButton<String>(
-            tooltip: 'More',
+            tooltip: words.connectMore,
             onSelected: (v) async {
               final nav = Navigator.of(context);
               switch (v) {
                 case 'profile':
                   context.push('/p/${person['id']}');
                 case 'report':
-                  await showReportSheet(context, type: 'profile', id: person['id'] as String, title: 'Report $name');
+                  await showReportSheet(context, type: 'profile', id: person['id'] as String, title: words.connectReport(name));
                 case 'block':
                   if (await blockPerson(context, ref, person)) nav.pop();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'profile', child: Text('View profile')),
-              PopupMenuItem(value: 'report', child: Text('Report')),
-              PopupMenuItem(value: 'block', child: Text('Block')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'profile', child: Text(words.connectViewProfile)),
+              PopupMenuItem(value: 'report', child: Text(words.connectReport2)),
+              PopupMenuItem(value: 'block', child: Text(words.connectBlock2)),
             ],
           ),
         ],
@@ -502,7 +503,7 @@ class _SearchButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => IconButton(
-        tooltip: 'Search this chat',
+        tooltip: words.connectSearchThisChat,
         icon: const Icon(Icons.search_rounded),
         onPressed: () => showSearch<void>(context: context, delegate: ChatSearch(ref.read(messagesProvider(conversationId)).value ?? const [], ref.read(currentUserIdProvider))),
       );

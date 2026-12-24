@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bigshor_localization/content.g.dart';
 import '../theme/tokens.g.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Things to tap instead of typing. The value lands in the field, where it can still be changed.
 class SuggestionChips extends StatelessWidget {
@@ -34,7 +35,7 @@ class CityChips extends StatelessWidget {
           final names = [for (final g in BsContent.cityGuides) if (g.name.toLowerCase().startsWith(typed) && g.name.toLowerCase() != typed) g.name];
           if (names.isEmpty || BsContent.cityGuides.any((g) => g.name.toLowerCase() == typed)) return const SizedBox.shrink();
           return SuggestionChips(
-            label: 'Cities',
+            label: words.suggestionChipsCities,
             values: names,
             onPick: (v) {
               controller.text = v;

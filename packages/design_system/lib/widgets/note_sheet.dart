@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/tokens.g.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Writes a private note, or another short text when [title], [about] and [action] say so. Resolves to the new text, to an empty string when it is deleted, or to null when closed.
 Future<String?> showNoteSheet(BuildContext context, {required String initial, required String hint,
-        String title = 'Private note', String about = 'Only you can see it. It stays on this phone.', String action = 'Save note', bool canDelete = true}) => showModalBottomSheet<String>(
+        String? title, String? about, String? action, bool canDelete = true}) => showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _NoteEditor(initial: initial, hint: hint, title: title, about: about, action: action, canDelete: canDelete),
+      builder: (_) => _NoteEditor(initial: initial, hint: hint, title: title ?? words.notePrivateNote, about: about ?? words.noteOnlyYouCanSeeIt, action: action ?? words.noteSaveNote, canDelete: canDelete),
     );
 
 class _NoteEditor extends StatefulWidget {
@@ -50,7 +51,7 @@ class _NoteEditorState extends State<_NoteEditor> {
               decoration: InputDecoration(hintText: widget.hint),
             ),
             FilledButton(onPressed: () => Navigator.pop(context, _text.text.trim()), child: Text(widget.action)),
-            if (widget.canDelete && widget.initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(context, ''), child: const Text('Delete note')),
+            if (widget.canDelete && widget.initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(words.noteDeleteNote)),
           ],
         ),
       );

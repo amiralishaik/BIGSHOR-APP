@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bigshor_core/errors.dart';
 import '../theme/tokens.g.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// One place for the loading, empty, error and data states every list needs.
 class AsyncView<T> extends StatelessWidget {
@@ -29,9 +30,9 @@ class AsyncView<T> extends StatelessWidget {
       loading: () => const Center(child: Padding(padding: EdgeInsets.all(BsSpace.xl), child: CircularProgressIndicator())),
       error: (e, _) => EmptyState(
         icon: isOffline(e) ? Icons.wifi_off_rounded : Icons.cloud_off_outlined,
-        title: isOffline(e) ? 'You\'re offline' : 'Couldn\'t load this',
+        title: isOffline(e) ? words.asyncYoureOffline : words.asyncCouldntLoadThis,
         message: friendlyError(e),
-        actionLabel: onRetry == null ? null : 'Try again',
+        actionLabel: onRetry == null ? null : words.asyncTryAgain,
         onAction: onRetry,
       ),
       data: (data) => (isEmpty?.call(data) ?? false) && empty != null ? empty! : builder(data),

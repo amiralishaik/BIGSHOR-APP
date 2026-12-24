@@ -32,6 +32,7 @@ import 'package:bigshor_core/prefs.dart';
 import 'package:bigshor_api_client/supabase.dart';
 import 'package:bigshor_design_system/widgets/adaptive_scaffold.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Five tabs: Home, Explore, Tickets, Connect, Profile. Event pages open on top of the current tab.
 /// Deep links: `/e/<event-id>` opens an event (bigshor.com/e/... on the web maps here).
@@ -127,9 +128,9 @@ class _NotFound extends StatelessWidget {
         appBar: AppBar(),
         body: EmptyState(
           icon: Icons.explore_off_outlined,
-          title: 'That page doesn\'t exist',
-          message: 'The link may be old or incomplete.',
-          actionLabel: 'Go to Home',
+          title: words.routerThatPageDoesntExist,
+          message: words.routerTheLinkMayBeOld,
+          actionLabel: words.routerGoToHome,
           onAction: () => context.go('/home'),
         ),
       );
@@ -154,19 +155,19 @@ class _TabShell extends ConsumerWidget {
       onSelect: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
       destinations: [
         for (final d in _destinations)
-          d.label == 'Connect' ? AdaptiveDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: d.label, badge: ref.watch(connectBadgeProvider)) : d,
+          d.icon == Icons.people_outline_rounded ? AdaptiveDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: d.label, badge: ref.watch(connectBadgeProvider)) : d,
       ],
       body: shell,
     );
   }
 }
 
-const _destinations = [
-  AdaptiveDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: 'Home'),
-  AdaptiveDestination(icon: Icons.search_rounded, selectedIcon: Icons.search_rounded, label: 'Explore'),
-  AdaptiveDestination(icon: Icons.confirmation_number_outlined, selectedIcon: Icons.confirmation_number_rounded, label: 'Tickets'),
-  AdaptiveDestination(icon: Icons.people_outline_rounded, selectedIcon: Icons.people_rounded, label: 'Connect'),
-  AdaptiveDestination(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: 'Profile'),
+List<AdaptiveDestination> get _destinations => [
+  AdaptiveDestination(icon: Icons.home_outlined, selectedIcon: Icons.home_rounded, label: words.routerHome),
+  AdaptiveDestination(icon: Icons.search_rounded, selectedIcon: Icons.search_rounded, label: words.routerExplore),
+  AdaptiveDestination(icon: Icons.confirmation_number_outlined, selectedIcon: Icons.confirmation_number_rounded, label: words.routerTickets),
+  AdaptiveDestination(icon: Icons.people_outline_rounded, selectedIcon: Icons.people_rounded, label: words.routerConnect),
+  AdaptiveDestination(icon: Icons.person_outline_rounded, selectedIcon: Icons.person_rounded, label: words.routerProfile),
 ];
 
 class _StreamListenable extends ChangeNotifier {

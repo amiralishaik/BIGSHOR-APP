@@ -5,6 +5,7 @@ import 'dart:math' as math;
 
 import 'package:bigshor_localization/content.g.dart';
 import 'package:bigshor_shared_models/event_models.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// What BIGSHOR charges, in hundredths of a percent. Read from the server, with these as the fallback.
 class FeeRates {
@@ -77,21 +78,21 @@ List<PlanTask> planFor(DateTime startsAt, Set<String> done, {DateTime? now}) {
 
 /// What still stops an event from being sent for review, in the order to fix it. Empty when it's ready.
 List<String> missingBeforeReview(EventSummary e, {required bool verified, DateTime? now}) => [
-      if (e.startsAt.isBefore(now ?? DateTime.now())) 'Choose a start time in the future',
-      if (!e.isOnline && e.venueName == null) 'Add a venue',
-      if (e.tiers.isEmpty) 'Add a ticket type',
-      if (!verified && e.tiers.any((t) => t.pricePaise > 0)) 'Get verified, or make the tickets free',
+      if (e.startsAt.isBefore(now ?? DateTime.now())) words.hostMathChooseAStartTimeIn,
+      if (!e.isOnline && e.venueName == null) words.hostMathAddAVenue,
+      if (e.tiers.isEmpty) words.hostMathAddATicketType,
+      if (!verified && e.tiers.any((t) => t.pricePaise > 0)) words.hostMathGetVerifiedOrMakeThe,
     ];
 
 /// Things that aren't required but make people more likely to book.
 List<String> listingTips(EventSummary e) => [
-      if (e.title.length > 60) 'Shorten the title to 60 letters, so phones show all of it',
-      if ((e.summary ?? '').trim().isEmpty) 'Write a one-line summary. It shows on cards and in shared links',
-      if ((e.description ?? '').trim().length < 200) 'Say more in the description: what happens, who it\'s for, what to bring',
-      if (RegExp(r'\[[^\]]+\]').hasMatch('${e.summary ?? ''} ${e.description ?? ''}')) 'Replace the parts still in [brackets]',
-      if (e.coverUrl == null) 'Add a cover photo',
-      if (e.category == null) 'Pick a category, so people browsing can find it',
-      if (e.tiers.length > 4) 'Use four ticket types at most. More makes people stop and think',
+      if (e.title.length > 60) words.hostMathShortenTheTitleTo60,
+      if ((e.summary ?? '').trim().isEmpty) words.hostMathWriteAOneLineSummary,
+      if ((e.description ?? '').trim().length < 200) words.hostMathSayMoreInTheDescription,
+      if (RegExp(r'\[[^\]]+\]').hasMatch('${e.summary ?? ''} ${e.description ?? ''}')) words.hostMathReplaceThePartsStillIn,
+      if (e.coverUrl == null) words.hostMathAddACoverPhoto,
+      if (e.category == null) words.hostMathPickACategorySoPeople,
+      if (e.tiers.length > 4) words.hostMathUseFourTicketTypesAt,
     ];
 
 /// How the sale is going across all ticket types.

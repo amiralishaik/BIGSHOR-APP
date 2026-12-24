@@ -10,6 +10,7 @@ import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'event_card.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Loaded when the screen opens. Un-saving hides a card at once without loading again.
 final _savedListProvider = FutureProvider.autoDispose<List<EventSummary>>((ref) async {
@@ -18,12 +19,15 @@ final _savedListProvider = FutureProvider.autoDispose<List<EventSummary>>((ref) 
 });
 
 enum SavedOrder {
-  soonest('Soonest'),
-  cheapest('Cheapest'),
-  az('A to Z');
+  soonest,
+  cheapest,
+  az;
 
-  const SavedOrder(this.label);
-  final String label;
+  String get label => switch (this) {
+        SavedOrder.soonest => words.savedSoonest,
+        SavedOrder.cheapest => words.savedCheapest,
+        SavedOrder.az => words.savedAToZ,
+      };
 }
 
 /// Events still to come in the chosen order, then the ones that are over, newest first.
@@ -42,7 +46,7 @@ enum SavedOrder {
 
 /// The saved list as text to send to friends.
 String savedAsText(List<EventSummary> events) =>
-    ['Events I want to go to:', for (final e in events) '${e.title}\n${formatEventDate(e.startsAt)}${e.placeLine.isEmpty ? '' : ' · ${e.placeLine}'}\n${BigshorLinks.event(e.id)}'].join('\n\n');
+    [words.savedEventsIWantToGo, for (final e in events) '${e.title}\n${formatEventDate(e.startsAt)}${e.placeLine.isEmpty ? '' : ' · ${e.placeLine}'}\n${BigshorLinks.event(e.id)}'].join('\n\n');
 
 class SavedScreen extends ConsumerStatefulWidget {
   const SavedScreen({super.key});
@@ -61,8 +65,8 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
     final upcoming = arrangeSaved(shown, _order).upcoming;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved events'),
-        actions: [if (upcoming.isNotEmpty) IconButton(tooltip: 'Share this list', icon: const Icon(Icons.ios_share_rounded), onPressed: () => shareTextFrom(context, savedAsText(upcoming)))],
+        title: Text(words.savedSavedEvents),
+        actions: [if (upcoming.isNotEmpty) IconButton(tooltip: words.savedShareThisList, icon: const Icon(Icons.ios_share_rounded), onPressed: () => shareTextFrom(context, savedAsText(upcoming)))],
       ),
       body: AsyncView(
         value: ref.watch(_savedListProvider).whenData((l) => l.where((e) => saved.contains(e.id)).toList()),
@@ -73,9 +77,9 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         isEmpty: (l) => l.isEmpty,
         empty: EmptyState(
           icon: Icons.favorite_border_rounded,
-          title: 'Nothing saved yet',
-          message: 'Tap the heart on an event to keep it here.',
-          actionLabel: 'Find events',
+          title: words.savedNothingSavedYet,
+          message: words.savedTapTheHeartOnAn,
+          actionLabel: words.savedFindEvents,
           onAction: () => context.go('/explore'),
         ),
         builder: (l) {
@@ -89,7 +93,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
             for (final e in list.upcoming) EventCard(event: e),
             if (list.past.isNotEmpty)
               SectionTitle(
-                'Already happened',
+                words.savedAlreadyHappened,
                 count: list.past.length,
                 padding: const EdgeInsets.only(top: BsSpace.lg),
               ),

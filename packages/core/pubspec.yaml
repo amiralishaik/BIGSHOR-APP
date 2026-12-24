@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  bigshor_localization: any
   bigshor_shared_models: any
   flutter:
     sdk: flutter

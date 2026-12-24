@@ -10,16 +10,17 @@ import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'host_math.dart';
 import 'organizer_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 const hostTitlePad = EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.xl, BsSpace.lg, BsSpace.sm);
 
 /// An event's status as an organizer thinks of it.
 String hostStatusLabel(String status, {DateTime? endsAt, DateTime? now}) => switch (status) {
-      'draft' => 'Draft',
-      'in_review' => 'In review',
-      'published' => (endsAt?.isBefore(now ?? DateTime.now()) ?? false) ? 'Ended' : 'Live',
-      'cancelled' => 'Cancelled',
-      _ => 'Ended',
+      'draft' => words.hostDraft,
+      'in_review' => words.hostInReview,
+      'published' => (endsAt?.isBefore(now ?? DateTime.now()) ?? false) ? words.hostEnded : words.hostLive,
+      'cancelled' => words.hostCancelled,
+      _ => words.hostEnded,
     };
 
 class HostStatusPill extends StatelessWidget {
@@ -31,9 +32,9 @@ class HostStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final label = hostStatusLabel(status, endsAt: endsAt);
-    final (bg, fg) = switch (label) {
-      'Live' => (scheme.primaryContainer, scheme.onPrimaryContainer),
-      'Draft' || 'In review' => (BsLightColors.highlight, BsLightColors.onHighlight),
+    final (bg, fg) = switch (status) {
+      'published' when !(endsAt?.isBefore(DateTime.now()) ?? false) => (scheme.primaryContainer, scheme.onPrimaryContainer),
+      'draft' || 'in_review' => (BsLightColors.highlight, BsLightColors.onHighlight),
       _ => (scheme.surfaceContainerHighest, scheme.onSurface),
     };
     return StatusPill(label: label, background: bg, foreground: fg);
@@ -50,10 +51,10 @@ class HostScreen extends ConsumerWidget {
     final events = ref.watch(hostedEventsProvider).value ?? const [];
     final canCreate = (orgs.value ?? const []).where((o) => o.role != 'scanner').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('Host events')),
+      appBar: AppBar(title: Text(words.hostHostEvents)),
       floatingActionButton: canCreate.isEmpty
           ? null
-          : FloatingActionButton.extended(onPressed: () => context.push('/host/new?org=${canCreate.first.id}'), icon: const Icon(Icons.add_rounded), label: const Text('New event')),
+          : FloatingActionButton.extended(onPressed: () => context.push('/host/new?org=${canCreate.first.id}'), icon: const Icon(Icons.add_rounded), label: Text(words.hostNewEvent)),
       body: RefreshIndicator(
         onRefresh: () {
           ref.invalidate(myOrganizersProvider);
@@ -72,32 +73,32 @@ class HostScreen extends ConsumerWidget {
                     isEmpty: (l) => l.isEmpty,
                     empty: EmptyState(
                       icon: Icons.storefront_outlined,
-                      title: 'Run your own event',
-                      message: 'Make an organizer page first. Then add your event, choose the tickets and send it for review.',
-                      actionLabel: 'Make an organizer page',
+                      title: words.hostRunYourOwnEvent,
+                      message: words.hostMakeAnOrganizerPageFirst,
+                      actionLabel: words.hostMakeAnOrganizerPage,
                       onAction: () => _createOrganizer(context, ref),
                     ),
                     builder: (list) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const SectionTitle('Your pages', padding: hostTitlePad),
+                      SectionTitle(words.hostYourPages, padding: hostTitlePad),
                       RowGroup(children: [
                         for (final o in list)
                           ListTile(
                             leading: Icon(o.verified ? Icons.verified_rounded : Icons.storefront_outlined),
                             title: Text(o.name),
-                            subtitle: Text([_roleLabel(o.role), if (!o.verified) 'Not verified: free events only'].join(' · ')),
+                            subtitle: Text([_roleLabel(o.role), if (!o.verified) words.hostNotVerifiedFreeEventsOnly].join(' · ')),
                           ),
-                        ListTile(leading: const Icon(Icons.add_rounded), title: const Text('Make another page'), onTap: () => _createOrganizer(context, ref)),
+                        ListTile(leading: const Icon(Icons.add_rounded), title: Text(words.hostMakeAnotherPage), onTap: () => _createOrganizer(context, ref)),
                       ]),
                     ]),
                   ),
                   if (events.isNotEmpty) _HostedEvents(events: events),
-                  const SectionTitle('Planning tools', padding: hostTitlePad),
+                  SectionTitle(words.hostPlanningTools, padding: hostTitlePad),
                   RowGroup(children: [
-                    _tool(context, Icons.payments_outlined, 'Payout estimator', 'What you earn from a ticket price', '/host/payout'),
-                    _tool(context, Icons.qr_code_scanner_rounded, 'Door planner', 'How many phones you need to scan', '/host/door'),
-                    _tool(context, Icons.checklist_rounded, 'Planning checklist', '${BsContent.checklist.length} things to do, from two months before to two weeks after', '/host/checklist'),
+                    _tool(context, Icons.payments_outlined, words.hostPayoutEstimator, words.hostWhatYouEarnFromA, '/host/payout'),
+                    _tool(context, Icons.qr_code_scanner_rounded, words.hostDoorPlanner, words.hostHowManyPhonesYouNeed, '/host/door'),
+                    _tool(context, Icons.checklist_rounded, words.hostPlanningChecklist, words.hostThingsToDoFromTwo(BsContent.checklist.length), '/host/checklist'),
                   ]),
-                  const SectionTitle('Guides for organizers', padding: hostTitlePad),
+                  SectionTitle(words.hostGuidesForOrganizers, padding: hostTitlePad),
                   RowGroup(children: [
                     for (final g in BsContent.organizerGuides)
                       ExpansionTile(
@@ -117,7 +118,7 @@ class HostScreen extends ConsumerWidget {
     );
   }
 
-  static String _roleLabel(String role) => switch (role) { 'owner' => 'You own this', 'manager' => 'You manage this', _ => 'You scan tickets here' };
+  static String _roleLabel(String role) => switch (role) { 'owner' => words.hostYouOwnThis, 'manager' => words.hostYouManageThis, _ => words.hostYouScanTicketsHere };
 
   static Widget _tool(BuildContext context, IconData icon, String title, String subtitle, String path) => ListTile(
         leading: Icon(icon),
@@ -155,7 +156,7 @@ class _HostedEventsState extends State<_HostedEvents> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle('Your events', count: widget.events.length, padding: hostTitlePad),
+        SectionTitle(words.hostYourEvents, count: widget.events.length, padding: hostTitlePad),
         if (counts.length > 1)
           Padding(
             padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.sm),
@@ -172,7 +173,7 @@ class _HostedEventsState extends State<_HostedEvents> {
                 formatEventDate(DateTime.parse(e['starts_at'] as String)),
                 () {
                   final s = salesOf(((e['ticket_tiers'] as List?) ?? const []).cast<Map<String, dynamic>>());
-                  return s.capacity == 0 ? 'No tickets yet' : '${s.sold} of ${s.capacity} booked';
+                  return s.capacity == 0 ? words.hostNoTicketsYet : words.hostOfBooked(s.sold, s.capacity);
                 }(),
               ].join('\n')),
               trailing: HostStatusPill(status: e['status'] as String, endsAt: DateTime.parse(e['ends_at'] as String)),
@@ -196,7 +197,7 @@ class _OrganizerSheetState extends ConsumerState<_OrganizerSheet> {
   String _kind = 'individual';
   bool _busy = false;
 
-  static const _kinds = {'individual': 'Just me', 'company': 'Company', 'venue': 'Venue', 'community': 'Community or club'};
+  static Map<String, String> get _kinds => {'individual': words.hostJustMe, 'company': words.hostCompany, 'venue': words.hostVenue, 'community': words.hostCommunityOrClub};
 
   @override
   void dispose() {
@@ -207,7 +208,7 @@ class _OrganizerSheetState extends ConsumerState<_OrganizerSheet> {
   Future<void> _save() async {
     final nav = Navigator.of(context);
     setState(() => _busy = true);
-    final ok = await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).create(_name.text.trim(), slugify(_name.text), _kind), done: 'Your page is ready.');
+    final ok = await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).create(_name.text.trim(), slugify(_name.text), _kind), done: words.hostYourPageIsReady);
     if (ok) return nav.pop(true);
     if (mounted) setState(() => _busy = false);
   }
@@ -221,20 +222,20 @@ class _OrganizerSheetState extends ConsumerState<_OrganizerSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: BsSpace.md,
         children: [
-          Text('Make an organizer page', style: AppTheme.display(24)),
+          Text(words.hostMakeAnOrganizerPage, style: AppTheme.display(24)),
           TextField(
             controller: _name,
             autofocus: true,
             maxLength: 80,
             textCapitalization: TextCapitalization.words,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: 'Name people will see', counterText: '', helperText: slug.length < 3 ? 'At least 3 letters' : 'Page address: $slug'),
+            decoration: InputDecoration(labelText: words.hostNamePeopleWillSee, counterText: '', helperText: slug.length < 3 ? words.hostAtLeast3Letters : words.hostPageAddress(slug)),
           ),
           Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
             for (final MapEntry(:key, :value) in _kinds.entries) ChoiceChip(label: Text(value), selected: _kind == key, onSelected: (_) => setState(() => _kind = key)),
           ]),
-          const Text('You can run free events straight away. Selling tickets needs a verified page, which our team checks by hand.'),
-          FilledButton(onPressed: slug.length < 3 || _busy ? null : _save, child: const Text('Make page')),
+          Text(words.hostYouCanRunFreeEvents),
+          FilledButton(onPressed: slug.length < 3 || _busy ? null : _save, child: Text(words.hostMakePage)),
         ],
       ),
     );

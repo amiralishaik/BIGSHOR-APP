@@ -28,7 +28,7 @@ class _AboutTab extends ConsumerWidget {
                 NoticeBox(
                   urgent: true,
                   icon: Icons.event_busy_rounded,
-                  text: 'This event was cancelled. ${(e.cancelledReason ?? '').isEmpty ? '' : '${e.cancelledReason} '}Everyone who booked gets a full refund automatically.',
+                  text: words.eventAboutTabThisEventWasCancelledEveryone((e.cancelledReason ?? '').isEmpty ? '' : '${e.cancelledReason} '),
                 ),
                 const SizedBox(height: BsSpace.lg),
               ],
@@ -36,24 +36,24 @@ class _AboutTab extends ConsumerWidget {
               _Line(icon: Icons.schedule_rounded, text: formatEventRange(e.startsAt, e.endsAt)),
               _Line(
                 icon: e.isOnline ? Icons.videocam_outlined : Icons.place_outlined,
-                text: e.isOnline ? 'Online event' : [?e.venueName, ?e.venueAddress, ?e.city].join(', '),
+                text: e.isOnline ? words.eventAboutTabOnlineEvent : [?e.venueName, ?e.venueAddress, ?e.city].join(', '),
               ),
               if (e.category != null) _Line(icon: Icons.sell_outlined, text: e.category!),
-              _Line(icon: Icons.timelapse_rounded, text: 'Lasts ${durationLabel(e.startsAt, e.endsAt)}'),
+              _Line(icon: Icons.timelapse_rounded, text: words.eventAboutTabLasts(durationLabel(e.startsAt, e.endsAt))),
               if (DateTime.now().timeZoneOffset != const Duration(hours: 5, minutes: 30))
-                const _Line(icon: Icons.public_rounded, text: 'Times are shown in your phone\'s time zone.'),
+                _Line(icon: Icons.public_rounded, text: words.eventAboutTabTimesAreShownInYour),
               const SizedBox(height: BsSpace.sm),
               if (!e.isCancelled && !e.isPast)
                 Wrap(
                   spacing: BsSpace.sm,
                   children: [
-                    ActionChip(avatar: const Icon(Icons.edit_calendar_outlined, size: 18), label: const Text('Add to calendar'), onPressed: () => showCalendarSheet(context, CalendarEntry.of(e), googleLink: calendarLink(e))),
-                    if (maps != null) ActionChip(avatar: const Icon(Icons.directions_outlined, size: 18), label: const Text('Directions'), onPressed: () => openLink(context, maps)),
+                    ActionChip(avatar: const Icon(Icons.edit_calendar_outlined, size: 18), label: Text(words.eventAboutTabAddToCalendar), onPressed: () => showCalendarSheet(context, CalendarEntry.of(e), googleLink: calendarLink(e))),
+                    if (maps != null) ActionChip(avatar: const Icon(Icons.directions_outlined, size: 18), label: Text(words.eventAboutTabDirections), onPressed: () => openLink(context, maps)),
                     if (!e.isOnline && (e.venueAddress ?? '').isNotEmpty)
                       ActionChip(
                         avatar: const Icon(Icons.copy_rounded, size: 18),
-                        label: const Text('Copy address'),
-                        onPressed: () => copyText(context, [?e.venueName, ?e.venueAddress, ?e.city].join(', '), 'Address copied.'),
+                        label: Text(words.eventAboutTabCopyAddress),
+                        onPressed: () => copyText(context, [?e.venueName, ?e.venueAddress, ?e.city].join(', '), words.eventAboutTabAddressCopied),
                       ),
                   ],
                 ),
@@ -63,19 +63,19 @@ class _AboutTab extends ConsumerWidget {
               _MyNote(event: e),
               _Details(eventId: e.id),
               if (sessions.isNotEmpty) ...[
-                const SectionTitle('Agenda', padding: heading),
+                SectionTitle(words.eventAboutTabAgenda, padding: heading),
                 _Agenda(sessions: sessions, speakers: speakers),
               ],
               if (speakers.isNotEmpty) ...[
-                const SectionTitle('Speakers', padding: heading),
+                SectionTitle(words.eventAboutTabSpeakers, padding: heading),
                 for (final s in speakers) _SpeakerRow(speaker: s),
               ],
               if (e.tiers.any((t) => t.pricePaise > 0)) ...[
-                const SectionTitle('Refunds', padding: heading),
+                SectionTitle(words.eventAboutTabRefunds, padding: heading),
                 if (nextRefundDeadline(e.refundPolicy, e.startsAt) case final d? when !e.isCancelled && !e.isPast)
                   Padding(
                     padding: const EdgeInsets.only(bottom: BsSpace.sm),
-                    child: Text('Cancel by ${formatEventDate(d.by)} to get ${d.percent >= 100 ? 'the full ticket price' : '${d.percent}%'} back.', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(words.eventAboutTabCancelByToGetBack(formatEventDate(d.by), d.percent >= 100 ? words.eventAboutTabTheFullTicketPrice : '${d.percent}%'), style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                 for (final line in refundPolicyLines(e.refundPolicy)) Padding(padding: const EdgeInsets.only(bottom: BsSpace.xs), child: Text('• $line')),
               ],
@@ -83,7 +83,7 @@ class _AboutTab extends ConsumerWidget {
               _Questions(event: e),
               _Reviews(event: e),
               if (!e.isPast && !e.isCancelled) _BeforeYouGo(event: e),
-              EventRail(title: 'You may also like', padding: EdgeInsets.zero, events: similarEvents(e, ref.watch(upcomingEventsProvider).value ?? const [])),
+              EventRail(title: words.eventAboutTabYouMayAlsoLike, padding: EdgeInsets.zero, events: similarEvents(e, ref.watch(upcomingEventsProvider).value ?? const [])),
             ],
           ),
         ),
@@ -102,7 +102,7 @@ class _JoinOnline extends ConsumerWidget {
     final ok = await runWithFeedback(context, () async => link = await ref.read(eventRepositoryProvider).onlineLink(event.id));
     if (!ok || !context.mounted) return;
     if (link == null || link!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('The link opens 30 minutes before the start, at ${formatClock(event.startsAt.subtract(const Duration(minutes: 30)))}.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words.eventAboutTabTheLinkOpens30Minutes(formatClock(event.startsAt.subtract(const Duration(minutes: 30)))))));
       return;
     }
     await openLink(context, link!);
@@ -111,8 +111,8 @@ class _JoinOnline extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => NoticeBox(
         icon: Icons.videocam_rounded,
-        text: 'You\'re going. Join from here when it starts.',
-        action: TextButton(onPressed: () => _join(context, ref), child: const Text('Join')),
+        text: words.eventAboutTabYoureGoingJoinFromHere,
+        action: TextButton(onPressed: () => _join(context, ref), child: Text(words.eventAboutTabJoin)),
       );
 }
 
@@ -166,7 +166,7 @@ class _SessionRow extends ConsumerWidget {
           ),
           if (id != null)
             IconButton(
-              tooltip: starred ? 'Remove from my plan' : 'Add to my plan',
+              tooltip: starred ? words.eventAboutTabRemoveFromMyPlan : words.eventAboutTabAddToMyPlan,
               isSelected: starred,
               icon: Icon(starred ? Icons.star_rounded : Icons.star_outline_rounded),
               onPressed: () => ref.read(starredSessionsProvider.notifier).toggle(id),
@@ -221,8 +221,8 @@ class _ReviewsState extends ConsumerState<_Reviews> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle('Reviews', count: list.isEmpty ? null : list.length, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
-        if (list.isEmpty) Text(attended ? 'You were there. How was it?' : 'No reviews yet.'),
+        SectionTitle(words.eventAboutTabReviews, count: list.isEmpty ? null : list.length, padding: const EdgeInsets.fromLTRB(0, BsSpace.xl, 0, BsSpace.sm)),
+        if (list.isEmpty) Text(attended ? words.eventAboutTabYouWereThereHowWas : words.eventAboutTabNoReviewsYet),
         if (list.isNotEmpty)
           Row(children: [
             Text(averageRating(list).toStringAsFixed(1), style: AppTheme.display(32)),
@@ -236,7 +236,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
             child: TextButton.icon(
               onPressed: () => setState(() => _lowestFirst = !_lowestFirst),
               icon: const Icon(Icons.swap_vert_rounded, size: 18),
-              label: Text(_lowestFirst ? 'Lowest first' : 'Newest first'),
+              label: Text(_lowestFirst ? words.eventAboutTabLowestFirst : words.eventAboutTabNewestFirst),
             ),
           ),
         if (attended)
@@ -246,7 +246,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
               padding: const EdgeInsets.symmetric(vertical: BsSpace.sm),
               child: OutlinedButton.icon(
                 icon: const Icon(Icons.rate_review_outlined),
-                label: Text(mine == null ? 'Write a review' : 'Edit your review'),
+                label: Text(mine == null ? words.eventAboutTabWriteAReview : words.eventAboutTabEditYourReview),
                 onPressed: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _ReviewSheet(event: event, existing: mine)),
               ),
             ),
@@ -255,7 +255,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Row(children: [
-              Flexible(child: Text(((r['profiles'] as Map?)?['full_name'] as String?) ?? 'Attendee', overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(((r['profiles'] as Map?)?['full_name'] as String?) ?? words.eventAboutTabAttendee, overflow: TextOverflow.ellipsis)),
               const SizedBox(width: BsSpace.sm),
               _Stars(r['rating'] as int, size: 16),
             ]),
@@ -263,9 +263,9 @@ class _ReviewsState extends ConsumerState<_Reviews> {
             trailing: r['profile_id'] == me
                 ? null
                 : IconButton(
-                    tooltip: 'Report review',
+                    tooltip: words.eventAboutTabReportReview,
                     icon: const Icon(Icons.flag_outlined, size: 20),
-                    onPressed: () => showReportSheet(context, type: 'review', id: r['id'] as String, title: 'Report this review'),
+                    onPressed: () => showReportSheet(context, type: 'review', id: r['id'] as String, title: words.eventAboutTabReportThisReview),
                   ),
           ),
       ],
@@ -284,7 +284,7 @@ class _Stars extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '$rating out of 5 stars',
+        label: words.eventAboutTabOutOf5Stars(rating),
         excludeSemantics: true,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 1; i <= 5; i++) Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, size: size, color: const Color(0xFFC77A00)),
@@ -318,7 +318,7 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
     final ok = await runWithFeedback(
       context,
       () => ref.read(eventRepositoryProvider).saveReview(widget.event.id, ref.read(currentUserIdProvider)!, rating: _rating, body: _body.text, existingId: widget.existing?['id'] as String?),
-      done: 'Thanks for the review.',
+      done: words.eventAboutTabThanksForTheReview,
     );
     if (ok) {
       ref.invalidate(_reviewsProvider(widget.event.id));
@@ -333,13 +333,13 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('How was it?', style: AppTheme.display(24)),
+            Text(words.eventAboutTabHowWasIt, style: AppTheme.display(24)),
             Text(widget.event.title, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             const SizedBox(height: BsSpace.md),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               for (var i = 1; i <= 5; i++)
                 IconButton(
-                  tooltip: i == 1 ? '1 star' : '$i stars',
+                  tooltip: words.eventAboutTabStars(i),
                   isSelected: i <= _rating,
                   iconSize: 36,
                   color: const Color(0xFFC77A00),
@@ -348,9 +348,9 @@ class _ReviewSheetState extends ConsumerState<_ReviewSheet> {
                 ),
             ]),
             const SizedBox(height: BsSpace.md),
-            TextField(controller: _body, minLines: 3, maxLines: 6, maxLength: 2000, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(hintText: 'What should others know? (optional)')),
+            TextField(controller: _body, minLines: 3, maxLines: 6, maxLength: 2000, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(hintText: words.eventAboutTabWhatShouldOthersKnowOptional)),
             const SizedBox(height: BsSpace.md),
-            FilledButton(onPressed: _rating == 0 || _busy ? null : _save, child: const Text('Post review')),
+            FilledButton(onPressed: _rating == 0 || _busy ? null : _save, child: Text(words.eventAboutTabPostReview)),
           ],
         ),
       );

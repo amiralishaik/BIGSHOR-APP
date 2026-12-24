@@ -11,6 +11,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'host_math.dart';
 import 'organizer_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 class _ToolPage extends StatelessWidget {
   const _ToolPage({required this.title, required this.children});
@@ -78,36 +79,36 @@ class _PayoutScreenState extends ConsumerState<PayoutScreen> {
         );
     final e = price == null || tickets == null ? null : estimatePayout(pricePaise: price, tickets: tickets, rates: rates);
     final even = price == null || cost == null || cost == 0 ? null : breakEvenTickets(costPaise: cost, pricePaise: price, rates: rates);
-    return _ToolPage(title: 'Payout estimator', children: [
-      field(_price, 'Ticket price', prefix: '₹ '),
-      field(_count, 'Tickets sold'),
+    return _ToolPage(title: words.hostToolsPayoutEstimator, children: [
+      field(_price, words.hostToolsTicketPrice, prefix: '₹ '),
+      field(_count, words.hostToolsTicketsSold),
       if (e == null)
-        const Text('Enter a price and a number of tickets.')
+        Text(words.hostToolsEnterAPriceAndA)
       else
         Card(
           child: Padding(
             padding: const EdgeInsets.all(BsSpace.lg),
             child: Column(children: [
-              _Sum('Ticket sales', money(e.gross)),
-              _Sum('BIGSHOR fee (${percent(rates.commissionBps)})', '−${money(e.commission)}'),
-              if (e.tds > 0) _Sum('Tax deducted at source (${percent(rates.tdsBps)})', '−${money(e.tds)}'),
+              _Sum(words.hostToolsTicketSales, money(e.gross)),
+              _Sum(words.hostToolsBigshorFee(percent(rates.commissionBps)), '−${money(e.commission)}'),
+              if (e.tds > 0) _Sum(words.hostToolsTaxDeductedAtSource(percent(rates.tdsBps)), '−${money(e.tds)}'),
               const Divider(),
-              _Sum('You receive', money(e.net), strong: true),
+              _Sum(words.hostToolsYouReceive, money(e.net), strong: true),
               const SizedBox(height: BsSpace.sm),
-              _Sum('Each buyer pays, with the booking fee', money(e.buyerPays)),
+              _Sum(words.hostToolsEachBuyerPaysWithThe, money(e.buyerPays)),
             ]),
           ),
         ),
-      field(_cost, 'What the event costs you (optional)', prefix: '₹ '),
+      field(_cost, words.hostToolsWhatTheEventCostsYou, prefix: '₹ '),
       if (cost != null && cost > 0)
         Semantics(
           liveRegion: true,
           child: Text(
-            even == null ? 'Free tickets can\'t cover costs.' : '${plural(even, 'ticket')} at this price cover your costs.',
+            even == null ? words.hostToolsFreeTicketsCantCoverCosts : words.hostToolsTicketsAtThisPriceCover(even, formatCount(even)),
             style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
-      const Text('This is an estimate. Refunds and promo codes lower it, and fees or taxes can change. Ask your accountant about GST.'),
+      Text(words.hostToolsThisIsAnEstimateRefunds),
     ]);
   }
 }
@@ -134,21 +135,21 @@ class _DoorPlannerScreenState extends State<DoorPlannerScreen> {
   Widget build(BuildContext context) {
     final guests = int.tryParse(_guests.text) ?? 0;
     final phones = scannersNeeded(guests: guests, minutes: _minutes.round());
-    return _ToolPage(title: 'Door planner', children: [
+    return _ToolPage(title: words.hostToolsDoorPlanner, children: [
       TextField(
         controller: _guests,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(labelText: 'Guests you expect'),
+        decoration: InputDecoration(labelText: words.hostToolsGuestsYouExpect),
       ),
-      Text('Most of them arrive within ${_minutes.round()} minutes'),
-      Slider(value: _minutes, min: 10, max: 120, divisions: 11, label: '${_minutes.round()} min', onChanged: (v) => setState(() => _minutes = v)),
+      Text(words.hostToolsMostOfThemArriveWithin(_minutes.round())),
+      Slider(value: _minutes, min: 10, max: 120, divisions: 11, label: words.hostToolsMin(_minutes.round()), onChanged: (v) => setState(() => _minutes = v)),
       if (guests > 0) ...[
-        Semantics(liveRegion: true, child: Text('Use ${plural(phones, 'phone')} to scan', style: AppTheme.display(28))),
-        Text('The queue clears in about ${minutesToClear(guests: guests, scanners: phones)} minutes.${phones < 2 ? '' : ' With one phone fewer it takes ${minutesToClear(guests: guests, scanners: phones - 1)}.'}'),
+        Semantics(liveRegion: true, child: Text(words.hostToolsUsePhonesToScan(phones, formatCount(phones)), style: AppTheme.display(28))),
+        Text(words.hostToolsTheQueueClearsInAbout(minutesToClear(guests: guests, scanners: phones), phones < 2 ? '' : words.hostToolsWithOnePhoneFewerIt(minutesToClear(guests: guests, scanners: phones - 1)))),
       ],
-      const Text('This counts on ten people a minute for each phone, with tickets open and ready. Bring a power bank for every phone, and put one extra person beside the queue for ticket problems.'),
+      Text(words.hostToolsThisCountsOnTenPeople),
     ]);
   }
 }
@@ -167,18 +168,18 @@ class ChecklistScreen extends ConsumerWidget {
     final done = {for (final d in all) if (d.startsWith('$key:')) d.substring(key.length + 1)};
     final plan = startsAt == null ? null : {for (final t in planFor(startsAt!, done)) t.id: t};
     final late = plan?.values.where((t) => t.late).length ?? 0;
-    String when(int days) => days > 1 ? '$days days before' : days == 1 ? 'The day before' : days == 0 ? 'On the day' : '${plural(-days, 'day')} after';
+    String when(int days) => days > 1 ? words.hostToolsDaysBefore(days) : days == 1 ? words.hostToolsTheDayBefore : days == 0 ? words.hostToolsOnTheDay : words.hostToolsDaysAfter(-days, formatCount(-days));
     int? last;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Planning checklist'),
+        title: Text(words.hostToolsPlanningChecklist),
         actions: [
           IconButton(
-            tooltip: 'Share the list',
+            tooltip: words.hostToolsShareTheList,
             icon: const Icon(Icons.ios_share_rounded),
             onPressed: () => shareTextFrom(
               context,
-              [title ?? 'Event checklist', for (final t in BsContent.checklist) '${done.contains(t.id) ? '✓' : '○'} ${t.task} (${plan == null ? when(t.daysBefore).toLowerCase() : formatDay(plan[t.id]!.due)})'].join('\n'),
+              [title ?? words.hostToolsEventChecklist, for (final t in BsContent.checklist) '${done.contains(t.id) ? '✓' : '○'} ${t.task} (${plan == null ? when(t.daysBefore).toLowerCase() : formatDay(plan[t.id]!.due)})'].join('\n'),
             ),
           ),
         ],
@@ -192,8 +193,8 @@ class ChecklistScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(BsSpace.lg),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
                   if (title != null) Text(title!, style: AppTheme.display(24)),
-                  Text(['${done.length} of ${BsContent.checklist.length} done', if (late > 0) '$late late'].join(' · ')),
-                  LinearProgressIndicator(value: done.length / BsContent.checklist.length, minHeight: 8, borderRadius: BorderRadius.circular(4), semanticsLabel: 'Checklist progress'),
+                  Text([words.hostToolsOfDone(done.length, BsContent.checklist.length), if (late > 0) words.hostToolsLate(late)].join(' · ')),
+                  LinearProgressIndicator(value: done.length / BsContent.checklist.length, minHeight: 8, borderRadius: BorderRadius.circular(4), semanticsLabel: words.hostToolsChecklistProgress),
                 ]),
               ),
               for (final t in BsContent.checklist) ...[
@@ -207,7 +208,7 @@ class ChecklistScreen extends ConsumerWidget {
                   value: done.contains(t.id),
                   onChanged: (_) => ref.read(checklistDoneProvider.notifier).toggle('$key:${t.id}'),
                   title: Text(t.task, style: done.contains(t.id) ? const TextStyle(decoration: TextDecoration.lineThrough) : null),
-                  subtitle: plan?[t.id]?.late ?? false ? Text('Late', style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)) : null,
+                  subtitle: plan?[t.id]?.late ?? false ? Text(words.hostToolsLate2, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)) : null,
                 ),
               ],
             ]),

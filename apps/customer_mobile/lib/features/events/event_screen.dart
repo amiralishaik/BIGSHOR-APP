@@ -28,6 +28,7 @@ import 'event_cover.dart';
 import 'event_filter.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 part 'event_about_tab.dart';
 part 'event_tickets_tab.dart';
@@ -55,9 +56,9 @@ class EventScreen extends ConsumerWidget {
       body: event.hasError && event.error is PostgrestException && (event.error! as PostgrestException).code == 'PGRST116'
           ? EmptyState(
               icon: Icons.event_busy_outlined,
-              title: 'We couldn\'t find this event',
-              message: 'It may have been removed, or the link is wrong.',
-              actionLabel: 'Find events',
+              title: words.eventWeCouldntFindThisEvent,
+              message: words.eventItMayHaveBeenRemoved,
+              actionLabel: words.eventFindEvents,
               onAction: () => context.go('/explore'),
             )
           : AsyncView(value: event, onRetry: () => ref.invalidate(eventProvider(eventId)), builder: (_) => const SizedBox.shrink()),
@@ -99,13 +100,13 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
     final e = widget.event;
     switch (choice) {
       case 'copy':
-        copyText(context, BigshorLinks.event(e.id), 'Link copied.');
+        copyText(context, BigshorLinks.event(e.id), words.eventLinkCopied);
       case 'calendar':
         showCalendarSheet(context, CalendarEntry.of(e), googleLink: calendarLink(e));
       case 'note':
         _editNote(context, ref, e);
       case 'report':
-        showReportSheet(context, type: 'event', id: e.id, title: 'Report this event');
+        showReportSheet(context, type: 'event', id: e.id, title: words.eventReportThisEvent);
     }
   }
 
@@ -142,7 +143,7 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
                 _RoundAction(
                   child: Builder(
                     builder: (context) => IconButton(
-                      tooltip: 'Share',
+                      tooltip: words.eventShare,
                       icon: const Icon(Icons.share_rounded, color: BsLightColors.textPrimary),
                       onPressed: () => shareEvent(context, e),
                     ),
@@ -151,14 +152,14 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
                 const SizedBox(width: BsSpace.sm),
                 _RoundAction(
                   child: PopupMenuButton<String>(
-                    tooltip: 'More',
+                    tooltip: words.eventMore,
                     icon: const Icon(Icons.more_vert_rounded, color: BsLightColors.textPrimary),
                     onSelected: _onMenu,
                     itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'copy', child: Text('Copy link')),
-                      if (!e.isPast && !e.isCancelled) const PopupMenuItem(value: 'calendar', child: Text('Add to calendar')),
-                      const PopupMenuItem(value: 'note', child: Text('Private note')),
-                      const PopupMenuItem(value: 'report', child: Text('Report event')),
+                      PopupMenuItem(value: 'copy', child: Text(words.eventCopyLink)),
+                      if (!e.isPast && !e.isCancelled) PopupMenuItem(value: 'calendar', child: Text(words.eventAddToCalendar)),
+                      PopupMenuItem(value: 'note', child: Text(words.eventPrivateNote)),
+                      PopupMenuItem(value: 'report', child: Text(words.eventReportEvent)),
                     ],
                   ),
                 ),
@@ -228,7 +229,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final where = event.isOnline ? 'Online event' : event.placeLine;
+    final where = event.isOnline ? words.eventOnlineEvent : event.placeLine;
     return Padding(
       padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.lg, BsSpace.lg, BsSpace.sm),
       child: Column(
@@ -241,7 +242,7 @@ class _Header extends StatelessWidget {
             [
               formatEventRange(event.startsAt, event.endsAt),
               if (where.isNotEmpty) where,
-              if (event.organizerName != null) 'by ${event.organizerName}',
+              if (event.organizerName != null) words.eventBy(event.organizerName),
             ].join(' · '),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
@@ -273,12 +274,12 @@ class _TabsHeader extends SliverPersistentHeaderDelegate {
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         padding: const EdgeInsets.symmetric(horizontal: BsSpace.md),
-        tabs: const [
-          Tab(text: 'About'),
-          Tab(text: 'Tickets'),
-          Tab(text: 'People'),
-          Tab(text: 'Feed'),
-          Tab(text: 'Chat'),
+        tabs: [
+          Tab(text: words.eventAbout),
+          Tab(text: words.eventTickets),
+          Tab(text: words.eventPeople),
+          Tab(text: words.eventFeed),
+          Tab(text: words.eventChat),
         ],
       ),
     ),
@@ -301,18 +302,18 @@ class _BookingBar extends StatelessWidget {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final sale = event.saleState;
     final (title, subtitle) = switch (sale) {
-      _ when going && sale != SaleState.cancelled && sale != SaleState.ended => ('You\'re going', 'Your tickets are in the wallet'),
-      SaleState.onSale => (_priceRange(event), event.ticketsLeft <= 10 ? 'Only ${plural(event.ticketsLeft, 'ticket')} left' : _saleEnds(event)),
-      SaleState.cancelled => ('Cancelled', 'Everyone who booked gets a full refund'),
-      SaleState.ended => ('This event has ended', formatEventDate(event.startsAt)),
-      SaleState.soldOut => ('Sold out', 'Save it in case tickets come back'),
-      SaleState.over => ('Booking closed', 'Ticket sales have ended'),
-      SaleState.notStarted => ('On sale soon', 'From ${formatEventDate(_firstSale(event))}'),
+      _ when going && sale != SaleState.cancelled && sale != SaleState.ended => (words.eventYoureGoing, words.eventYourTicketsAreInThe),
+      SaleState.onSale => (_priceRange(event), event.ticketsLeft <= 10 ? words.eventOnlyTicketsLeft(event.ticketsLeft, formatCount(event.ticketsLeft)) : _saleEnds(event)),
+      SaleState.cancelled => (words.eventCancelled, words.eventEveryoneWhoBookedGetsA),
+      SaleState.ended => (words.eventThisEventHasEnded, formatEventDate(event.startsAt)),
+      SaleState.soldOut => (words.eventSoldOut, words.eventSaveItInCaseTickets),
+      SaleState.over => (words.eventBookingClosed, words.eventTicketSalesHaveEnded),
+      SaleState.notStarted => (words.eventOnSaleSoon, words.eventFrom(formatEventDate(_firstSale(event)))),
     };
     final action = going && sale != SaleState.cancelled && sale != SaleState.ended
-        ? FilledButton(onPressed: () => context.go('/tickets'), child: const Text('My tickets'))
+        ? FilledButton(onPressed: () => context.go('/tickets'), child: Text(words.eventMyTickets))
         : sale == SaleState.onSale
-            ? FilledButton(onPressed: onBook, child: const Text('Book'))
+            ? FilledButton(onPressed: onBook, child: Text(words.eventBook))
             : null;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -343,15 +344,15 @@ class _BookingBar extends StatelessWidget {
   /// "₹499", or "₹499 to ₹1,499" when ticket types differ.
   static String _priceRange(EventSummary e) {
     final prices = [for (final t in e.tiers) if (t.onSale) t.pricePaise]..sort();
-    return prices.first == prices.last ? formatPaise(prices.first) : '${formatPaise(prices.first)} to ${formatPaise(prices.last)}';
+    return prices.first == prices.last ? formatPaise(prices.first) : words.eventTo(formatPaise(prices.first), formatPaise(prices.last));
   }
 
   /// When booking closes, if that is within a week. Otherwise a plain line about fees.
   static String _saleEnds(EventSummary e) {
     final ends = [for (final t in e.tiers) if (t.onSale) t.salesEnd ?? e.startsAt]..sort();
     final last = ends.last;
-    if (last.difference(DateTime.now()) < const Duration(days: 7)) return 'Booking closes ${formatEventDate(last)}';
-    return e.tiers.any((t) => t.onSale && t.pricePaise > 0) ? 'Plus a booking fee' : 'No booking fee';
+    if (last.difference(DateTime.now()) < const Duration(days: 7)) return words.eventBookingCloses(formatEventDate(last));
+    return e.tiers.any((t) => t.onSale && t.pricePaise > 0) ? words.eventPlusABookingFee : words.eventNoBookingFee;
   }
 
   static DateTime _firstSale(EventSummary e) =>

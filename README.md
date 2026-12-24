@@ -22,7 +22,7 @@ See [docs/README.md](docs/README.md) for how the code maps to it.
 | `packages/design_system` | Theme, fonts and reusable widgets |
 | `packages/shared_models` | Data classes |
 | `packages/api_client` | How the apps reach the server: Supabase today, the Firebase API from milestone 2 |
-| `packages/localization` | Help and guide text for the apps, generated from `packages/content` |
+| `packages/localization` | Every word the apps show: screen text in `lib/l10n/app_en.arb` (run `flutter gen-l10n` there after a change), help and guides generated from `packages/content` |
 | `backend` | The Firebase and Cloud SQL foundation. Not deployed; see [backend/README.md](backend/README.md) |
 | `packages/design-tokens` | Colours, spacing and type in one JSON file, generated into Dart and CSS |
 | `scripts` | Test runners (database tests, 500-buyer oversell test) |

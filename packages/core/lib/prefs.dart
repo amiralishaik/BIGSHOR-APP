@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// On-device storage, set in main(). Null in tests, where nothing is remembered.
 final prefsProvider = Provider<SharedPreferences?>((_) => null);
@@ -158,13 +159,18 @@ typedef TextMapPrefProvider = NotifierProvider<TextMapPref, Map<String, String>>
 
 /// How much bigger to make text, on top of the phone's own setting.
 enum TextSize {
-  normal('Normal', 1),
-  large('Large', 1.15),
-  larger('Larger', 1.3),
-  largest('Largest', 1.5);
+  normal(1),
+  large(1.15),
+  larger(1.3),
+  largest(1.5);
 
-  const TextSize(this.label, this.factor);
-  final String label;
+  const TextSize(this.factor);
+  String get label => switch (this) {
+        TextSize.normal => words.prefsNormal,
+        TextSize.large => words.prefsLarge,
+        TextSize.larger => words.prefsLarger,
+        TextSize.largest => words.prefsLargest,
+      };
   final double factor;
 }
 
@@ -184,13 +190,18 @@ class TextSizeNotifier extends Notifier<TextSize> {
 
 /// The tab the app opens on.
 enum StartTab {
-  home('Home', '/home'),
-  explore('Explore', '/explore'),
-  tickets('Tickets', '/tickets'),
-  connect('Connect', '/connect');
+  home('/home'),
+  explore('/explore'),
+  tickets('/tickets'),
+  connect('/connect');
 
-  const StartTab(this.label, this.path);
-  final String label;
+  const StartTab(this.path);
+  String get label => switch (this) {
+        StartTab.home => words.prefsHome,
+        StartTab.explore => words.prefsExplore,
+        StartTab.tickets => words.prefsTickets,
+        StartTab.connect => words.prefsConnect,
+      };
   final String path;
 }
 

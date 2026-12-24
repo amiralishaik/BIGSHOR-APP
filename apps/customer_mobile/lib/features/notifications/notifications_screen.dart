@@ -7,6 +7,7 @@ import 'package:bigshor_api_client/supabase.dart';
 import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
+import 'package:bigshor_localization/words.dart';
 
 final notificationsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final me = ref.watch(currentUserIdProvider);
@@ -20,50 +21,50 @@ final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificatio
 ({IconData icon, String title, String? body, String? route}) describeNotification(String kind, Map<String, dynamic> p) {
   final event = p['event_id'] as String?;
   final eventRoute = event == null ? null : '/e/$event';
-  final eventTitle = (p['title'] as String?) ?? 'your event';
-  final name = (p['name'] as String?) ?? 'Someone';
+  final eventTitle = (p['title'] as String?) ?? words.notificationsYourEvent;
+  final name = (p['name'] as String?) ?? words.notificationsSomeone;
   return switch (kind) {
-    'booking_confirmed' => (icon: Icons.confirmation_number_rounded, title: 'Booking confirmed', body: 'Your tickets are ready.', route: '/tickets'),
-    'event_cancelled' => (icon: Icons.event_busy_rounded, title: '$eventTitle was cancelled', body: 'You get a full refund automatically. ${p['reason'] ?? ''}'.trim(), route: '/orders'),
+    'booking_confirmed' => (icon: Icons.confirmation_number_rounded, title: words.notificationsBookingConfirmed, body: words.notificationsYourTicketsAreReady, route: '/tickets'),
+    'event_cancelled' => (icon: Icons.event_busy_rounded, title: words.notificationsWasCancelled(eventTitle), body: words.notificationsYouGetAFullRefund(p['reason'] ?? '').trim(), route: '/orders'),
     'event_updated' => (
       icon: Icons.update_rounded,
-      title: '$eventTitle has changed',
+      title: words.notificationsHasChanged(eventTitle),
       body: [
-        if (p['time_changed'] == true && p['starts_at'] != null) 'New time: ${formatEventDate(DateTime.parse(p['starts_at'] as String))}.',
-        if (p['place_changed'] == true) 'The place has changed.',
+        if (p['time_changed'] == true && p['starts_at'] != null) words.notificationsNewTime(formatEventDate(DateTime.parse(p['starts_at'] as String))),
+        if (p['place_changed'] == true) words.notificationsThePlaceHasChanged,
       ].join(' '),
       route: eventRoute,
     ),
     'announcement' => (icon: Icons.campaign_rounded, title: eventTitle, body: p['body'] as String?, route: eventRoute),
     'refund_processed' => (
       icon: Icons.currency_rupee_rounded,
-      title: 'Refund sent',
-      body: '${formatPaise((p['amount_paise'] as int?) ?? 0, freeLabel: false)} is on its way to you.',
+      title: words.notificationsRefundSent,
+      body: words.notificationsIsOnItsWayTo(formatPaise((p['amount_paise'] as int?) ?? 0, freeLabel: false)),
       route: '/orders',
     ),
-    'connection_request' => (icon: Icons.person_add_alt_rounded, title: '$name wants to connect', body: null, route: '/connect'),
-    'connection_accepted' => (icon: Icons.people_rounded, title: '$name accepted your request', body: 'You can message each other now.', route: '/connect'),
-    'organizer_verified' => (icon: Icons.verified_rounded, title: 'Your organizer page is verified', body: 'Payouts are on.', route: '/host'),
-    'organizer_rejected' => (icon: Icons.error_outline_rounded, title: 'Your organizer details need a fix', body: p['note'] as String?, route: '/host'),
-    'event_approved' => (icon: Icons.check_circle_rounded, title: '$eventTitle is live', body: null, route: eventRoute),
+    'connection_request' => (icon: Icons.person_add_alt_rounded, title: words.notificationsWantsToConnect(name), body: null, route: '/connect'),
+    'connection_accepted' => (icon: Icons.people_rounded, title: words.notificationsAcceptedYourRequest(name), body: words.notificationsYouCanMessageEachOther, route: '/connect'),
+    'organizer_verified' => (icon: Icons.verified_rounded, title: words.notificationsYourOrganizerPageIsVerified, body: words.notificationsPayoutsAreOn, route: '/host'),
+    'organizer_rejected' => (icon: Icons.error_outline_rounded, title: words.notificationsYourOrganizerDetailsNeedA, body: p['note'] as String?, route: '/host'),
+    'event_approved' => (icon: Icons.check_circle_rounded, title: words.notificationsIsLive(eventTitle), body: null, route: eventRoute),
     'event_changes_requested' => (
       icon: Icons.error_outline_rounded,
-      title: '$eventTitle needs changes',
+      title: words.notificationsNeedsChanges(eventTitle),
       body: (p['note'] ?? p['reason']) as String?,
       route: event == null ? '/host' : '/host/event/$event',
     ),
-    'question_asked' => (icon: Icons.help_outline_rounded, title: 'New question about $eventTitle', body: p['body'] as String?, route: event == null ? '/host' : '/host/event/$event'),
-    'question_answered' => (icon: Icons.question_answer_outlined, title: 'Your question about $eventTitle was answered', body: p['body'] as String?, route: eventRoute),
-    'organizer_new_event' => (icon: Icons.celebration_rounded, title: 'New event: $eventTitle', body: 'From an organizer you follow.', route: eventRoute),
-    _ => (icon: Icons.notifications_rounded, title: (p['title'] as String?) ?? 'News from BIGSHOR', body: p['body'] as String?, route: eventRoute),
+    'question_asked' => (icon: Icons.help_outline_rounded, title: words.notificationsNewQuestionAbout(eventTitle), body: p['body'] as String?, route: event == null ? '/host' : '/host/event/$event'),
+    'question_answered' => (icon: Icons.question_answer_outlined, title: words.notificationsYourQuestionAboutWasAnswered(eventTitle), body: p['body'] as String?, route: eventRoute),
+    'organizer_new_event' => (icon: Icons.celebration_rounded, title: words.notificationsNewEvent(eventTitle), body: words.notificationsFromAnOrganizerYouFollow, route: eventRoute),
+    _ => (icon: Icons.notifications_rounded, title: (p['title'] as String?) ?? words.notificationsNewsFromBigshor, body: p['body'] as String?, route: eventRoute),
   };
 }
 
 /// The groups people filter by. Everything that isn't about people or hosting is about their events.
 String notificationGroup(String kind) => switch (kind) {
-  'connection_request' || 'connection_accepted' => 'People',
-  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' || 'question_asked' => 'Hosting',
-  _ => 'Events',
+  'connection_request' || 'connection_accepted' => words.notificationsPeople,
+  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' || 'question_asked' => words.notificationsHosting,
+  _ => words.notificationsEvents,
 };
 
 /// The heading a notification sits under: Today, Yesterday, This week or Earlier.
@@ -71,12 +72,12 @@ String notificationDay(DateTime at, {DateTime? now}) {
   final n = now ?? DateTime.now(), local = at.toLocal();
   final days = DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(local.year, local.month, local.day)).inDays;
   return days <= 0
-      ? 'Today'
+      ? words.notificationsToday
       : days == 1
-      ? 'Yesterday'
+      ? words.notificationsYesterday
       : days < 7
-      ? 'This week'
-      : 'Earlier';
+      ? words.notificationsThisWeek
+      : words.notificationsEarlier;
 }
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -118,14 +119,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (value.hasValue) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _markRead(value.value!) : null);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(title: Text(words.notificationsNotifications)),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notificationsProvider.future),
         child: AsyncView(
           value: value,
           onRetry: () => ref.invalidate(notificationsProvider),
           isEmpty: (l) => l.isEmpty,
-          empty: const EmptyState(icon: Icons.notifications_none_rounded, title: 'You\'re all caught up', message: 'Bookings, event changes and connection requests show up here.'),
+          empty: EmptyState(icon: Icons.notifications_none_rounded, title: words.notificationsYoureAllCaughtUp, message: words.notificationsBookingsEventChangesAndConnection),
           builder: (all) {
             final groups = {for (final n in all) notificationGroup(n['kind'] as String)};
             final list = _group == null ? all : all.where((n) => notificationGroup(n['kind'] as String) == _group).toList();

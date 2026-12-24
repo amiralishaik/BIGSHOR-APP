@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bigshor_core/format.dart';
 import 'package:bigshor_design_system/haptics.dart';
+import 'package:bigshor_localization/words.dart';
 import 'package:bigshor_core/prefs.dart';
 import 'core/router.dart';
 import 'package:bigshor_design_system/theme/app_theme.dart';
@@ -26,8 +27,14 @@ class BigshorApp extends ConsumerWidget {
       highContrastTheme: AppTheme.light(highContrast: true),
       highContrastDarkTheme: AppTheme.dark(highContrast: true),
       themeMode: ref.watch(themeModeProvider),
+      // English is the only language so far. Another one is a new app_xx.arb in packages/localization.
+      localizationsDelegates: const [BsWords.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: BsWords.supportedLocales,
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => ReadingSettings(textFactor: textFactor, still: still, child: child!),
+      builder: (context, child) {
+        words = BsWords.of(context);
+        return ReadingSettings(textFactor: textFactor, still: still, child: child!);
+      },
     );
   }
 }

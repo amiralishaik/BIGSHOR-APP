@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bigshor_core/links.dart';
 import '../theme/tokens.g.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// A piece of text, with the web address it points to when it is one.
 typedef TextPart = ({String text, String? url});
@@ -88,7 +89,7 @@ class _LinkedTextState extends State<LinkedText> {
           TextButton(
             style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: BsSpace.xs)),
             onPressed: () => setState(() => _open = !_open),
-            child: Text(_open ? 'Show less' : 'Read more'),
+            child: Text(_open ? words.linkedTextShowLess : words.linkedTextReadMore),
           ),
         ],
       );

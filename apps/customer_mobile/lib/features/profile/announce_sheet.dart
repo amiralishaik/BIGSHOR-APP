@@ -7,6 +7,7 @@ import 'package:bigshor_design_system/theme/app_theme.dart';
 import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import '../events/event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Organizers write to everyone with a ticket. It shows on the event's feed and as a notification.
 Future<void> showAnnounceSheet(BuildContext context, Map<String, dynamic> event) => showModalBottomSheet<void>(
@@ -46,7 +47,7 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
     final ok = await runWithFeedback(
       context,
       () => ref.read(eventRepositoryProvider).announce(widget.event['id'] as String, ref.read(currentUserIdProvider)!, _title.text, _body.text),
-      done: 'Sent to everyone with a ticket.',
+      done: words.announceSentToEveryoneWithA,
     );
     if (ok) return nav.pop();
     if (mounted) setState(() => _busy = false);
@@ -59,8 +60,8 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: BsSpace.md,
           children: [
-            Text('Message ticket holders', style: AppTheme.display(24)),
-            Text('Goes to everyone with a ticket for ${widget.event['title']}.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            Text(words.announceMessageTicketHolders, style: AppTheme.display(24)),
+            Text(words.announceGoesToEveryoneWithA(widget.event['title']), style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(spacing: BsSpace.sm, children: [
@@ -79,7 +80,7 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
               maxLength: 120,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Title', hintText: 'Doors open at 6', counterText: ''),
+              decoration: InputDecoration(labelText: words.announceTitle, hintText: words.announceDoorsOpenAt6, counterText: ''),
             ),
             TextField(
               controller: _body,
@@ -88,10 +89,10 @@ class _AnnounceSheetState extends ConsumerState<_AnnounceSheet> {
               maxLength: 2000,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Message'),
+              decoration: InputDecoration(labelText: words.announceMessage),
             ),
-            if (_hasBlanks) Text('Fill in the parts in [brackets] before you send.', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            FilledButton(onPressed: _ready && !_hasBlanks ? _send : null, child: const Text('Send')),
+            if (_hasBlanks) Text(words.announceFillInThePartsIn, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            FilledButton(onPressed: _ready && !_hasBlanks ? _send : null, child: Text(words.announceSend)),
           ],
         ),
       );

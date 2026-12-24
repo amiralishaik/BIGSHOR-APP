@@ -12,6 +12,7 @@ import 'package:bigshor_core/links.dart';
 import 'package:bigshor_design_system/theme/app_theme.dart';
 import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Username + password, or phone / email + one-time code.
 /// Phone needs an SMS provider in Supabase; email works on the free plan.
@@ -51,8 +52,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Future<void> _signInWithUsername() async {
     final username = _username.text.trim();
-    if (username.isEmpty) return setState(() => _error = 'Enter your username');
-    if (_secret.text.isEmpty) return setState(() => _error = 'Enter your password');
+    if (username.isEmpty) return setState(() => _error = words.signInEnterYourUsername);
+    if (_secret.text.isEmpty) return setState(() => _error = words.signInEnterYourPassword);
     await _run(() => ref
         .read(supabaseProvider)
         .auth
@@ -81,16 +82,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _sendCode() async {
     if (_useEmail) {
       final email = _email.text.trim();
-      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return setState(() => _error = 'Enter a valid email address');
-      if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
+      if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) return setState(() => _error = words.signInEnterAValidEmailAddress);
+      if (!_agreed) return setState(() => _error = words.signInPleaseConfirmYouAre18);
       return _run(() async {
         await ref.read(supabaseProvider).auth.signInWithOtp(email: email);
         _codeSent(email);
       });
     }
     final phone = normalizeIndianPhone(_phone.text);
-    if (phone == null) return setState(() => _error = 'Enter a 10-digit Indian mobile number');
-    if (!_agreed) return setState(() => _error = 'Please confirm you are 18 or older and accept the terms');
+    if (phone == null) return setState(() => _error = words.signInEnterA10DigitIndian);
+    if (!_agreed) return setState(() => _error = words.signInPleaseConfirmYouAre18);
     await _run(() async {
       await ref.read(supabaseProvider).auth.signInWithOtp(phone: phone);
       _codeSent(phone);
@@ -100,7 +101,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _verify() async {
     final auth = ref.read(supabaseProvider).auth;
     final token = _code.text.trim();
-    if (token.length < 6) return setState(() => _error = 'Enter the whole code');
+    if (token.length < 6) return setState(() => _error = words.signInEnterTheWholeCode);
     await _run(() => _useEmail
         ? auth.verifyOTP(type: OtpType.email, email: _sentTo!, token: token)
         : auth.verifyOTP(type: OtpType.sms, phone: _sentTo!, token: token));
@@ -141,14 +142,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             const SizedBox(height: BsSpace.xl),
             Text('BIGSHOR', style: AppTheme.display(BsFontSize.display, color: theme.colorScheme.primary)),
             const SizedBox(height: BsSpace.xs),
-            Text('Life, Connected.', style: theme.textTheme.titleLarge),
+            Text(words.signInLifeConnected, style: theme.textTheme.titleLarge),
             const SizedBox(height: BsSpace.xxl),
             if (_sentTo == null) ...[
               SegmentedButton<_Method>(
-                segments: const [
-                  ButtonSegment(value: _Method.username, label: Text('Username', maxLines: 1)),
-                  ButtonSegment(value: _Method.phone, label: Text('Phone', maxLines: 1)),
-                  ButtonSegment(value: _Method.email, label: Text('Email', maxLines: 1)),
+                segments: [
+                  ButtonSegment(value: _Method.username, label: Text(words.signInUsername, maxLines: 1)),
+                  ButtonSegment(value: _Method.phone, label: Text(words.signInPhone, maxLines: 1)),
+                  ButtonSegment(value: _Method.email, label: Text(words.signInEmail, maxLines: 1)),
                 ],
                 selected: {_method},
                 showSelectedIcon: false,
@@ -165,7 +166,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   textCapitalization: TextCapitalization.none,
                   autofillHints: const [AutofillHints.username],
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(labelText: 'Username'),
+                  decoration: InputDecoration(labelText: words.signInUsername),
                 ),
                 const SizedBox(height: BsSpace.md),
                 TextField(
@@ -177,16 +178,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _busy ? null : _signInWithUsername(),
                   decoration: InputDecoration(
-                    labelText: 'Password',
+                    labelText: words.signInPassword,
                     suffixIcon: IconButton(
-                      tooltip: _hideSecret ? 'Show password' : 'Hide password',
+                      tooltip: _hideSecret ? words.signInShowPassword : words.signInHidePassword,
                       icon: Icon(_hideSecret ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                       onPressed: () => setState(() => _hideSecret = !_hideSecret),
                     ),
                   ),
                 ),
                 const SizedBox(height: BsSpace.lg),
-                FilledButton(onPressed: _busy ? null : _signInWithUsername, child: const Text('Sign in')),
+                FilledButton(onPressed: _busy ? null : _signInWithUsername, child: Text(words.signInSignIn)),
               ] else ...[
                 if (_useEmail)
                   TextField(
@@ -195,20 +196,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'Email address'),
+                    decoration: InputDecoration(labelText: words.signInEmailAddress),
                   )
                 else
                   TextField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
                     autofillHints: const [AutofillHints.telephoneNumberNational],
-                    decoration: const InputDecoration(labelText: 'Mobile number', prefixText: '+91 '),
+                    decoration: InputDecoration(labelText: words.signInMobileNumber, prefixText: '+91 '),
                   ),
                 if (_useEmail)
                   if (emailFix(_email.text) case final fixed?)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(onPressed: () => setState(() => _email.text = fixed), child: Text('Did you mean $fixed?')),
+                      child: TextButton(onPressed: () => setState(() => _email.text = fixed), child: Text(words.signInDidYouMean(fixed))),
                     ),
                 const SizedBox(height: BsSpace.md),
                 CheckboxListTile(
@@ -216,14 +217,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   onChanged: (v) => setState(() => _agreed = v ?? false),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
-                  title: const Text('I am 18 or older and accept the Terms, Privacy Policy and Community Guidelines'),
+                  title: Text(words.signInIAm18OrOlder),
                 ),
                 const _LegalLinks(),
                 const SizedBox(height: BsSpace.md),
-                FilledButton(onPressed: _busy ? null : _sendCode, child: const Text('Send code')),
+                FilledButton(onPressed: _busy ? null : _sendCode, child: Text(words.signInSendCode)),
               ],
             ] else ...[
-              Text('Enter the code sent to $_sentTo'),
+              Text(words.signInEnterTheCodeSentTo(_sentTo)),
               const SizedBox(height: BsSpace.md),
               TextField(
                 controller: _code,
@@ -232,13 +233,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 autofillHints: const [AutofillHints.oneTimeCode],
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
                 onSubmitted: (_) => _busy ? null : _verify(),
-                decoration: const InputDecoration(labelText: 'Code'),
+                decoration: InputDecoration(labelText: words.signInCode),
               ),
               const SizedBox(height: BsSpace.lg),
-              FilledButton(onPressed: _busy ? null : _verify, child: const Text('Continue')),
+              FilledButton(onPressed: _busy ? null : _verify, child: Text(words.signInContinue)),
               TextButton(
                 onPressed: _busy || _resendIn > 0 ? null : _sendCode,
-                child: Text(_resendIn > 0 ? 'Send a new code in $_resendIn s' : 'Send a new code'),
+                child: Text(_resendIn > 0 ? words.signInSendANewCodeIn(_resendIn) : words.signInSendANewCode),
               ),
               TextButton(
                 onPressed: _busy
@@ -247,11 +248,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                           _sentTo = null;
                           _error = null;
                         }),
-                child: Text(_useEmail ? 'Use a different email' : 'Use a different number'),
+                child: Text(_useEmail ? words.signInUseADifferentEmail : words.signInUseADifferentNumber),
               ),
             ],
             const SizedBox(height: BsSpace.sm),
-            TextButton(onPressed: () => context.push('/help/a/sign-in-help'), child: const Text('Need help signing in?')),
+            TextButton(onPressed: () => context.push('/help/a/sign-in-help'), child: Text(words.signInNeedHelpSigningIn)),
             if (_error != null) ...[
               const SizedBox(height: BsSpace.md),
               Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: theme.colorScheme.error))),
@@ -301,9 +302,9 @@ class _LegalLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
         children: [
-          TextButton(onPressed: () => openLink(context, BigshorLinks.terms), child: const Text('Terms')),
-          TextButton(onPressed: () => openLink(context, BigshorLinks.privacy), child: const Text('Privacy')),
-          TextButton(onPressed: () => context.push('/guidelines'), child: const Text('Guidelines')),
+          TextButton(onPressed: () => openLink(context, BigshorLinks.terms), child: Text(words.signInTerms)),
+          TextButton(onPressed: () => openLink(context, BigshorLinks.privacy), child: Text(words.signInPrivacy)),
+          TextButton(onPressed: () => context.push('/guidelines'), child: Text(words.signInGuidelines)),
         ],
       );
 }

@@ -9,6 +9,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'tickets_screen.dart' show showSplitSheet;
+import 'package:bigshor_localization/words.dart';
 
 /// Bookings that were paid for, with their refunds. Abandoned checkouts aren't listed.
 final ordersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -26,17 +27,17 @@ final ordersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((r
 
 /// Order status in plain words.
 String orderStatusLabel(String status) => switch (status) {
-      'paid' => 'Paid',
-      'refunded' => 'Refunded',
-      'partially_refunded' => 'Part refunded',
-      'needs_refund' => 'Refund on its way',
-      _ => 'Not completed',
+      'paid' => words.ordersPaid,
+      'refunded' => words.ordersRefunded,
+      'partially_refunded' => words.ordersPartRefunded,
+      'needs_refund' => words.ordersRefundOnItsWay,
+      _ => words.ordersNotCompleted,
     };
 
 String refundStatusLabel(String status) => switch (status) {
-      'processed' => 'Sent to your bank or UPI. It can take 5 to 7 working days to show.',
-      'failed' => 'Delayed. We\'re retrying, and support can help.',
-      _ => 'Being processed.',
+      'processed' => words.ordersSentToYourBankOr,
+      'failed' => words.ordersDelayedWereRetryingAndSupport,
+      _ => words.ordersBeingProcessed,
     };
 
 /// A receipt as plain text, for expenses or a friend. It isn't a tax invoice, and it says so.
@@ -46,19 +47,19 @@ String receiptText(Map<String, dynamic> order) {
   final items = ((order['order_items'] as List?) ?? const []).cast<Map<String, dynamic>>();
   final refunds = ((order['refunds'] as List?) ?? const []).cast<Map<String, dynamic>>();
   return [
-    'BIGSHOR receipt',
-    'Order ${(order['id'] as String).substring(0, 8).toUpperCase()}',
-    'Paid ${formatEventDate(DateTime.parse((order['paid_at'] ?? order['created_at']) as String))}',
+    words.ordersReceiptHeading,
+    words.ordersOrder((order['id'] as String).substring(0, 8).toUpperCase()),
+    words.ordersPaid2(formatEventDate(DateTime.parse((order['paid_at'] ?? order['created_at']) as String))),
     '',
-    (event['title'] as String?) ?? 'Event',
-    for (final i in items) '${i['quantity']} × ${(i['ticket_tiers'] as Map?)?['name'] ?? 'Ticket'}: ${money((i['quantity'] as int) * (i['unit_price_paise'] as int))}',
-    if ((order['discount_paise'] as int) > 0) 'Discount: −${money(order['discount_paise'] as int)}',
-    if ((order['convenience_fee_paise'] as int) > 0) 'Booking fee: ${money(order['convenience_fee_paise'] as int)}',
-    if ((order['fee_tax_paise'] as int) > 0) 'GST on fee: ${money(order['fee_tax_paise'] as int)}',
-    'Total: ${money(order['total_paise'] as int)}',
-    for (final r in refunds) if (r['status'] != 'failed') 'Refund: ${money(r['amount_paise'] as int)}',
+    (event['title'] as String?) ?? words.ordersEvent,
+    for (final i in items) '${i['quantity']} × ${(i['ticket_tiers'] as Map?)?['name'] ?? words.ordersTicket}: ${money((i['quantity'] as int) * (i['unit_price_paise'] as int))}',
+    if ((order['discount_paise'] as int) > 0) words.ordersDiscount(money(order['discount_paise'] as int)),
+    if ((order['convenience_fee_paise'] as int) > 0) words.ordersBookingFee(money(order['convenience_fee_paise'] as int)),
+    if ((order['fee_tax_paise'] as int) > 0) words.ordersGstOnFee(money(order['fee_tax_paise'] as int)),
+    words.ordersTotal(money(order['total_paise'] as int)),
+    for (final r in refunds) if (r['status'] != 'failed') words.ordersRefund(money(r['amount_paise'] as int)),
     '',
-    'This is a payment summary, not a tax invoice.',
+    words.ordersThisIsAPaymentSummary,
   ].join('\n');
 }
 
@@ -87,14 +88,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Orders and refunds')),
+        appBar: AppBar(title: Text(words.ordersOrdersAndRefunds)),
         body: RefreshIndicator(
           onRefresh: () => ref.refresh(ordersProvider.future),
           child: AsyncView(
             value: ref.watch(ordersProvider),
             onRetry: () => ref.invalidate(ordersProvider),
             isEmpty: (l) => l.isEmpty,
-            empty: const EmptyState(icon: Icons.receipt_long_outlined, title: 'No orders yet', message: 'Receipts and refunds for your bookings show up here.'),
+            empty: EmptyState(icon: Icons.receipt_long_outlined, title: words.ordersNoOrdersYet, message: words.ordersReceiptsAndRefundsForYour),
             builder: (all) {
               final list = all.where(_matches).toList();
               final refunded = all.where((o) => o['status'] != 'paid').length;
@@ -106,23 +107,23 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
-                        Text('${plural(all.length, 'order')} · ${formatPaise(netSpentPaise(all), freeLabel: false)} spent after refunds'),
+                        Text(words.ordersOrdersSpentAfterRefunds(all.length, formatCount(all.length), formatPaise(netSpentPaise(all), freeLabel: false))),
                         if (all.length > 5)
                           TextField(
                             onChanged: (v) => setState(() => _find = v),
-                            decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Event or order number'),
+                            decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: words.ordersEventOrOrderNumber),
                           ),
                         if (refunded > 0 && refunded < all.length)
                           Align(
                             alignment: AlignmentDirectional.centerStart,
-                            child: FilterChip(label: Text('With a refund · $refunded'), selected: _refundsOnly, onSelected: (v) => setState(() => _refundsOnly = v)),
+                            child: FilterChip(label: Text(words.ordersWithARefund(refunded)), selected: _refundsOnly, onSelected: (v) => setState(() => _refundsOnly = v)),
                           ),
                       ]),
                     ),
                   ),
-                  if (list.isEmpty) const EmptyState(icon: Icons.search_off_rounded, title: 'No orders match that'),
+                  if (list.isEmpty) EmptyState(icon: Icons.search_off_rounded, title: words.ordersNoOrdersMatchThat),
                   for (final o in list) ContentWidth(child: _OrderCard(order: o)),
-                  Center(child: TextButton(onPressed: () => context.push('/help/topic/refunds'), child: const Text('Help with refunds'))),
+                  Center(child: TextButton(onPressed: () => context.push('/help/topic/refunds'), child: Text(words.ordersHelpWithRefunds))),
                 ],
               );
             },
@@ -158,39 +159,39 @@ class _OrderCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: ExpansionTile(
           shape: const Border(),
-          title: Text((event['title'] as String?) ?? 'Event', maxLines: 2, overflow: TextOverflow.ellipsis),
+          title: Text((event['title'] as String?) ?? words.ordersEvent, maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text('${orderStatusLabel(order['status'] as String)} · ${formatEventDate(paidAt)}'),
           trailing: Text(formatPaise(total), style: theme.textTheme.titleMedium),
           childrenPadding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final i in items) line('${i['quantity']} × ${(i['ticket_tiers'] as Map?)?['name'] ?? 'Ticket'}', (i['quantity'] as int) * (i['unit_price_paise'] as int)),
-            if ((order['discount_paise'] as int) > 0) line('Discount', -(order['discount_paise'] as int)),
-            if ((order['convenience_fee_paise'] as int) > 0) line('Booking fee', order['convenience_fee_paise'] as int),
-            if ((order['fee_tax_paise'] as int) > 0) line('GST on fee', order['fee_tax_paise'] as int),
+            for (final i in items) line('${i['quantity']} × ${(i['ticket_tiers'] as Map?)?['name'] ?? words.ordersTicket}', (i['quantity'] as int) * (i['unit_price_paise'] as int)),
+            if ((order['discount_paise'] as int) > 0) line(words.ordersDiscount2, -(order['discount_paise'] as int)),
+            if ((order['convenience_fee_paise'] as int) > 0) line(words.ordersBookingFee2, order['convenience_fee_paise'] as int),
+            if ((order['fee_tax_paise'] as int) > 0) line(words.ordersGstOnFee2, order['fee_tax_paise'] as int),
             const Divider(),
-            line('Total', total),
+            line(words.ordersTotal2, total),
             for (final r in refunds) ...[
               const SizedBox(height: BsSpace.sm),
-              Text('Refund ${formatPaise(r['amount_paise'] as int, freeLabel: false)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text(words.ordersRefund2(formatPaise(r['amount_paise'] as int, freeLabel: false)), style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(refundStatusLabel(r['status'] as String), style: muted),
             ],
             const SizedBox(height: BsSpace.sm),
             Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.sm, children: [
               ActionChip(
                 avatar: const Icon(Icons.copy_rounded, size: 18),
-                label: Text('Order $reference'),
-                tooltip: 'Copy the order number',
-                onPressed: () => copyText(context, order['id'] as String, 'Order number copied.'),
+                label: Text(words.ordersOrder2(reference)),
+                tooltip: words.ordersCopyTheOrderNumber,
+                onPressed: () => copyText(context, order['id'] as String, words.ordersOrderNumberCopied),
               ),
-              ActionChip(avatar: const Icon(Icons.ios_share_rounded, size: 18), label: const Text('Share receipt'), onPressed: () => shareTextFrom(context, receiptText(order), subject: 'BIGSHOR receipt $reference')),
+              ActionChip(avatar: const Icon(Icons.ios_share_rounded, size: 18), label: Text(words.ordersShareReceipt), onPressed: () => shareTextFrom(context, receiptText(order), subject: words.ordersBigshorReceipt(reference))),
               if (total > 0)
                 ActionChip(
                   avatar: const Icon(Icons.call_split_rounded, size: 18),
-                  label: const Text('Split the cost'),
-                  onPressed: () => showSplitSheet(context, title: (event['title'] as String?) ?? 'the event', totalPaise: (order['subtotal_paise'] as int) - (order['discount_paise'] as int)),
+                  label: Text(words.ordersSplitTheCost),
+                  onPressed: () => showSplitSheet(context, title: (event['title'] as String?) ?? words.ordersTheEvent, totalPaise: (order['subtotal_paise'] as int) - (order['discount_paise'] as int)),
                 ),
-              if (event['id'] != null) ActionChip(avatar: const Icon(Icons.event_rounded, size: 18), label: const Text('Event page'), onPressed: () => context.push('/e/${event['id']}')),
+              if (event['id'] != null) ActionChip(avatar: const Icon(Icons.event_rounded, size: 18), label: Text(words.ordersEventPage), onPressed: () => context.push('/e/${event['id']}')),
             ]),
           ],
         ),

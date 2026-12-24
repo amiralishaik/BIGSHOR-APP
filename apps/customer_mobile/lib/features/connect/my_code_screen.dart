@@ -12,6 +12,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/shape_chip.dart';
+import 'package:bigshor_localization/words.dart';
 
 final _uuid = RegExp(r'^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$');
 
@@ -31,12 +32,12 @@ class MyCodeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('My code')),
+        appBar: AppBar(title: Text(words.myCodeMyCode)),
         body: AsyncView(
           value: ref.watch(myProfileProvider),
           onRetry: () => ref.invalidate(myProfileProvider),
           isEmpty: (p) => p == null,
-          empty: const EmptyState(icon: Icons.qr_code_2_rounded, title: 'Set up your profile first'),
+          empty: EmptyState(icon: Icons.qr_code_2_rounded, title: words.myCodeSetUpYourProfileFirst),
           builder: (p) {
             final link = BigshorLinks.profile(p!['id'] as String);
             return ListView(
@@ -55,18 +56,18 @@ class MyCodeScreen extends ConsumerWidget {
                         child: Column(spacing: BsSpace.md, children: [
                           ShapeAvatar.of(p, size: 72),
                           Text(p['full_name'] as String, textAlign: TextAlign.center, style: AppTheme.display(24, color: BsLightColors.textPrimary)),
-                          AspectRatio(aspectRatio: 1, child: QrImageView(data: link, padding: EdgeInsets.zero, semanticsLabel: 'QR code for your profile')),
+                          AspectRatio(aspectRatio: 1, child: QrImageView(data: link, padding: EdgeInsets.zero, semanticsLabel: words.myCodeQrCodeForYourProfile)),
                           Text('@${p['username']}', style: const TextStyle(color: BsLightColors.textSecondary, fontWeight: FontWeight.w700)),
                         ]),
                       ),
-                      const Text('Ask them to open My code, tap Scan a code and point their phone here.', textAlign: TextAlign.center),
-                      FilledButton.icon(onPressed: () => context.push('/scan-code'), icon: const Icon(Icons.qr_code_scanner_rounded), label: const Text('Scan a code')),
+                      Text(words.myCodeAskThemToOpenMy, textAlign: TextAlign.center),
+                      FilledButton.icon(onPressed: () => context.push('/scan-code'), icon: const Icon(Icons.qr_code_scanner_rounded), label: Text(words.myCodeScanACode)),
                       OutlinedButton.icon(
-                        onPressed: () => shareTextFrom(context, '${p['full_name']} on BIGSHOR\n$link'),
+                        onPressed: () => shareTextFrom(context, words.myCodeOnBigshor(p['full_name'], link)),
                         icon: const Icon(Icons.ios_share_rounded),
-                        label: const Text('Share my profile'),
+                        label: Text(words.myCodeShareMyProfile),
                       ),
-                      TextButton(onPressed: () => copyText(context, link, 'Link copied.'), child: const Text('Copy link')),
+                      TextButton(onPressed: () => copyText(context, link, words.myCodeLinkCopied), child: Text(words.myCodeCopyLink)),
                     ],
                   ),
                 ),
@@ -101,7 +102,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
     if (code == null || _done) return;
     final path = pathFromCode(code);
     if (path == null) {
-      const text = 'That isn\'t a BIGSHOR code. Ask them to open Profile, then My code.';
+      final text = words.myCodeThatIsntABigshorCode;
       if (_problem != text) setState(() => _problem = text);
       return;
     }
@@ -116,8 +117,8 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: const Text('Scan a code'),
-          actions: [IconButton(tooltip: 'Torch', onPressed: _camera.toggleTorch, icon: const Icon(Icons.flashlight_on_rounded))],
+          title: Text(words.myCodeScanACode),
+          actions: [IconButton(tooltip: words.myCodeTorch, onPressed: _camera.toggleTorch, icon: const Icon(Icons.flashlight_on_rounded))],
         ),
         body: Column(children: [
           Expanded(
@@ -129,8 +130,8 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
                   padding: const EdgeInsets.all(BsSpace.xl),
                   child: Text(
                     error.errorCode == MobileScannerErrorCode.permissionDenied
-                        ? 'BIGSHOR needs the camera to read codes. Allow it in your phone\'s settings, then come back.'
-                        : 'The camera couldn\'t start. Close other apps that use it and try again.',
+                        ? words.myCodeBigshorNeedsTheCameraTo
+                        : words.myCodeTheCameraCouldntStartClose,
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.white),
                   ),
@@ -144,7 +145,7 @@ class _ScanCodeScreenState extends State<ScanCodeScreen> {
               padding: const EdgeInsets.all(BsSpace.xl),
               child: Semantics(
                 liveRegion: true,
-                child: Text(_problem ?? 'Point your phone at someone\'s My code screen.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
+                child: Text(_problem ?? words.myCodePointYourPhoneAtSomeones, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
               ),
             ),
           ),

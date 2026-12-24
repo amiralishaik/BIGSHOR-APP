@@ -7,7 +7,7 @@ Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: child));
 
 void main() {
   testWidgets('shows data', (t) async {
-    await t.pumpWidget(_wrap(AsyncView<String>(value: const AsyncData('hello'), builder: Text.new)));
+    await t.pumpWidget(_wrap(const AsyncView<String>(value: AsyncData('hello'), builder: Text.new)));
     expect(find.text('hello'), findsOneWidget);
   });
 

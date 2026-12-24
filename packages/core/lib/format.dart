@@ -1,8 +1,9 @@
 import 'package:intl/intl.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Money is stored in paise (1 rupee = 100 paise). Shows "₹499" or "₹798.40"; zero shows "Free".
 String formatPaise(int paise, {bool freeLabel = true}) {
-  if (paise == 0 && freeLabel) return 'Free';
+  if (paise == 0 && freeLabel) return words.formatFree;
   final rupees = paise / 100;
   final hasPaise = paise % 100 != 0;
   final f = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: hasPaise ? 2 : 0);
@@ -23,7 +24,7 @@ String formatEventRange(DateTime start, DateTime end) {
   final a = start.toLocal(), b = end.toLocal();
   // A night that runs past midnight still reads as one evening.
   final sameNight = b.difference(a).inHours < 18;
-  return '${formatEventDate(start)} to ${sameNight ? _clock(b) : formatEventDate(end)}';
+  return words.formatTo(formatEventDate(start), sameNight ? _clock(b) : formatEventDate(end));
 }
 
 /// "14 Dec 1998"
@@ -37,11 +38,11 @@ String timeAgo(DateTime when, {DateTime? now}) {
   final n = (now ?? DateTime.now()).toLocal();
   final t = when.toLocal();
   final d = n.difference(t);
-  if (d.inMinutes < 1) return 'Just now';
-  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inMinutes < 1) return words.formatJustNow;
+  if (d.inMinutes < 60) return words.formatMinAgo(d.inMinutes);
   final days = calendarDaysBetween(t, n);
-  if (days == 0) return '${d.inHours} h ago';
-  if (days == 1) return 'Yesterday';
+  if (days == 0) return words.formatHAgo(d.inHours);
+  if (days == 1) return words.formatYesterday;
   return DateFormat(t.year == n.year ? 'd MMM' : 'd MMM y').format(t);
 }
 
@@ -50,8 +51,8 @@ String dayLabel(DateTime when, {DateTime? now}) {
   final n = (now ?? DateTime.now()).toLocal();
   final t = when.toLocal();
   return switch (calendarDaysBetween(t, n)) {
-    0 => 'Today',
-    1 => 'Yesterday',
+    0 => words.formatToday,
+    1 => words.formatYesterday,
     _ => DateFormat(t.year == n.year ? 'EEE, d MMM' : 'd MMM y').format(t),
   };
 }
@@ -65,19 +66,19 @@ int calendarDaysBetween(DateTime a, DateTime b) {
 /// The refund windows of an event, as sentences. Windows look like {"hours_before":168,"percent":100}.
 List<String> refundPolicyLines(Map<String, dynamic> policy) {
   final windows = _refundWindows(policy);
-  if (windows.isEmpty) return const ['Tickets for this event can\'t be refunded, unless the event is cancelled.'];
+  if (windows.isEmpty) return [words.formatTicketsForThisEventCant];
   return [
     for (final w in windows)
-      '${w.percent >= 100 ? 'Full refund' : '${w.percent}% refund'} up to ${_before(w.hours)} the start',
-    'No refund after that. The booking fee isn\'t refunded.',
-    'If the event is cancelled, you get everything back.',
+      words.formatUpToTheStart(w.percent >= 100 ? words.formatFullRefund : words.formatPercentRefund(w.percent), _before(w.hours)),
+    words.formatNoRefundAfterThatThe,
+    words.formatIfTheEventIsCancelled,
   ];
 }
 
 String _before(int hours) => switch (hours) {
-      0 => 'right before',
-      < 24 => hours == 1 ? '1 hour before' : '$hours hours before',
-      _ => hours % 24 == 0 ? (hours == 24 ? '1 day before' : '${hours ~/ 24} days before') : '$hours hours before',
+      0 => words.formatRightBefore,
+      < 24 => hours == 1 ? words.format1HourBefore : words.formatHoursBefore(hours),
+      _ => hours % 24 == 0 ? (hours == 24 ? words.format1DayBefore : words.formatDaysBefore(hours ~/ 24)) : words.formatHoursBefore(hours),
     };
 
 /// The next moment the refund gets smaller, and what comes back until then. Null when nothing comes back any more.
@@ -117,15 +118,15 @@ bool isAdult(DateTime dob, {DateTime? today}) {
 String? validateUsername(String? value) {
   final v = value?.trim() ?? '';
   if (!RegExp(r'^[a-zA-Z0-9_.]{3,30}$').hasMatch(v)) {
-    return 'Use 3 to 30 letters, numbers, dots or underscores';
+    return words.formatUse3To30Letters;
   }
   return null;
 }
 
 /// What's wrong with a new password, or null when it's fine.
 String? validateNewPassword(String value, String again) {
-  if (value.length < 10) return 'Use at least 10 characters';
-  if (value != again) return 'The two passwords don\'t match';
+  if (value.length < 10) return words.formatUseAtLeast10Characters;
+  if (value != again) return words.formatTheTwoPasswordsDontMatch;
   return null;
 }
 
@@ -150,22 +151,22 @@ String? countdown(DateTime start, {DateTime? now}) {
   final n = now ?? DateTime.now();
   final left = start.difference(n);
   if (left <= Duration.zero) return null;
-  if (left.inMinutes < 1) return 'in less than a minute';
-  if (left.inMinutes < 60) return 'in ${left.inMinutes} min';
+  if (left.inMinutes < 1) return words.formatInLessThanAMinute;
+  if (left.inMinutes < 60) return words.formatInMin(left.inMinutes);
   final days = calendarDaysBetween(n, start);
-  if (days == 0) return 'in ${plural(left.inHours, 'hour')}';
-  if (days == 1) return 'tomorrow';
-  if (days < 14) return 'in $days days';
-  if (days < 60) return 'in ${days ~/ 7} weeks';
-  return 'in ${days ~/ 30} months';
+  if (days == 0) return words.formatInHours(left.inHours, formatCount(left.inHours));
+  if (days == 1) return words.formatTomorrow;
+  if (days < 14) return words.formatInDays(days);
+  if (days < 60) return words.formatInWeeks(days ~/ 7);
+  return words.formatInMonths(days ~/ 30);
 }
 
 /// "2 h", "2 h 30 min", "3 days": how long something lasts.
 String durationLabel(DateTime start, DateTime end) {
   final d = end.difference(start);
-  if (d.inHours >= 24) return plural((d.inHours / 24).ceil(), 'day');
+  if (d.inHours >= 24) return words.formatDays((d.inHours / 24).ceil(), formatCount((d.inHours / 24).ceil()));
   final h = d.inHours, m = d.inMinutes % 60;
-  return [if (h > 0) '$h h', if (m > 0 || h == 0) '$m min'].join(' ');
+  return [if (h > 0) words.formatH(h), if (m > 0 || h == 0) words.formatMin(m)].join(' ');
 }
 
 /// "1,240" becomes "1.2K" and "1,50,000" becomes "1.5L", as people write them in India.
@@ -174,7 +175,7 @@ String compactCount(int n) {
   if (n < 1000) return '$n';
   if (n < 100000) return '${cut((n / 100).floor() / 10)}K';
   if (n < 10000000) return '${cut((n / 10000).floor() / 10)}L';
-  return '${cut((n / 1000000).floor() / 10)}Cr';
+  return words.formatCr(cut((n / 1000000).floor() / 10));
 }
 
 /// Minutes to read [text], at 200 words a minute, never less than one.

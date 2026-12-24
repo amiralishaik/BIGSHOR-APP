@@ -59,6 +59,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # The generated words must match app_en.arb.
+      - run: flutter gen-l10n && git diff --exit-code .
+        working-directory: packages/localization
       - run: dart run melos run analyze
       - run: dart run melos run test
 

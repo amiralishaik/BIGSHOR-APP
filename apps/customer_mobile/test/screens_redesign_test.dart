@@ -103,10 +103,10 @@ void main() {
       endsAt: DateTime.utc(2099, 12, 14, 16, 30),
       status: 'published',
       mode: 'in_person',
-      tiers: [TicketTier(id: 't1', name: 'General', pricePaise: 49900, remaining: 10, maxPerOrder: 4)],
+      tiers: [const TicketTier(id: 't1', name: 'General', pricePaise: 49900, remaining: 10, maxPerOrder: 4)],
     );
     await t.pumpWidget(ProviderScope(
-      child: _app(Scaffold(body: CheckoutSheet(event: event, selection: Selection({'t1': 2})))),
+      child: _app(Scaffold(body: CheckoutSheet(event: event, selection: const Selection({'t1': 2})))),
     ));
     expect(find.text('Checkout'), findsOneWidget);
     expect(find.text('2 × General'), findsOneWidget);

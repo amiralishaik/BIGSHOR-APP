@@ -20,6 +20,7 @@ import 'host_math.dart';
 import 'host_screen.dart';
 import 'host_tools_screens.dart';
 import 'organizer_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 final _agendaProvider = FutureProvider.autoDispose.family<({List<Map<String, dynamic>> sessions, List<Map<String, dynamic>> speakers}), String>((ref, id) async {
   final repo = ref.watch(eventRepositoryProvider);
@@ -44,13 +45,13 @@ class HostEventScreen extends ConsumerWidget {
     final ok = await runWithFeedback(context, () async => status = await ref.read(organizerRepositoryProvider).submit(eventId));
     if (!ok) return;
     _reload(ref);
-    messenger.showSnackBar(SnackBar(content: Text(status == 'published' ? 'Your event is live.' : 'Sent for review. You\'re told when it goes live.')));
+    messenger.showSnackBar(SnackBar(content: Text(status == 'published' ? words.hostEventYourEventIsLive : words.hostEventSentForReviewYoureTold)));
   }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref, EventSummary e) async {
     final reason = await showModalBottomSheet<String>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _CancelSheet(title: e.title));
     if (reason == null || !context.mounted) return;
-    if (await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).cancel(eventId, reason), done: 'Event cancelled. Ticket holders are being told.')) _reload(ref);
+    if (await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).cancel(eventId, reason), done: words.hostEventEventCancelledTicketHoldersAre)) _reload(ref);
   }
 
   @override
@@ -58,7 +59,7 @@ class HostEventScreen extends ConsumerWidget {
     final row = ref.watch(hostedEventProvider(eventId));
     final org = ref.watch(myOrganizersProvider).value?.where((o) => o.id == row.value?['organizer_id']).firstOrNull;
     return Scaffold(
-      appBar: AppBar(title: const Text('Manage event')),
+      appBar: AppBar(title: Text(words.hostEventManageEvent)),
       body: AsyncView(
         value: row,
         onRetry: () => ref.invalidate(hostedEventProvider(eventId)),
@@ -85,8 +86,8 @@ class HostEventScreen extends ConsumerWidget {
                         HostStatusPill(status: e.status, endsAt: e.endsAt),
                         Text(e.title, style: AppTheme.display(BsFontSize.headline)),
                         Text([formatEventDate(e.startsAt), if (e.placeLine.isNotEmpty) e.placeLine].join(' · ')),
-                        if (e.status == 'in_review') const NoticeBox(icon: Icons.hourglass_top_rounded, text: 'Our team is looking at it. You can still change it while you wait.'),
-                        if (e.isCancelled) NoticeBox(icon: Icons.event_busy_rounded, text: 'Cancelled. ${e.cancelledReason ?? ''}'.trim()),
+                        if (e.status == 'in_review') NoticeBox(icon: Icons.hourglass_top_rounded, text: words.hostEventOurTeamIsLookingAt),
+                        if (e.isCancelled) NoticeBox(icon: Icons.event_busy_rounded, text: words.hostEventCancelled(e.cancelledReason ?? '').trim()),
                       ]),
                     ),
                     if (draft && edits)
@@ -96,44 +97,44 @@ class HostEventScreen extends ConsumerWidget {
                           child: Padding(
                             padding: const EdgeInsets.all(BsSpace.lg),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
-                              Text(missing.isEmpty ? 'Ready to send for review' : 'Before you can publish', style: Theme.of(context).textTheme.titleMedium),
+                              Text(missing.isEmpty ? words.hostEventReadyToSendForReview : words.hostEventBeforeYouCanPublish, style: Theme.of(context).textTheme.titleMedium),
                               for (final m in missing) Row(children: [const Icon(Icons.radio_button_unchecked_rounded, size: 18), const SizedBox(width: BsSpace.sm), Expanded(child: Text(m))]),
-                              FilledButton(onPressed: missing.isEmpty ? () => _submit(context, ref) : null, child: const Text('Send for review')),
+                              FilledButton(onPressed: missing.isEmpty ? () => _submit(context, ref) : null, child: Text(words.hostEventSendForReview)),
                             ]),
                           ),
                         ),
                       ),
                     if (sales.capacity > 0) _Sales(sales: sales, live: e.status == 'published'),
                     if (open && edits && tips.isNotEmpty) ...[
-                      SectionTitle('Make it better', count: tips.length, padding: hostTitlePad),
+                      SectionTitle(words.hostEventMakeItBetter, count: tips.length, padding: hostTitlePad),
                       RowGroup(children: [for (final t in tips) ListTile(leading: const Icon(Icons.lightbulb_outline_rounded), title: Text(t), onTap: () => context.push('/host/edit/$eventId'))]),
                     ],
-                    const SectionTitle('Manage', padding: hostTitlePad),
+                    SectionTitle(words.hostEventManage, padding: hostTitlePad),
                     RowGroup(children: [
-                      if (open && edits) ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Edit details'), onTap: () => context.push('/host/edit/$eventId')),
-                      if (!draft) ListTile(leading: const Icon(Icons.visibility_outlined), title: const Text('See the event page'), onTap: () => context.push('/e/$eventId')),
-                      if (e.status == 'published') ListTile(leading: const Icon(Icons.ios_share_rounded), title: const Text('Share'), onTap: () => shareEvent(context, e)),
-                      if (e.status == 'published' && open) ListTile(leading: const Icon(Icons.qr_code_scanner_rounded), title: const Text('Scan tickets'), onTap: () => context.push('/scan/$eventId')),
+                      if (open && edits) ListTile(leading: const Icon(Icons.edit_outlined), title: Text(words.hostEventEditDetails), onTap: () => context.push('/host/edit/$eventId')),
+                      if (!draft) ListTile(leading: const Icon(Icons.visibility_outlined), title: Text(words.hostEventSeeTheEventPage), onTap: () => context.push('/e/$eventId')),
+                      if (e.status == 'published') ListTile(leading: const Icon(Icons.ios_share_rounded), title: Text(words.hostEventShare), onTap: () => shareEvent(context, e)),
+                      if (e.status == 'published' && open) ListTile(leading: const Icon(Icons.qr_code_scanner_rounded), title: Text(words.hostEventScanTickets), onTap: () => context.push('/scan/$eventId')),
                       if (e.status == 'published' && edits)
-                        ListTile(leading: const Icon(Icons.campaign_outlined), title: const Text('Message ticket holders'), onTap: () => showAnnounceSheet(context, {'id': e.id, 'title': e.title})),
+                        ListTile(leading: const Icon(Icons.campaign_outlined), title: Text(words.hostEventMessageTicketHolders), onTap: () => showAnnounceSheet(context, {'id': e.id, 'title': e.title})),
                       ListTile(
                         leading: const Icon(Icons.checklist_rounded),
-                        title: const Text('Planning checklist'),
-                        subtitle: Text('$done of ${BsContent.checklist.length} done'),
+                        title: Text(words.hostEventPlanningChecklist),
+                        subtitle: Text(words.hostEventOfDone(done, BsContent.checklist.length)),
                         onTap: () => context.push('/host/checklist?event=$eventId'),
                       ),
-                      if (edits) ListTile(leading: const Icon(Icons.copy_all_rounded), title: const Text('Make a copy'), subtitle: const Text('Keeps the words and settings, without the date or tickets'), onTap: () => context.push('/host/new?copy=$eventId')),
+                      if (edits) ListTile(leading: const Icon(Icons.copy_all_rounded), title: Text(words.hostEventMakeACopy), subtitle: Text(words.hostEventKeepsTheWordsAndSettings), onTap: () => context.push('/host/new?copy=$eventId')),
                     ]),
-                    SectionTitle('Tickets', padding: hostTitlePad, count: tiers.isEmpty ? null : tiers.length),
+                    SectionTitle(words.hostEventTickets, padding: hostTitlePad, count: tiers.isEmpty ? null : tiers.length),
                     RowGroup(children: [
                       for (final t in tiers)
                         ListTile(
                           title: Text(t['name'] as String),
-                          subtitle: Text('${formatPaise(t['price_paise'] as int)} · ${t['sold']} of ${t['quantity']} booked'),
+                          subtitle: Text(words.hostEventOfBooked(formatPaise(t['price_paise'] as int), t['sold'], t['quantity'])),
                           trailing: open && edits ? const Icon(Icons.edit_outlined, size: 20) : null,
                           onTap: open && edits ? () => _tier(context, ref, t, tiers.length) : null,
                         ),
-                      if (open && edits) ListTile(leading: const Icon(Icons.add_rounded), title: const Text('Add a ticket type'), onTap: () => _tier(context, ref, null, tiers.length)),
+                      if (open && edits) ListTile(leading: const Icon(Icons.add_rounded), title: Text(words.hostEventAddATicketType), onTap: () => _tier(context, ref, null, tiers.length)),
                     ]),
                     if (edits) _Questions(eventId: eventId),
                     if (edits) _Promos(eventId: eventId, open: open),
@@ -144,7 +145,7 @@ class HostEventScreen extends ConsumerWidget {
                         child: TextButton(
                           style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
                           onPressed: () => _cancel(context, ref, e),
-                          child: const Text('Cancel this event'),
+                          child: Text(words.hostEventCancelThisEvent),
                         ),
                       ),
                   ],
@@ -160,7 +161,7 @@ class HostEventScreen extends ConsumerWidget {
   Future<void> _tier(BuildContext context, WidgetRef ref, Map<String, dynamic>? tier, int sort) async {
     final values = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _TierSheet(tier: tier));
     if (values == null || !context.mounted) return;
-    if (await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).saveTier(eventId, tier == null ? {...values, 'sort': sort} : values, id: tier?['id'] as String?), done: 'Ticket saved.')) _reload(ref);
+    if (await runWithFeedback(context, () => ref.read(organizerRepositoryProvider).saveTier(eventId, tier == null ? {...values, 'sort': sort} : values, id: tier?['id'] as String?), done: words.hostEventTicketSaved)) _reload(ref);
   }
 }
 
@@ -173,9 +174,9 @@ class _Sales extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.all(BsSpace.lg),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
-          Text('${formatCount(sales.sold)} of ${formatCount(sales.capacity)} booked', style: AppTheme.display(24)),
-          LinearProgressIndicator(value: sales.sold / sales.capacity, minHeight: 10, borderRadius: BorderRadius.circular(5), semanticsLabel: 'Tickets booked'),
-          Text(sales.soldPaise == 0 ? (live ? 'Share the page to get your first bookings.' : 'Booking opens when the event is live.') : '${formatPaise(sales.soldPaise)} in ticket prices, before promo codes, refunds and fees. Includes tickets on hold.'),
+          Text(words.hostEventOfBooked2(formatCount(sales.sold), formatCount(sales.capacity)), style: AppTheme.display(24)),
+          LinearProgressIndicator(value: sales.sold / sales.capacity, minHeight: 10, borderRadius: BorderRadius.circular(5), semanticsLabel: words.hostEventTicketsBooked),
+          Text(sales.soldPaise == 0 ? (live ? words.hostEventShareThePageToGet : words.hostEventBookingOpensWhenTheEvent) : words.hostEventInTicketPricesBeforePromo(formatPaise(sales.soldPaise))),
         ]),
       );
 }
@@ -210,11 +211,11 @@ class _TierSheetState extends State<_TierSheet> {
 
   String? get _problem {
     final quantity = int.tryParse(_quantity.text), max = int.tryParse(_max.text);
-    if (_name.text.trim().isEmpty) return 'Give it a name';
-    if (_price.text.trim().isNotEmpty && parseRupees(_price.text) == null) return 'Enter the price in rupees';
-    if (quantity == null || quantity < 1) return 'Say how many there are';
-    if (quantity < _sold) return '$_sold are already booked, so it can\'t be fewer';
-    if (max == null || max < 1 || max > 50) return 'One order can have 1 to 50 tickets';
+    if (_name.text.trim().isEmpty) return words.hostEventGiveItAName;
+    if (_price.text.trim().isNotEmpty && parseRupees(_price.text) == null) return words.hostEventEnterThePriceInRupees;
+    if (quantity == null || quantity < 1) return words.hostEventSayHowManyThereAre;
+    if (quantity < _sold) return words.hostEventAreAlreadyBookedSoIt(_sold);
+    if (max == null || max < 1 || max > 50) return words.hostEventOneOrderCanHave1;
     return null;
   }
 
@@ -229,32 +230,32 @@ class _TierSheetState extends State<_TierSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: BsSpace.md,
           children: [
-            Text(widget.tier == null ? 'New ticket type' : 'Edit ticket type', style: AppTheme.display(24)),
+            Text(widget.tier == null ? words.hostEventNewTicketType : words.hostEventEditTicketType, style: AppTheme.display(24)),
             if (widget.tier == null)
-              Wrap(spacing: BsSpace.sm, children: [for (final n in const ['General', 'Early bird', 'VIP', 'Student', 'Free entry']) ActionChip(label: Text(n), onPressed: () => _name.text = n)]),
-            TextField(controller: _name, maxLength: 60, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Name', counterText: '')),
-            TextField(controller: _description, maxLength: 200, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'What it includes (optional)', counterText: '')),
+              Wrap(spacing: BsSpace.sm, children: [for (final n in [words.hostEventGeneral, words.hostEventEarlyBird, words.hostEventVip, words.hostEventStudent, words.hostEventFreeEntry]) ActionChip(label: Text(n), onPressed: () => _name.text = n)]),
+            TextField(controller: _name, maxLength: 60, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventName, counterText: '')),
+            TextField(controller: _description, maxLength: 200, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventWhatItIncludesOptional, counterText: '')),
             TextField(
               controller: _price,
               enabled: _sold == 0,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: 'Price', prefixText: '₹ ', helperText: _sold == 0 ? 'Leave empty for a free ticket' : 'The price can\'t change once someone has booked'),
+              decoration: InputDecoration(labelText: words.hostEventPrice, prefixText: '₹ ', helperText: _sold == 0 ? words.hostEventLeaveEmptyForAFree : words.hostEventThePriceCantChangeOnce),
             ),
             Row(spacing: BsSpace.md, children: [
-              Expanded(child: TextField(controller: _quantity, keyboardType: TextInputType.number, inputFormatters: digits, decoration: const InputDecoration(labelText: 'How many'))),
-              Expanded(child: TextField(controller: _max, keyboardType: TextInputType.number, inputFormatters: digits, decoration: const InputDecoration(labelText: 'Most per order'))),
+              Expanded(child: TextField(controller: _quantity, keyboardType: TextInputType.number, inputFormatters: digits, decoration: InputDecoration(labelText: words.hostEventHowMany))),
+              Expanded(child: TextField(controller: _max, keyboardType: TextInputType.number, inputFormatters: digits, decoration: InputDecoration(labelText: words.hostEventMostPerOrder))),
             ]),
             Row(children: [
-              Expanded(child: Text(_salesEnd == null ? 'On sale until the event ends' : 'On sale until ${formatEventDate(_salesEnd!)}')),
+              Expanded(child: Text(_salesEnd == null ? words.hostEventOnSaleUntilTheEvent : words.hostEventOnSaleUntil(formatEventDate(_salesEnd!)))),
               TextButton(
                 onPressed: () async {
                   final now = DateTime.now();
-                  final d = await showDatePicker(context: context, firstDate: now, lastDate: DateTime(now.year + 3), initialDate: _salesEnd != null && _salesEnd!.isAfter(now) ? _salesEnd : now, helpText: 'Last day on sale');
+                  final d = await showDatePicker(context: context, firstDate: now, lastDate: DateTime(now.year + 3), initialDate: _salesEnd != null && _salesEnd!.isAfter(now) ? _salesEnd : now, helpText: words.hostEventLastDayOnSale);
                   if (d != null && mounted) setState(() => _salesEnd = DateTime(d.year, d.month, d.day, 23, 59));
                 },
-                child: const Text('Change'),
+                child: Text(words.hostEventChange),
               ),
-              if (_salesEnd != null) IconButton(tooltip: 'Remove the end date', onPressed: () => setState(() => _salesEnd = null), icon: const Icon(Icons.close_rounded)),
+              if (_salesEnd != null) IconButton(tooltip: words.hostEventRemoveTheEndDate, onPressed: () => setState(() => _salesEnd = null), icon: const Icon(Icons.close_rounded)),
             ]),
             if (_problem != null && _quantity.text.isNotEmpty) Text(_problem!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             FilledButton(
@@ -268,7 +269,7 @@ class _TierSheetState extends State<_TierSheet> {
                         'max_per_order': int.parse(_max.text),
                         'sales_end': _salesEnd?.toUtc().toIso8601String(),
                       }),
-              child: const Text('Save'),
+              child: Text(words.hostEventSave),
             ),
           ],
         ),
@@ -283,9 +284,9 @@ String promoSummary(Map<String, dynamic> p, {DateTime? now}) {
   final over = until != null && !until.isAfter(now ?? DateTime.now());
   final max = p['max_uses'] as int?, used = (p['used'] as int?) ?? 0;
   return [
-    p['kind'] == 'percent' ? '${p['value']}% off' : '${formatPaise(p['value'] as int)} off',
-    max == null ? 'used ${plural(used, 'time')}' : 'used $used of $max',
-    if (over) 'ended' else if (max != null && used >= max) 'all used' else if (until != null) 'until ${formatDay(until)}',
+    p['kind'] == 'percent' ? words.hostEventPercentDiscount(p['value']) : words.hostEventOff(formatPaise(p['value'] as int)),
+    max == null ? words.hostEventUsedTimes(used, formatCount(used)) : words.hostEventUsedOf(used, max),
+    if (over) 'ended' else if (max != null && used >= max) words.hostEventAllUsed else if (until != null) words.hostEventUntil(formatDay(until)),
   ].join(' · ');
 }
 
@@ -305,32 +306,32 @@ class _Questions extends ConsumerWidget {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle('Questions from guests', count: waiting.isEmpty ? null : waiting.length, padding: hostTitlePad),
+      SectionTitle(words.hostEventQuestionsFromGuests, count: waiting.isEmpty ? null : waiting.length, padding: hostTitlePad),
       RowGroup(children: [
         for (final q in [...waiting, for (final q in list) if (q['answer'] != null) q])
           ListTile(
             title: Text(q['body'] as String),
-            subtitle: Text(q['answer'] == null ? 'From ${q['asked_by']}. Tap to answer.' : 'Answered: ${q['answer']}'),
+            subtitle: Text(q['answer'] == null ? words.hostEventFromTapToAnswer(q['asked_by']) : words.hostEventAnswered(q['answer'])),
             trailing: IconButton(
-              tooltip: 'Hide this question',
+              tooltip: words.hostEventHideThisQuestion,
               icon: const Icon(Icons.visibility_off_outlined),
               onPressed: () async {
-                final sure = await confirm(context, icon: Icons.visibility_off_outlined, title: 'Hide this question?', message: 'Nobody will see it on the event page any more.', action: 'Hide', cancel: 'Keep it');
-                if (sure && context.mounted) await run(() => repo.hideQuestion(q['id'] as String), 'Question hidden.');
+                final sure = await confirm(context, icon: Icons.visibility_off_outlined, title: words.hostEventHideThisQuestion2, message: words.hostEventNobodyWillSeeItOn, action: words.hostEventHide, cancel: words.hostEventKeepIt);
+                if (sure && context.mounted) await run(() => repo.hideQuestion(q['id'] as String), words.hostEventQuestionHidden);
               },
             ),
             onTap: () async {
               final text = await showNoteSheet(
                 context,
                 initial: (q['answer'] as String?) ?? '',
-                hint: 'Yes, there is parking behind the hall.',
-                title: 'Your answer',
-                about: 'Everyone looking at the event can read it.',
-                action: 'Send answer',
+                hint: words.hostEventYesThereIsParkingBehind,
+                title: words.hostEventYourAnswer,
+                about: words.hostEventEveryoneLookingAtTheEvent,
+                action: words.hostEventSendAnswer,
                 canDelete: false,
               );
               if (text == null || text.isEmpty || !context.mounted) return;
-              await run(() => repo.answer(q['id'] as String, text), 'Answer sent.');
+              await run(() => repo.answer(q['id'] as String, text), words.hostEventAnswerSent);
             },
           ),
       ]),
@@ -349,30 +350,30 @@ class _Promos extends ConsumerWidget {
     final repo = ref.read(organizerRepositoryProvider);
     if (codes.isEmpty && !open) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionTitle('Promo codes', padding: hostTitlePad),
+      SectionTitle(words.hostEventPromoCodes, padding: hostTitlePad),
       RowGroup(children: [
         for (final p in codes)
           ListTile(
             title: Text(p['code'] as String),
             subtitle: Text(promoSummary(p)),
-            onTap: () => copyText(context, p['code'] as String, 'Code copied.'),
+            onTap: () => copyText(context, p['code'] as String, words.hostEventCodeCopied),
             trailing: open && !promoSummary(p).endsWith('ended')
                 ? TextButton(
                     onPressed: () async {
-                      if (await runWithFeedback(context, () => repo.endPromo(p['id'] as String), done: 'Code stopped.')) ref.invalidate(promoCodesProvider(eventId));
+                      if (await runWithFeedback(context, () => repo.endPromo(p['id'] as String), done: words.hostEventCodeStopped)) ref.invalidate(promoCodesProvider(eventId));
                     },
-                    child: const Text('Stop'),
+                    child: Text(words.hostEventStop),
                   )
                 : null,
           ),
         if (open)
           ListTile(
             leading: const Icon(Icons.add_rounded),
-            title: const Text('Add a promo code'),
+            title: Text(words.hostEventAddAPromoCode),
             onTap: () async {
               final values = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _PromoSheet());
               if (values == null || !context.mounted) return;
-              if (await runWithFeedback(context, () => repo.addPromo(eventId, values), done: 'Code added.')) ref.invalidate(promoCodesProvider(eventId));
+              if (await runWithFeedback(context, () => repo.addPromo(eventId, values), done: words.hostEventCodeAdded)) ref.invalidate(promoCodesProvider(eventId));
             },
           ),
       ]),
@@ -413,22 +414,22 @@ class _PromoSheetState extends State<_PromoSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: BsSpace.md,
               children: [
-                Text('New promo code', style: AppTheme.display(24)),
+                Text(words.hostEventNewPromoCode, style: AppTheme.display(24)),
                 TextField(
                   controller: _code,
                   autocorrect: false,
                   textCapitalization: TextCapitalization.characters,
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')), LengthLimitingTextInputFormatter(20)],
-                  decoration: const InputDecoration(labelText: 'Code', hintText: 'FRIENDS20', helperText: 'Letters and numbers. Capitals don\'t matter.'),
+                  decoration: InputDecoration(labelText: words.hostEventCode, hintText: 'FRIENDS20', helperText: words.hostEventLettersAndNumbersCapitalsDont),
                 ),
                 SegmentedButton<bool>(
-                  segments: const [ButtonSegment(value: true, label: Text('Percent off')), ButtonSegment(value: false, label: Text('Rupees off'))],
+                  segments: [ButtonSegment(value: true, label: Text(words.hostEventPercentOff)), ButtonSegment(value: false, label: Text(words.hostEventRupeesOff))],
                   selected: {_percent},
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => setState(() => _percent = s.first),
                 ),
-                TextField(controller: _value, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'How much off', prefixText: _percent ? null : '₹ ', suffixText: _percent ? '%' : null)),
-                TextField(controller: _uses, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: const InputDecoration(labelText: 'How many orders can use it (optional)')),
+                TextField(controller: _value, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: words.hostEventHowMuchOff, prefixText: _percent ? null : '₹ ', suffixText: _percent ? '%' : null)),
+                TextField(controller: _uses, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly], decoration: InputDecoration(labelText: words.hostEventHowManyOrdersCanUse)),
                 FilledButton(
                   onPressed: ready
                       ? () => Navigator.pop(context, <String, dynamic>{
@@ -438,7 +439,7 @@ class _PromoSheetState extends State<_PromoSheet> {
                             'max_uses': switch (int.tryParse(_uses.text)) { null || 0 => null, final n => n },
                           })
                       : null,
-                  child: const Text('Add code'),
+                  child: Text(words.hostEventAddCode),
                 ),
               ],
             );
@@ -462,9 +463,9 @@ class _Programme extends ConsumerWidget {
       if (await runWithFeedback(context, action)) ref.invalidate(_agendaProvider(event.id));
     }
 
-    Widget? remove(String what, Future<void> Function() action) => open ? IconButton(tooltip: 'Remove $what', icon: const Icon(Icons.delete_outline_rounded), onPressed: () => run(action)) : null;
+    Widget? remove(String what, Future<void> Function() action) => open ? IconButton(tooltip: words.hostEventRemove(what), icon: const Icon(Icons.delete_outline_rounded), onPressed: () => run(action)) : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionTitle('Speakers and agenda', padding: hostTitlePad),
+      SectionTitle(words.hostEventSpeakersAndAgenda, padding: hostTitlePad),
       RowGroup(children: [
         for (final s in data.speakers)
           ListTile(leading: const Icon(Icons.record_voice_over_outlined), title: Text(s['name'] as String), subtitle: s['title'] == null ? null : Text(s['title'] as String), trailing: remove(s['name'] as String, () => repo.removeSpeaker(s['id'] as String))),
@@ -473,7 +474,7 @@ class _Programme extends ConsumerWidget {
         if (open) ...[
           ListTile(
             leading: const Icon(Icons.person_add_alt_rounded),
-            title: const Text('Add a speaker or artist'),
+            title: Text(words.hostEventAddASpeakerOrArtist),
             onTap: () async {
               final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _SpeakerSheet());
               if (v != null && context.mounted) await run(() => repo.addSpeaker(event.id, v));
@@ -481,7 +482,7 @@ class _Programme extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.more_time_rounded),
-            title: const Text('Add to the agenda'),
+            title: Text(words.hostEventAddToTheAgenda),
             onTap: () async {
               final v = await showModalBottomSheet<Map<String, dynamic>>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => _SessionSheet(event: event, last: data.sessions.lastOrNull));
               if (v != null && context.mounted) await run(() => repo.addSession(event.id, v));
@@ -517,15 +518,15 @@ class _SpeakerSheetState extends State<_SpeakerSheet> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.md, children: [
-          Text('Add a speaker or artist', style: AppTheme.display(24)),
-          TextField(controller: _name, autofocus: true, maxLength: 80, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name', counterText: '')),
-          TextField(controller: _title, maxLength: 100, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'What they do (optional)', counterText: '')),
-          TextField(controller: _bio, maxLength: 600, minLines: 2, maxLines: 5, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'About them (optional)')),
+          Text(words.hostEventAddASpeakerOrArtist, style: AppTheme.display(24)),
+          TextField(controller: _name, autofocus: true, maxLength: 80, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: words.hostEventName, counterText: '')),
+          TextField(controller: _title, maxLength: 100, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventWhatTheyDoOptional, counterText: '')),
+          TextField(controller: _bio, maxLength: 600, minLines: 2, maxLines: 5, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventAboutThemOptional)),
           FilledButton(
             onPressed: _name.text.trim().isEmpty
                 ? null
                 : () => Navigator.pop(context, <String, dynamic>{'name': _name.text.trim(), if (_title.text.trim().isNotEmpty) 'title': _title.text.trim(), if (_bio.text.trim().isNotEmpty) 'bio': _bio.text.trim()}),
-            child: const Text('Add'),
+            child: Text(words.hostEventAdd),
           ),
         ]),
       );
@@ -572,11 +573,11 @@ class _SessionSheetState extends State<_SessionSheet> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.md, children: [
-          Text('Add to the agenda', style: AppTheme.display(24)),
-          TextField(controller: _title, autofocus: true, maxLength: 120, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'What happens', counterText: '')),
+          Text(words.hostEventAddToTheAgenda, style: AppTheme.display(24)),
+          TextField(controller: _title, autofocus: true, maxLength: 120, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventWhatHappens, counterText: '')),
           OutlinedButton.icon(onPressed: _pick, icon: const Icon(Icons.schedule_rounded), label: Text(formatEventDate(_start))),
-          Wrap(spacing: BsSpace.sm, children: [for (final m in const [15, 30, 45, 60, 90, 120]) ChoiceChip(label: Text('$m min'), selected: _minutes == m, onSelected: (_) => setState(() => _minutes = m))]),
-          TextField(controller: _place, maxLength: 80, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Where in the venue (optional)', counterText: '')),
+          Wrap(spacing: BsSpace.sm, children: [for (final m in const [15, 30, 45, 60, 90, 120]) ChoiceChip(label: Text(words.hostEventMin(m)), selected: _minutes == m, onSelected: (_) => setState(() => _minutes = m))]),
+          TextField(controller: _place, maxLength: 80, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventWhereInTheVenueOptional, counterText: '')),
           FilledButton(
             onPressed: _title.text.trim().isEmpty
                 ? null
@@ -586,7 +587,7 @@ class _SessionSheetState extends State<_SessionSheet> {
                       'ends_at': _start.add(Duration(minutes: _minutes)).toUtc().toIso8601String(),
                       if (_place.text.trim().isNotEmpty) 'location': _place.text.trim(),
                     }),
-            child: const Text('Add'),
+            child: Text(words.hostEventAdd),
           ),
         ]),
       );
@@ -615,16 +616,16 @@ class _CancelSheetState extends State<_CancelSheet> {
   Widget build(BuildContext context) => SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(BsSpace.xl, 0, BsSpace.xl, MediaQuery.viewInsetsOf(context).bottom + BsSpace.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.md, children: [
-          Text('Cancel ${widget.title}?', style: AppTheme.display(24)),
-          const Text('Every ticket stops working and everyone gets their money back. This can\'t be undone.'),
-          TextField(controller: _reason, maxLength: 300, minLines: 2, maxLines: 4, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Reason', helperText: 'Ticket holders see this')),
-          CheckboxListTile(value: _sure, onChanged: (v) => setState(() => _sure = v ?? false), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero, title: const Text('I understand this can\'t be undone')),
+          Text(words.hostEventCancel(widget.title), style: AppTheme.display(24)),
+          Text(words.hostEventEveryTicketStopsWorkingAnd),
+          TextField(controller: _reason, maxLength: 300, minLines: 2, maxLines: 4, onChanged: (_) => setState(() {}), textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.hostEventReason, helperText: words.hostEventTicketHoldersSeeThis)),
+          CheckboxListTile(value: _sure, onChanged: (v) => setState(() => _sure = v ?? false), controlAffinity: ListTileControlAffinity.leading, contentPadding: EdgeInsets.zero, title: Text(words.hostEventIUnderstandThisCantBe)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),
             onPressed: _sure && _reason.text.trim().length > 2 ? () => Navigator.pop(context, _reason.text.trim()) : null,
-            child: const Text('Cancel the event'),
+            child: Text(words.hostEventCancelTheEvent),
           ),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Keep it')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(words.hostEventKeepIt)),
         ]),
       );
 }

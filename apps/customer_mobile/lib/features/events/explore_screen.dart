@@ -17,6 +17,7 @@ import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
 import 'filter_sheet.dart';
 import 'saved_searches.dart';
+import 'package:bigshor_localization/words.dart';
 
 final exploreFilterProvider = NotifierProvider<_FilterNotifier, EventFilter>(_FilterNotifier.new);
 
@@ -155,9 +156,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: ScreenHeader(
-                  title: 'Explore',
+                  title: words.exploreExplore,
                   trailing: IconButton(
-                    tooltip: compact ? 'Show big cards' : 'Show a compact list',
+                    tooltip: compact ? words.exploreShowBigCards : words.exploreShowACompactList,
                     icon: Icon(compact ? Icons.view_agenda_outlined : Icons.view_list_rounded),
                     onPressed: () => ref.read(compactListProvider.notifier).set(!compact),
                   ),
@@ -172,11 +173,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: 'Comedy, startups, trekking…',
+                      hintText: words.exploreComedyStartupsTrekking,
                       suffixIcon: _controller.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Clear search',
+                              tooltip: words.exploreClearSearch,
                               icon: const Icon(Icons.close_rounded),
                               onPressed: () {
                                 _controller.clear();
@@ -215,8 +216,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       children: [
                         if (recent.isNotEmpty) ...[
                           Row(children: [
-                            Expanded(child: Text('Recent searches', style: Theme.of(context).textTheme.labelMedium)),
-                            TextButton(onPressed: ref.read(recentSearchesProvider.notifier).clear, child: const Text('Clear')),
+                            Expanded(child: Text(words.exploreRecentSearches, style: Theme.of(context).textTheme.labelMedium)),
+                            TextButton(onPressed: ref.read(recentSearchesProvider.notifier).clear, child: Text(words.exploreClear)),
                           ]),
                           for (final q in recent)
                             ListTile(
@@ -224,12 +225,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               contentPadding: EdgeInsets.zero,
                               leading: const Icon(Icons.history_rounded),
                               title: Text(q),
-                              trailing: IconButton(tooltip: 'Remove $q', icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => ref.read(recentSearchesProvider.notifier).remove(q)),
+                              trailing: IconButton(tooltip: words.exploreRemove(q), icon: const Icon(Icons.close_rounded, size: 18), onPressed: () => ref.read(recentSearchesProvider.notifier).remove(q)),
                               onTap: () => _submit(q),
                             ),
                         ],
                         const SizedBox(height: BsSpace.sm),
-                        Text('Try', style: Theme.of(context).textTheme.labelMedium),
+                        Text(words.exploreTry, style: Theme.of(context).textTheme.labelMedium),
                         const SizedBox(height: BsSpace.xs),
                         Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
                           for (final q in _ideas) ActionChip(label: Text(q), onPressed: () => _submit(q)),
@@ -249,7 +250,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           avatar: const Icon(Icons.bookmark_rounded, size: 18),
                           label: Text(s.name),
                           onPressed: () => _runSaved(s),
-                          deleteButtonTooltipMessage: 'Remove this saved search',
+                          deleteButtonTooltipMessage: words.exploreRemoveThisSavedSearch,
                           onDeleted: () => ref.read(savedSearchesProvider.notifier).remove(s),
                         ),
                     ]),
@@ -261,14 +262,14 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.sm, BsSpace.sm),
                     child: Row(children: [
-                      Expanded(child: Semantics(liveRegion: true, child: Text(plural(list.length, 'event'), style: Theme.of(context).textTheme.labelLarge))),
+                      Expanded(child: Semantics(liveRegion: true, child: Text(words.exploreEvents(list.length, formatCount(list.length)), style: Theme.of(context).textTheme.labelLarge))),
                       if (searching && !ref.watch(savedSearchesProvider.notifier).contains(filter))
                         TextButton.icon(
                           icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                          label: const Text('Save this search'),
+                          label: Text(words.exploreSaveThisSearch),
                           onPressed: () {
                             ref.read(savedSearchesProvider.notifier).add(describeFilter(filter, category: category?.name), filter);
-                            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Search saved on this phone.')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words.exploreSearchSavedOnThisPhone)));
                           },
                         ),
                     ]),
@@ -308,15 +309,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     builder: (_) => searching
                         ? EmptyState(
                             icon: Icons.search_off_rounded,
-                            title: 'No matching events',
-                            message: filter.activeCount > 0 ? 'You have ${plural(filter.activeCount, 'filter')} on. Remove one, or try a different word.' : 'Try a different word.',
-                            actionLabel: 'Show all events',
+                            title: words.exploreNoMatchingEvents,
+                            message: filter.activeCount > 0 ? words.exploreYouHaveFiltersOnRemove(filter.activeCount, formatCount(filter.activeCount)) : words.exploreTryADifferentWord,
+                            actionLabel: words.exploreShowAllEvents,
                             onAction: () {
                               _controller.clear();
                               _set(EventFilter(sort: filter.sort));
                             },
                           )
-                        : const EmptyState(icon: Icons.event_busy_outlined, title: 'No upcoming events yet', message: 'New events are added every week.'),
+                        : EmptyState(icon: Icons.event_busy_outlined, title: words.exploreNoUpcomingEventsYet, message: words.exploreNewEventsAreAddedEvery),
                   ),
                 ),
               const SliverToBoxAdapter(child: SizedBox(height: 96)),
@@ -329,7 +330,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 }
 
 /// Searches that work in any city, for when the box is empty.
-const _ideas = ['Live music', 'Stand-up', 'Pottery', 'Startups', 'Football', 'Trek', 'Food', 'Open mic'];
+List<String> get _ideas => [words.exploreLiveMusic, words.exploreStandUp, words.explorePottery, words.exploreStartups, words.exploreFootball, words.exploreTrek, words.exploreFood, words.exploreOpenMic];
 
 /// What to expect at this kind of event. Folded until tapped, so the events stay in view.
 class CategoryGuideCard extends StatelessWidget {
@@ -342,17 +343,17 @@ class CategoryGuideCard extends StatelessWidget {
         child: ExpansionTile(
           shape: const Border(),
           leading: const Icon(Icons.lightbulb_outline_rounded),
-          title: Text('New to ${guide.name.toLowerCase()}?'),
+          title: Text(words.exploreNewTo(guide.name.toLowerCase())),
           subtitle: Text(guide.line),
           childrenPadding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.lg),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(guide.expect),
             const SizedBox(height: BsSpace.md),
-            const Text('Bring', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(words.exploreBring, style: const TextStyle(fontWeight: FontWeight.w700)),
             for (final b in guide.bring) Text('• $b'),
             const SizedBox(height: BsSpace.md),
-            const Text('First time?', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(words.exploreFirstTime, style: const TextStyle(fontWeight: FontWeight.w700)),
             Text(guide.firstTime),
           ],
         ),
@@ -379,9 +380,9 @@ class _Filters extends ConsumerWidget {
     final extra = <(String, EventFilter)>[
       if (filter.date == DateFilter.month || filter.date == DateFilter.week || filter.date == DateFilter.custom) (datesLabel(filter), filter.copyWith(date: DateFilter.any)),
       if (filter.dayPart != null) (filter.dayPart!.label, filter.copyWith(dayPart: () => null)),
-      if (filter.maxPricePaise != null) ('Up to ${formatPaise(filter.maxPricePaise!)}', filter.copyWith(maxPricePaise: () => null)),
-      if (filter.inPersonOnly) ('In person', filter.copyWith(inPersonOnly: false)),
-      if (filter.availableOnly) ('Tickets left', filter.copyWith(availableOnly: false)),
+      if (filter.maxPricePaise != null) (words.exploreUpTo(formatPaise(filter.maxPricePaise!)), filter.copyWith(maxPricePaise: () => null)),
+      if (filter.inPersonOnly) (words.exploreInPerson, filter.copyWith(inPersonOnly: false)),
+      if (filter.availableOnly) (words.exploreTicketsLeft, filter.copyWith(availableOnly: false)),
       if (filter.city != null) (filter.city!, filter.copyWith(city: () => null)),
     ];
     return Padding(
@@ -392,27 +393,27 @@ class _Filters extends ConsumerWidget {
           row([
             ActionChip(
               avatar: const Icon(Icons.tune_rounded, size: 18),
-              label: Text(n == 0 ? 'Filters' : 'Filters · $n'),
-              tooltip: n == 0 ? 'Filters' : 'Filters, $n on',
+              label: Text(n == 0 ? words.exploreFilters : words.exploreFilters2(n)),
+              tooltip: n == 0 ? words.exploreFilters : words.exploreFiltersOn(n),
               onPressed: onOpen,
             ),
             PopupMenuButton<EventSort>(
-              tooltip: 'Sort',
+              tooltip: words.exploreSort,
               initialValue: filter.sort,
               onSelected: (s) => onChanged(filter.copyWith(sort: s)),
               itemBuilder: (_) => [for (final s in EventSort.values) PopupMenuItem(value: s, child: Text(s.label))],
               child: Chip(avatar: const Icon(Icons.swap_vert_rounded, size: 18), label: Text(filter.sort.label)),
             ),
             for (final (label, without) in extra)
-              InputChip(label: Text(label), selected: true, showCheckmark: false, onDeleted: () => onChanged(without), deleteButtonTooltipMessage: 'Remove $label'),
+              InputChip(label: Text(label), selected: true, showCheckmark: false, onDeleted: () => onChanged(without), deleteButtonTooltipMessage: words.exploreRemove2(label)),
             for (final d in const [DateFilter.today, DateFilter.tomorrow, DateFilter.weekend])
               FilterChip(
                 label: Text(d.label),
                 selected: filter.date == d,
                 onSelected: (on) => onChanged(filter.copyWith(date: on ? d : DateFilter.any)),
               ),
-            FilterChip(label: const Text('Free'), selected: filter.freeOnly, onSelected: (on) => onChanged(filter.copyWith(freeOnly: on, maxPricePaise: on ? () => null : null))),
-            FilterChip(label: const Text('Online'), selected: filter.onlineOnly, onSelected: (on) => onChanged(filter.copyWith(onlineOnly: on))),
+            FilterChip(label: Text(words.exploreFree), selected: filter.freeOnly, onSelected: (on) => onChanged(filter.copyWith(freeOnly: on, maxPricePaise: on ? () => null : null))),
+            FilterChip(label: Text(words.exploreOnline), selected: filter.onlineOnly, onSelected: (on) => onChanged(filter.copyWith(onlineOnly: on))),
           ]),
           if (categories.isNotEmpty) ...[
             const SizedBox(height: BsSpace.xs),

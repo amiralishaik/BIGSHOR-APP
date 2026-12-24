@@ -15,13 +15,14 @@ import 'package:bigshor_design_system/widgets/suggestion_chips.dart';
 import '../events/categories.dart';
 import '../events/event_repository.dart';
 import 'organizer_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Refund choices in plain words, stored as windows on the event.
-const refundChoices = <String, ({String label, List<Map<String, int>> windows})>{
-  'flexible': (label: 'Flexible: full refund until a day before', windows: [{'hours_before': 24, 'percent': 100}]),
-  'standard': (label: 'Standard: full refund until 7 days before, half until a day before', windows: [{'hours_before': 168, 'percent': 100}, {'hours_before': 24, 'percent': 50}]),
-  'strict': (label: 'Strict: half back until 7 days before', windows: [{'hours_before': 168, 'percent': 50}]),
-  'none': (label: 'No refunds, unless you cancel the event', windows: []),
+Map<String, ({String label, List<Map<String, int>> windows})> get refundChoices => {
+  'flexible': (label: words.eventEditorFlexibleFullRefundUntilA, windows: [{'hours_before': 24, 'percent': 100}]),
+  'standard': (label: words.eventEditorStandardFullRefundUntil7, windows: [{'hours_before': 168, 'percent': 100}, {'hours_before': 24, 'percent': 50}]),
+  'strict': (label: words.eventEditorStrictHalfBackUntil7, windows: [{'hours_before': 168, 'percent': 50}]),
+  'none': (label: words.eventEditorNoRefundsUnlessYouCancel, windows: []),
 };
 
 /// Which choice a stored policy matches, or null for one set another way.
@@ -47,7 +48,7 @@ class EventEditorScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final source = eventId ?? copyOf;
     return Scaffold(
-      appBar: AppBar(title: Text(eventId == null ? 'New event' : 'Edit event')),
+      appBar: AppBar(title: Text(eventId == null ? words.eventEditorNewEvent : words.eventEditorEditEvent)),
       body: source == null
           ? _Editor(organizerId: organizerId)
           : AsyncView(value: ref.watch(hostedEventProvider(source)), onRetry: () => ref.invalidate(hostedEventProvider(source)), builder: (row) => _Editor(eventId: eventId, organizerId: row['organizer_id'] as String, from: row)),
@@ -108,7 +109,7 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   Future<void> _pickStart() async {
-    final at = await _pick(_start, 'Starts');
+    final at = await _pick(_start, words.eventEditorStarts);
     if (at == null) return;
     setState(() {
       _touched = true;
@@ -120,9 +121,9 @@ class _EditorState extends ConsumerState<_Editor> {
   }
 
   String? _problem() {
-    if (_start == null || _end == null) return 'Choose when it starts and ends';
-    if (!_end!.isAfter(_start!)) return 'The end has to be after the start';
-    if (_online && widget.eventId == null && _link.text.trim().isEmpty) return 'Add the link people join with';
+    if (_start == null || _end == null) return words.eventEditorChooseWhenItStartsAnd;
+    if (!_end!.isAfter(_start!)) return words.eventEditorTheEndHasToBe;
+    if (_online && widget.eventId == null && _link.text.trim().isEmpty) return words.eventEditorAddTheLinkPeopleJoin;
     return null;
   }
 
@@ -159,7 +160,7 @@ class _EditorState extends ConsumerState<_Editor> {
       } else {
         await repo.updateEvent(id!, values);
       }
-    }, done: widget.eventId == null ? 'Draft saved. Add tickets next.' : 'Saved.');
+    }, done: widget.eventId == null ? words.eventEditorDraftSavedAddTicketsNext : words.eventEditorSaved);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -178,7 +179,7 @@ class _EditorState extends ConsumerState<_Editor> {
 
   Future<void> _leave() async {
     final nav = Navigator.of(context);
-    if (await confirm(context, icon: Icons.edit_off_outlined, title: 'Leave without saving?', message: 'Your changes will be lost.', action: 'Leave', cancel: 'Keep editing')) nav.pop();
+    if (await confirm(context, icon: Icons.edit_off_outlined, title: words.eventEditorLeaveWithoutSaving, message: words.eventEditorYourChangesWillBeLost, action: words.eventEditorLeave, cancel: words.eventEditorKeepEditing)) nav.pop();
   }
 
   @override
@@ -205,22 +206,22 @@ class _EditorState extends ConsumerState<_Editor> {
                     controller: _title,
                     maxLength: 140,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: 'Title', helperText: _title.text.length > 60 ? 'Phones cut titles off after about 60 letters' : 'Say what it is, such as "Beginner pottery class"'),
-                    validator: (v) => (v ?? '').trim().length < 3 ? 'Use at least 3 letters' : null,
+                    decoration: InputDecoration(labelText: words.eventEditorTitle, helperText: _title.text.length > 60 ? words.eventEditorPhonesCutTitlesOffAfter : words.eventEditorSayWhatItIsSuch),
+                    validator: (v) => (v ?? '').trim().length < 3 ? words.eventEditorUseAtLeast3Letters : null,
                   ),
-                  TextFormField(controller: _summary, maxLength: 280, maxLines: 2, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'One-line summary', helperText: 'Shows on cards and in shared links')),
+                  TextFormField(controller: _summary, maxLength: 280, maxLines: 2, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.eventEditorOneLineSummary, helperText: words.eventEditorShowsOnCardsAndIn)),
                   DropdownButtonFormField<int>(
                     initialValue: categories.any((c) => c.id == _category) ? _category : null,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Category'),
+                    decoration: InputDecoration(labelText: words.eventEditorCategory),
                     items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
                     onChanged: (v) => setState(() => _category = v),
                   ),
-                  if (guide != null) Text('People who come to these expect: ${guide.expect}', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  if (guide != null) Text(words.eventEditorPeopleWhoComeToThese(guide.expect), style: TextStyle(color: scheme.onSurfaceVariant)),
                   SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('In person'), icon: Icon(Icons.place_outlined)),
-                      ButtonSegment(value: true, label: Text('Online'), icon: Icon(Icons.videocam_outlined)),
+                    segments: [
+                      ButtonSegment(value: false, label: Text(words.eventEditorInPerson), icon: const Icon(Icons.place_outlined)),
+                      ButtonSegment(value: true, label: Text(words.eventEditorOnline), icon: const Icon(Icons.videocam_outlined)),
                     ],
                     selected: {_online},
                     onSelectionChanged: (s) => setState(() {
@@ -233,15 +234,15 @@ class _EditorState extends ConsumerState<_Editor> {
                       controller: _link,
                       keyboardType: TextInputType.url,
                       autocorrect: false,
-                      decoration: InputDecoration(labelText: 'Link to join', helperText: widget.eventId == null ? 'Only ticket holders get it, 30 minutes before the start' : 'Leave empty to keep the link you saved', helperMaxLines: 2),
-                      validator: (v) => (v ?? '').trim().isEmpty || (Uri.tryParse(v!.trim())?.isScheme('https') ?? false) ? null : 'Use a link that starts with https://',
+                      decoration: InputDecoration(labelText: words.eventEditorLinkToJoin, helperText: widget.eventId == null ? words.eventEditorOnlyTicketHoldersGetIt : words.eventEditorLeaveEmptyToKeepThe, helperMaxLines: 2),
+                      validator: (v) => (v ?? '').trim().isEmpty || (Uri.tryParse(v!.trim())?.isScheme('https') ?? false) ? null : words.eventEditorUseALinkThatStarts,
                     )
                   else
                     Card(
                       clipBehavior: Clip.antiAlias,
                       child: ListTile(
                         leading: const Icon(Icons.place_outlined),
-                        title: Text((_venue?['name'] as String?) ?? 'Choose a venue'),
+                        title: Text((_venue?['name'] as String?) ?? words.eventEditorChooseAVenue),
                         subtitle: _venue == null ? null : Text([_venue!['address'], _venue!['city']].whereType<String>().join(', ')),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () async {
@@ -256,13 +257,13 @@ class _EditorState extends ConsumerState<_Editor> {
                       ),
                     ),
                   Row(spacing: BsSpace.md, children: [
-                    Expanded(child: _TimeButton(label: 'Starts', at: _start, onTap: _pickStart)),
+                    Expanded(child: _TimeButton(label: words.eventEditorStarts, at: _start, onTap: _pickStart)),
                     Expanded(
                       child: _TimeButton(
-                        label: 'Ends',
+                        label: words.eventEditorEnds,
                         at: _end,
                         onTap: () async {
-                          final at = await _pick(_end ?? _start, 'Ends');
+                          final at = await _pick(_end ?? _start, words.eventEditorEnds);
                           if (at != null) {
                             setState(() {
                               _end = at;
@@ -273,24 +274,24 @@ class _EditorState extends ConsumerState<_Editor> {
                       ),
                     ),
                   ]),
-                  if (_start != null && _end != null && _end!.isAfter(_start!)) Text('Lasts ${durationLabel(_start!, _end!)}'),
+                  if (_start != null && _end != null && _end!.isAfter(_start!)) Text(words.eventEditorLasts(durationLabel(_start!, _end!))),
                   if (_description.text.trim().isEmpty) ...[
-                    const Text('Start the description from a template:'),
+                    Text(words.eventEditorStartTheDescriptionFromA),
                     SuggestionChips(
-                      label: 'Description templates',
+                      label: words.eventEditorDescriptionTemplates,
                       values: [for (final d in BsContent.descriptions) d.name],
                       onPick: (name) => setState(() => _description.text = BsContent.descriptions.firstWhere((d) => d.name == name).body),
                     ),
                   ],
-                  TextFormField(controller: _description, minLines: 5, maxLines: 16, maxLength: 5000, textCapitalization: TextCapitalization.sentences, decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true)),
+                  TextFormField(controller: _description, minLines: 5, maxLines: 16, maxLength: 5000, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.eventEditorDescription, alignLabelWithHint: true)),
                   TextFormField(
                     controller: _cover,
                     keyboardType: TextInputType.url,
                     autocorrect: false,
-                    decoration: const InputDecoration(labelText: 'Link to a cover photo (optional)', helperText: 'Without one, we draw artwork for your event. Use a photo you may share.', helperMaxLines: 2),
-                    validator: (v) => (v ?? '').trim().isEmpty || (Uri.tryParse(v!.trim())?.isScheme('https') ?? false) ? null : 'Use a link that starts with https://',
+                    decoration: InputDecoration(labelText: words.eventEditorLinkToACoverPhoto, helperText: words.eventEditorWithoutOneWeDrawArtwork, helperMaxLines: 2),
+                    validator: (v) => (v ?? '').trim().isEmpty || (Uri.tryParse(v!.trim())?.isScheme('https') ?? false) ? null : words.eventEditorUseALinkThatStarts,
                   ),
-                  Text('Refunds', style: AppTheme.display(20)),
+                  Text(words.eventEditorRefunds, style: AppTheme.display(20)),
                   RadioGroup<String>(
                     groupValue: _refund,
                     onChanged: (v) => setState(() {
@@ -302,8 +303,8 @@ class _EditorState extends ConsumerState<_Editor> {
                     ]),
                   ),
                   if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: scheme.error))),
-                  FilledButton(onPressed: _busy ? null : _save, child: Text(widget.eventId == null ? 'Save draft' : 'Save')),
-                  if (widget.eventId == null) const Text('Only your team can see a draft.', textAlign: TextAlign.center),
+                  FilledButton(onPressed: _busy ? null : _save, child: Text(widget.eventId == null ? words.eventEditorSaveDraft : words.eventEditorSave)),
+                  if (widget.eventId == null) Text(words.eventEditorOnlyYourTeamCanSee, textAlign: TextAlign.center),
                   const SizedBox(height: BsSpace.xl),
                 ],
               ),
@@ -396,21 +397,21 @@ class _VenueSheetState extends ConsumerState<_VenueSheet> {
         spacing: BsSpace.md,
         children: _adding
             ? [
-                Text('Add a venue', style: AppTheme.display(24)),
-                field(_name, 'Name'),
-                field(_address, 'Address'),
-                field(_city, 'City'),
+                Text(words.eventEditorAddAVenue, style: AppTheme.display(24)),
+                field(_name, words.eventEditorName),
+                field(_address, words.eventEditorAddress),
+                field(_city, words.eventEditorCity),
                 CityChips(controller: _city, onPicked: () => setState(() {})),
-                field(_capacity, 'How many people fit (optional)', number: true),
-                field(_access, 'Steps, lifts and toilets (optional)', helper: 'Helps people who use a wheelchair decide'),
-                FilledButton(onPressed: ready && !_busy ? _add : null, child: const Text('Add venue')),
-                TextButton(onPressed: () => setState(() => _adding = false), child: const Text('Back to the list')),
+                field(_capacity, words.eventEditorHowManyPeopleFitOptional, number: true),
+                field(_access, words.eventEditorStepsLiftsAndToiletsOptional, helper: words.eventEditorHelpsPeopleWhoUseA),
+                FilledButton(onPressed: ready && !_busy ? _add : null, child: Text(words.eventEditorAddVenue)),
+                TextButton(onPressed: () => setState(() => _adding = false), child: Text(words.eventEditorBackToTheList)),
               ]
             : [
-                Text('Choose a venue', style: AppTheme.display(24)),
+                Text(words.eventEditorChooseAVenue, style: AppTheme.display(24)),
                 TextField(
                   controller: _find,
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Name or city'),
+                  decoration: InputDecoration(prefixIcon: const Icon(Icons.search_rounded), hintText: words.eventEditorNameOrCity),
                   onChanged: (v) {
                     _debounce?.cancel();
                     _debounce = Timer(const Duration(milliseconds: 300), () {
@@ -425,11 +426,11 @@ class _VenueSheetState extends ConsumerState<_VenueSheet> {
                       : !s.hasData
                           ? const Center(child: CircularProgressIndicator())
                           : Column(children: [
-                              if (s.data!.isEmpty) const Text('No venue with that name yet.'),
+                              if (s.data!.isEmpty) Text(words.eventEditorNoVenueWithThatName),
                               for (final v in s.data!)
                                 ListTile(
                                   title: Text(v['name'] as String),
-                                  subtitle: Text(['${v['address']}, ${v['city']}', if (v['capacity'] != null) 'Fits ${v['capacity']}'].join('\n')),
+                                  subtitle: Text([words.eventEditorText(v['address'], v['city']), if (v['capacity'] != null) words.eventEditorFits(v['capacity'])].join('\n')),
                                   onTap: () => Navigator.pop(context, v),
                                 ),
                             ]),
@@ -440,7 +441,7 @@ class _VenueSheetState extends ConsumerState<_VenueSheet> {
                     _name.text = _find.text;
                   }),
                   icon: const Icon(Icons.add_rounded),
-                  label: const Text('Add a new venue'),
+                  label: Text(words.eventEditorAddANewVenue),
                 ),
               ],
       ),

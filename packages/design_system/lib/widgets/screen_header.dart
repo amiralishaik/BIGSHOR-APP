@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bigshor_core/errors.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.g.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// The big, wide title at the top of a tab (Tickets, Connect, Profile), with an optional
 /// small line above it and actions on the right. Replaces a plain app bar on those screens.
@@ -121,7 +122,7 @@ Future<bool> confirm(
   required String title,
   required String message,
   required String action,
-  String cancel = 'Not now',
+  String? cancel,
 }) async =>
     await showDialog<bool>(
       context: context,
@@ -130,7 +131,7 @@ Future<bool> confirm(
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel)),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancel ?? words.screenHeaderNotNow)),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: BsSpace.xl)),
             onPressed: () => Navigator.pop(c, true),

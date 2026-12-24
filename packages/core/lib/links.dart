@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bigshor_shared_models/event_models.dart';
 import 'format.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// BIGSHOR's own pages, opened in the browser.
 abstract final class BigshorLinks {
@@ -33,7 +34,7 @@ Future<void> openLink(BuildContext context, String url) async {
       ok = false;
     }
   }
-  if (!ok) messenger?.showSnackBar(const SnackBar(content: Text('Couldn\'t open that link.')));
+  if (!ok) messenger?.showSnackBar(SnackBar(content: Text(words.linksCouldntOpenThatLink)));
 }
 
 /// What gets sent when someone shares an event. Readable on its own, even without the link.
@@ -57,7 +58,7 @@ String googleCalendarLink(CalendarEntry e) {
     'text': e.title,
     'dates': '${utc(e.start)}/${utc(e.end)}',
     'details': [?e.summary, BigshorLinks.event(e.id)].join('\n\n'),
-    if ((e.place ?? '').isNotEmpty && e.place != 'Online') 'location': e.place!,
+    if ((e.place ?? '').isNotEmpty && e.place != words.linksOnline) 'location': e.place!,
   }).toString();
 }
 
@@ -80,7 +81,7 @@ class CalendarEntry {
         title: e.title,
         start: e.startsAt,
         end: e.endsAt,
-        place: e.isOnline ? 'Online' : [?e.venueName, ?e.venueAddress, ?e.city].join(', '),
+        place: e.isOnline ? words.linksOnline : [?e.venueName, ?e.venueAddress, ?e.city].join(', '),
         summary: e.summary,
       );
 
@@ -141,8 +142,8 @@ Future<void> showCalendarSheet(BuildContext context, CalendarEntry e, {required 
     useSafeArea: true,
     builder: (c) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        ListTile(leading: const Icon(Icons.event_available_rounded), title: const Text('Google Calendar'), onTap: () => Navigator.pop(c, 'google')),
-        ListTile(leading: const Icon(Icons.file_download_outlined), title: const Text('Calendar file'), subtitle: const Text('For Apple Calendar, Outlook and others'), onTap: () => Navigator.pop(c, 'file')),
+        ListTile(leading: const Icon(Icons.event_available_rounded), title: Text(words.linksGoogleCalendar), onTap: () => Navigator.pop(c, 'google')),
+        ListTile(leading: const Icon(Icons.file_download_outlined), title: Text(words.linksCalendarFile), subtitle: Text(words.linksForAppleCalendarOutlookAnd), onTap: () => Navigator.pop(c, 'file')),
       ]),
     ),
   );

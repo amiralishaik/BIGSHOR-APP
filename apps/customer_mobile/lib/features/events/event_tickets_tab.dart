@@ -11,10 +11,10 @@ class _TicketsTab extends StatefulWidget {
 /// The line under a ticket type's name: price, and anything that affects buying it.
 String tierNote(TicketTier t) {
   final price = formatPaise(t.pricePaise);
-  if (t.soldOut) return '$price · Sold out';
-  if (t.notStarted) return '$price · On sale ${formatEventDate(t.salesStart!)}';
-  if (t.salesOver) return '$price · Sales closed';
-  return [price, if (t.runningLow) 'Only ${t.remaining} left', if (t.salesEnd != null) 'until ${formatEventDate(t.salesEnd!)}'].join(' · ');
+  if (t.soldOut) return words.eventTicketsTabSoldOut(price);
+  if (t.notStarted) return words.eventTicketsTabOnSale(price, formatEventDate(t.salesStart!));
+  if (t.salesOver) return words.eventTicketsTabSalesClosed(price);
+  return [price, if (t.runningLow) words.eventTicketsTabOnlyLeft(t.remaining), if (t.salesEnd != null) words.eventTicketsTabUntil(formatEventDate(t.salesEnd!))].join(' · ');
 }
 
 class _TicketsTabState extends State<_TicketsTab> {
@@ -49,7 +49,7 @@ class _TicketsTabState extends State<_TicketsTab> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: BsSpace.md,
                   children: [
-                    if (e.tiers.isEmpty) const EmptyState(icon: Icons.confirmation_number_outlined, title: 'No tickets yet', message: 'The organizer hasn\'t added tickets.'),
+                    if (e.tiers.isEmpty) EmptyState(icon: Icons.confirmation_number_outlined, title: words.eventTicketsTabNoTicketsYet, message: words.eventTicketsTabTheOrganizerHasntAddedTickets),
                     for (final t in e.tiers)
                       Card(
                         child: Padding(
@@ -61,7 +61,7 @@ class _TicketsTabState extends State<_TicketsTab> {
                               children: [
                                 Text(tierNote(t), style: TextStyle(color: t.runningLow ? scheme.error : null, fontWeight: FontWeight.w600)),
                                 if ((t.description ?? '').isNotEmpty) Text(t.description!),
-                                if (_most(t) > 0 && (_qty[t.id] ?? 0) >= t.maxPerOrder) Text('${t.maxPerOrder} is the most for one order'),
+                                if (_most(t) > 0 && (_qty[t.id] ?? 0) >= t.maxPerOrder) Text(words.eventTicketsTabIsTheMostForOne(t.maxPerOrder)),
                               ],
                             ),
                             trailing: _most(t) == 0
@@ -70,13 +70,13 @@ class _TicketsTabState extends State<_TicketsTab> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       IconButton(
-                                        tooltip: 'Remove one ${t.name}',
+                                        tooltip: words.eventTicketsTabRemoveOne(t.name),
                                         onPressed: (_qty[t.id] ?? 0) == 0 ? null : () => setState(() => _qty[t.id] = (_qty[t.id] ?? 0) - 1),
                                         icon: const Icon(Icons.remove_circle_outline),
                                       ),
                                       Semantics(liveRegion: true, child: Text('${_qty[t.id] ?? 0}')),
                                       IconButton(
-                                        tooltip: 'Add one ${t.name}',
+                                        tooltip: words.eventTicketsTabAddOne(t.name),
                                         onPressed: (_qty[t.id] ?? 0) >= _most(t) ? null : () => setState(() => _qty[t.id] = (_qty[t.id] ?? 0) + 1),
                                         icon: const Icon(Icons.add_circle_outline),
                                       ),
@@ -102,8 +102,8 @@ class _TicketsTabState extends State<_TicketsTab> {
                 !open
                     ? priceLabel(e)
                     : selection.count == 0
-                        ? 'Choose tickets'
-                        : 'Continue · ${formatPaise(selection.subtotalPaise(e.tiers), freeLabel: false)}',
+                        ? words.eventTicketsTabChooseTickets
+                        : words.eventTicketsTabContinue(formatPaise(selection.subtotalPaise(e.tiers), freeLabel: false)),
               ),
             ),
           ),

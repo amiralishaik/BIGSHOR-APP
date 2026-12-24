@@ -16,6 +16,7 @@ import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/shape_chip.dart';
 import '../profile/profile_sections.dart';
 import 'connect_screen.dart';
+import 'package:bigshor_localization/words.dart';
 
 final _personProvider = FutureProvider.autoDispose.family<Map<String, dynamic>?, String>(
   (ref, id) => ref.watch(supabaseProvider).from('profiles').select('id, full_name, username, headline, bio, city, avatar_url, is_verified').eq('id', id).maybeSingle(),
@@ -60,10 +61,10 @@ class _ConnectButtonState extends ConsumerState<ConnectButton> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _NoteSheet(name: (widget.person['full_name'] as String?) ?? 'them'),
+      builder: (_) => _NoteSheet(name: (widget.person['full_name'] as String?) ?? words.personThem),
     );
     if (note == null || !mounted) return; // closed without sending
-    await _run('send_connection_request', {'p_to': widget.person['id'], 'p_note': note.isEmpty ? null : note, 'p_event': widget.eventId}, 'Request sent.');
+    await _run('send_connection_request', {'p_to': widget.person['id'], 'p_note': note.isEmpty ? null : note, 'p_event': widget.eventId}, words.personRequestSent);
   }
 
   @override
@@ -74,19 +75,19 @@ class _ConnectButtonState extends ConsumerState<ConnectButton> {
     if (id == ref.watch(currentUserIdProvider)) return const SizedBox.shrink();
     final c = connectionWith(rows, id);
     const small = Size(0, 40);
-    if (c == null) return OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: small), onPressed: _busy ? null : _connect, child: const Text('Connect'));
+    if (c == null) return OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: small), onPressed: _busy ? null : _connect, child: Text(words.personConnect));
     final style = FilledButton.styleFrom(minimumSize: small, padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg));
     if (c['status'] == 'accepted') {
-      return FilledButton(style: style, onPressed: () => openDirectChat(context, ref, widget.person), child: const Text('Message'));
+      return FilledButton(style: style, onPressed: () => openDirectChat(context, ref, widget.person), child: Text(words.personMessage));
     }
     if (c['requester_id'] == id) {
       return FilledButton(
         style: style,
-        onPressed: _busy ? null : () => _run('respond_to_connection', {'p_connection': c['id'], 'p_accept': true}, 'You\'re connected.'),
-        child: const Text('Accept'),
+        onPressed: _busy ? null : () => _run('respond_to_connection', {'p_connection': c['id'], 'p_accept': true}, words.personYoureConnected),
+        child: Text(words.personAccept),
       );
     }
-    return const StatusPill(label: 'Pending', background: BsLightColors.highlight, foreground: BsLightColors.onHighlight);
+    return StatusPill(label: words.personPending, background: BsLightColors.highlight, foreground: BsLightColors.onHighlight);
   }
 }
 
@@ -113,7 +114,7 @@ class _NoteSheetState extends State<_NoteSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Connect with ${widget.name}', style: AppTheme.display(24)),
+            Text(words.personConnectWith(widget.name), style: AppTheme.display(24)),
             const SizedBox(height: BsSpace.md),
             TextField(
               controller: _note,
@@ -121,14 +122,14 @@ class _NoteSheetState extends State<_NoteSheet> {
               minLines: 2,
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Add a note, such as where you met (optional)'),
+              decoration: InputDecoration(hintText: words.personAddANoteSuchAs),
             ),
             Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
-              for (final s in const ['We met at the event.', 'I liked your question.', 'I\'d love to hear more about your work.'])
+              for (final s in [words.personWeMetAtTheEvent, words.personILikedYourQuestion, words.personIdLoveToHearMore])
                 ActionChip(label: Text(s), onPressed: () => _note.text = _note.text.isEmpty ? s : '${_note.text} $s'),
             ]),
             const SizedBox(height: BsSpace.md),
-            FilledButton(onPressed: () => Navigator.pop(context, _note.text.trim()), child: const Text('Send request')),
+            FilledButton(onPressed: () => Navigator.pop(context, _note.text.trim()), child: Text(words.personSendRequest)),
           ],
         ),
       );
@@ -152,27 +153,27 @@ class PersonScreen extends ConsumerWidget {
         actions: [
           if (p != null && personId != me)
             PopupMenuButton<String>(
-              tooltip: 'More',
+              tooltip: words.personMore,
               onSelected: (v) async {
                 final nav = Navigator.of(context);
                 switch (v) {
                   case 'share':
-                    return shareTextFrom(context, '${p['full_name']} on BIGSHOR\n${BigshorLinks.profile(personId)}');
+                    return shareTextFrom(context, words.personOnBigshor(p['full_name'], BigshorLinks.profile(personId)));
                   case 'copy':
-                    return copyText(context, '@${p['username']}', 'Username copied.');
+                    return copyText(context, '@${p['username']}', words.personUsernameCopied);
                   case 'safety':
                     context.push('/safety');
                     return;
                 }
-                if (v == 'report') return showReportSheet(context, type: 'profile', id: personId, title: 'Report ${p['full_name']}');
+                if (v == 'report') return showReportSheet(context, type: 'profile', id: personId, title: words.personReport(p['full_name']));
                 if (await blockPerson(context, ref, p)) nav.maybePop();
               },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'share', child: Text('Share profile')),
-                PopupMenuItem(value: 'copy', child: Text('Copy username')),
-                PopupMenuItem(value: 'safety', child: Text('Meeting safely')),
-                PopupMenuItem(value: 'report', child: Text('Report')),
-                PopupMenuItem(value: 'block', child: Text('Block')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'share', child: Text(words.personShareProfile)),
+                PopupMenuItem(value: 'copy', child: Text(words.personCopyUsername)),
+                PopupMenuItem(value: 'safety', child: Text(words.personMeetingSafely)),
+                PopupMenuItem(value: 'report', child: Text(words.personReport2)),
+                PopupMenuItem(value: 'block', child: Text(words.personBlock)),
               ],
             ),
         ],
@@ -181,7 +182,7 @@ class PersonScreen extends ConsumerWidget {
         value: person,
         onRetry: () => ref.invalidate(_personProvider(personId)),
         isEmpty: (v) => v == null,
-        empty: const EmptyState(icon: Icons.person_off_outlined, title: 'This profile isn\'t available', message: 'It may be private or no longer exist.'),
+        empty: EmptyState(icon: Icons.person_off_outlined, title: words.personThisProfileIsntAvailable, message: words.personItMayBePrivateOr),
         builder: (v) => ListView(
           padding: const EdgeInsets.all(BsSpace.lg),
           children: [
@@ -195,7 +196,7 @@ class PersonScreen extends ConsumerWidget {
                     Flexible(child: Text(v['full_name'] as String, style: AppTheme.display(BsFontSize.headline))),
                     if (v['is_verified'] == true) ...[
                       const SizedBox(width: BsSpace.sm),
-                      Icon(Icons.verified_rounded, color: theme.colorScheme.primary, semanticLabel: 'Verified'),
+                      Icon(Icons.verified_rounded, color: theme.colorScheme.primary, semanticLabel: words.personVerified),
                     ],
                   ]),
                   Text(['@${v['username']}', ?v['city'] as String?].join(' · '), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
@@ -233,11 +234,11 @@ class _PersonNote extends ConsumerWidget {
         clipBehavior: Clip.antiAlias,
         child: ListTile(
           leading: const Icon(Icons.sticky_note_2_outlined),
-          title: Text(note == null ? 'Add a private note' : 'Your note'),
-          subtitle: Text(note ?? 'Only on this phone. They never see it.'),
+          title: Text(note == null ? words.personAddAPrivateNote : words.personYourNote),
+          subtitle: Text(note ?? words.personOnlyOnThisPhoneThey),
           trailing: const Icon(Icons.edit_outlined, size: 20),
           onTap: () async {
-            final text = await showNoteSheet(context, initial: note ?? '', hint: 'Met at the mixer, building a payments app');
+            final text = await showNoteSheet(context, initial: note ?? '', hint: words.personMetAtTheMixerBuilding);
             if (text != null) ref.read(personNotesProvider.notifier).put(personId, text);
           },
         ),

@@ -6,30 +6,31 @@ import 'package:bigshor_design_system/theme/app_theme.dart';
 import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
+import 'package:bigshor_localization/words.dart';
 
-const sectionLabels = {
-  'personal': 'Personal',
-  'work': 'Work',
-  'education': 'Education',
-  'skills': 'Skills',
-  'achievements': 'Achievements',
+Map<String, String> get sectionLabels => {
+  'personal': words.profileSectionsPersonal,
+  'work': words.profileSectionsWork,
+  'education': words.profileSectionsEducation,
+  'skills': words.profileSectionsSkills,
+  'achievements': words.profileSectionsAchievements,
 };
 
-const visibilityLabels = {
-  'public': 'Everyone',
-  'connections': 'Connections',
-  'event_attendees': 'People at my events',
-  'only_me': 'Only me',
+Map<String, String> get visibilityLabels => {
+  'public': words.profileSectionsEveryone,
+  'connections': words.profileSectionsConnections,
+  'event_attendees': words.profileSectionsPeopleAtMyEvents,
+  'only_me': words.profileSectionsOnlyMe,
 };
 
 /// What each section asks for. Null means that field isn't used.
 typedef _Fields = ({String title, String? place, String? years, String empty});
-const _fields = <String, _Fields>{
-  'personal': (title: 'Something about you', place: null, years: null, empty: 'Languages, interests, or what you do for fun.'),
-  'work': (title: 'Job title', place: 'Company', years: 'Years, such as 2021 to now', empty: 'Where you work now, and before.'),
-  'education': (title: 'Course or degree', place: 'School or college', years: 'Years, such as 2016 to 2020', empty: 'What you studied, and where.'),
-  'skills': (title: 'Skill', place: null, years: null, empty: 'What people can come to you for.'),
-  'achievements': (title: 'Achievement', place: 'Given by', years: 'Year', empty: 'Awards, talks, races, anything you\'re proud of.'),
+Map<String, _Fields> get _fields => {
+  'personal': (title: words.profileSectionsSomethingAboutYou, place: null, years: null, empty: words.profileSectionsLanguagesInterestsOrWhatYou),
+  'work': (title: words.profileSectionsJobTitle, place: words.profileSectionsCompany, years: words.profileSectionsYearsSuchAs2021To, empty: words.profileSectionsWhereYouWorkNowAnd),
+  'education': (title: words.profileSectionsCourseOrDegree, place: words.profileSectionsSchoolOrCollege, years: words.profileSectionsYearsSuchAs2016To, empty: words.profileSectionsWhatYouStudiedAndWhere),
+  'skills': (title: words.profileSectionsSkill, place: null, years: null, empty: words.profileSectionsWhatPeopleCanComeTo),
+  'achievements': (title: words.profileSectionsAchievement, place: words.profileSectionsGivenBy, years: words.profileSectionsYear, empty: words.profileSectionsAwardsTalksRacesAnythingYoure),
 };
 
 /// My own sections, one row per kind.
@@ -49,7 +50,7 @@ List<Map<String, dynamic>> sectionItems(Map<String, dynamic>? row) {
 Map<String, dynamic> _normalize(Map<String, dynamic> i) {
   final from = i['from'] as String?, to = i['to'] as String?;
   final place = i['place'] ?? i['company'];
-  final years = i['years'] ?? (from == null ? null : '$from to ${to ?? 'now'}');
+  final years = i['years'] ?? (from == null ? null : words.profileSectionsTo(from, to ?? words.profileSectionsNow));
   return {'title': i['title'], 'place': ?place, 'years': ?years};
 }
 
@@ -115,15 +116,15 @@ class SectionEditorScreen extends ConsumerWidget {
     final row = value.value?.where((s) => s['kind'] == kind).firstOrNull;
     final items = sectionItems(row);
     return Scaffold(
-      appBar: AppBar(title: Text(sectionLabels[kind] ?? 'Section')),
+      appBar: AppBar(title: Text(sectionLabels[kind] ?? words.profileSectionsSection)),
       floatingActionButton: value.hasValue && items.length < 20
-          ? FloatingActionButton.extended(onPressed: () => _edit(context, ref, row, null), icon: const Icon(Icons.add_rounded), label: const Text('Add'))
+          ? FloatingActionButton.extended(onPressed: () => _edit(context, ref, row, null), icon: const Icon(Icons.add_rounded), label: Text(words.profileSectionsAdd))
           : null,
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(mySectionsProvider),
         builder: (_) => items.isEmpty
-            ? EmptyState(icon: Icons.edit_note_rounded, title: 'Nothing here yet', message: _fields[kind]?.empty)
+            ? EmptyState(icon: Icons.edit_note_rounded, title: words.profileSectionsNothingHereYet, message: _fields[kind]?.empty)
             : ReorderableListView(
                 padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.sm, BsSpace.lg, 120),
                 onReorderItem: (from, to) {
@@ -141,7 +142,7 @@ class SectionEditorScreen extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Remove ${item['title']}',
+                            tooltip: words.profileSectionsRemove(item['title']),
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () => _save(context, ref, row, [...items]..removeAt(i)),
                           ),
@@ -208,7 +209,7 @@ class _ItemSheetState extends State<_ItemSheet> {
           ),
           if (f.place != null) TextField(controller: _place, maxLength: 100, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: f.place, counterText: '')),
           if (f.years != null) TextField(controller: _years, maxLength: 40, decoration: InputDecoration(labelText: f.years, counterText: '')),
-          FilledButton(onPressed: _title.text.trim().isEmpty ? null : _done, child: const Text('Save')),
+          FilledButton(onPressed: _title.text.trim().isEmpty ? null : _done, child: Text(words.profileSectionsSave)),
         ],
       ),
     );

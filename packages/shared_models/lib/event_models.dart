@@ -1,3 +1,5 @@
+import 'package:bigshor_localization/words.dart';
+
 /// Plain data classes read from Supabase rows. Money is in paise.
 class TicketTier {
   const TicketTier({
@@ -100,7 +102,7 @@ class EventSummary {
   bool get isOnline => mode == 'online';
 
   /// "The Hangar, Bengaluru", or "Online".
-  String get placeLine => isOnline ? 'Online' : [?venueName, ?city].join(', ');
+  String get placeLine => isOnline ? words.eventModelsOnline : [?venueName, ?city].join(', ');
 
   SaleState get saleState {
     if (isCancelled) return SaleState.cancelled;

@@ -17,6 +17,7 @@ import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import '../events/home_screen.dart';
 import '../events/saved_searches.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Signs out on this phone. Works offline too: the local session goes first, and tickets kept for
 /// offline use are wiped so the next person on this phone can't open them.
@@ -39,10 +40,10 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final ok = await confirm(
     context,
     icon: Icons.logout_rounded,
-    title: 'Sign out?',
-    message: 'Your tickets won\'t open on this phone until you sign in again.',
-    action: 'Sign out',
-    cancel: 'Stay',
+    title: words.settingsSignOut,
+    message: words.settingsYourTicketsWontOpenOn,
+    action: words.settingsSignOut2,
+    cancel: words.settingsStay,
   );
   if (ok) await signOut(ref);
 }
@@ -57,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
     const out = Icon(Icons.open_in_new_rounded, size: 20);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(words.settingsSettings)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: BsSpace.xxl),
         children: [
@@ -65,27 +66,27 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionTitle('Appearance', padding: pad),
+                SectionTitle(words.settingsAppearance, padding: pad),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: BsSpace.lg),
                   child: SegmentedButton<ThemeMode>(
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: ThemeMode.system, label: Text('Automatic')),
-                      ButtonSegment(value: ThemeMode.light, label: Text('Light')),
-                      ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+                    segments: [
+                      ButtonSegment(value: ThemeMode.system, label: Text(words.settingsAutomatic)),
+                      ButtonSegment(value: ThemeMode.light, label: Text(words.settingsLight)),
+                      ButtonSegment(value: ThemeMode.dark, label: Text(words.settingsDark)),
                     ],
                     selected: {ref.watch(themeModeProvider)},
                     onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
                   ),
                 ),
-                const SectionTitle('Reading and movement', padding: pad),
+                SectionTitle(words.settingsReadingAndMovement, padding: pad),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(BsSpace.lg, 0, BsSpace.lg, BsSpace.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Text size', style: Theme.of(context).textTheme.titleMedium),
+                      Text(words.settingsTextSize, style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: BsSpace.sm),
                       Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
                         for (final s in TextSize.values)
@@ -95,14 +96,14 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 RowGroup(children: [
-                  _PrefSwitch(highContrastProvider, title: 'Stronger contrast', subtitle: 'Black and white text, and clearer edges'),
-                  _PrefSwitch(reduceMotionProvider, title: 'Turn off animations', subtitle: 'Screens and buttons change without moving'),
-                  _PrefSwitch(clock24Provider, title: '24-hour clock', subtitle: 'Shows 19:00 instead of 7:00 pm'),
+                  _PrefSwitch(highContrastProvider, title: words.settingsStrongerContrast, subtitle: words.settingsBlackAndWhiteTextAnd),
+                  _PrefSwitch(reduceMotionProvider, title: words.settingsTurnOffAnimations, subtitle: words.settingsScreensAndButtonsChangeWithout),
+                  _PrefSwitch(clock24Provider, title: words.settings24HourClock, subtitle: words.settingsShows1900InsteadOf),
                 ]),
-                const SectionTitle('On this phone', padding: pad),
+                SectionTitle(words.settingsOnThisPhone, padding: pad),
                 RowGroup(children: [
                   ListTile(
-                    title: const Text('Open the app on'),
+                    title: Text(words.settingsOpenTheAppOn),
                     trailing: DropdownButton<StartTab>(
                       value: ref.watch(startTabProvider),
                       underline: const SizedBox.shrink(),
@@ -110,44 +111,44 @@ class SettingsScreen extends ConsumerWidget {
                       onChanged: (t) => ref.read(startTabProvider.notifier).set(t!),
                     ),
                   ),
-                  _PrefSwitch(dataSaverProvider, title: 'Data saver', subtitle: 'Shows colours instead of downloading pictures'),
-                  _PrefSwitch(hapticsProvider, title: 'Vibration', subtitle: 'Small taps you can feel'),
+                  _PrefSwitch(dataSaverProvider, title: words.settingsDataSaver, subtitle: words.settingsShowsColoursInsteadOfDownloading),
+                  _PrefSwitch(hapticsProvider, title: words.settingsVibration, subtitle: words.settingsSmallTapsYouCanFeel),
                   ListTile(
-                    title: const Text('Clear searches and recently viewed'),
-                    subtitle: const Text('Your tickets and saved events stay'),
+                    title: Text(words.settingsClearSearchesAndRecentlyViewed),
+                    subtitle: Text(words.settingsYourTicketsAndSavedEvents),
                     onTap: () async {
                       final messenger = ScaffoldMessenger.of(context);
-                      final ok = await confirm(context, icon: Icons.cleaning_services_rounded, title: 'Clear your history?', message: 'Recent searches and recently viewed events are removed from this phone.', action: 'Clear', cancel: 'Keep it');
+                      final ok = await confirm(context, icon: Icons.cleaning_services_rounded, title: words.settingsClearYourHistory, message: words.settingsRecentSearchesAndRecentlyViewed, action: words.settingsClear, cancel: words.settingsKeepIt);
                       if (!ok) return;
                       clearHistory(ref);
-                      messenger.showSnackBar(const SnackBar(content: Text('History cleared.')));
+                      messenger.showSnackBar(SnackBar(content: Text(words.settingsHistoryCleared)));
                     },
                   ),
                 ]),
-                const SectionTitle('Account', padding: pad),
+                SectionTitle(words.settingsAccount, padding: pad),
                 RowGroup(children: [
-                  ListTile(leading: const Icon(Icons.receipt_long_outlined), title: const Text('Orders and refunds'), trailing: go, onTap: () => context.push('/orders')),
-                  ListTile(leading: const Icon(Icons.favorite_border_rounded), title: const Text('Saved events'), trailing: go, onTap: () => context.push('/saved')),
-                  ListTile(leading: const Icon(Icons.block_rounded), title: const Text('Blocked people'), trailing: go, onTap: () => context.push('/settings/blocked')),
+                  ListTile(leading: const Icon(Icons.receipt_long_outlined), title: Text(words.settingsOrdersAndRefunds), trailing: go, onTap: () => context.push('/orders')),
+                  ListTile(leading: const Icon(Icons.favorite_border_rounded), title: Text(words.settingsSavedEvents), trailing: go, onTap: () => context.push('/saved')),
+                  ListTile(leading: const Icon(Icons.block_rounded), title: Text(words.settingsBlockedPeople), trailing: go, onTap: () => context.push('/settings/blocked')),
                   ListTile(
                     leading: const Icon(Icons.password_rounded),
-                    title: const Text('Change password'),
+                    title: Text(words.settingsChangePassword),
                     trailing: go,
                     onTap: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _PasswordSheet()),
                   ),
                 ]),
-                const SectionTitle('Help and about', padding: pad),
+                SectionTitle(words.settingsHelpAndAbout, padding: pad),
                 RowGroup(children: [
-                  ListTile(leading: const Icon(Icons.help_outline_rounded), title: const Text('Help'), trailing: go, onTap: () => context.push('/help')),
-                  ListTile(leading: const Icon(Icons.health_and_safety_outlined), title: const Text('Safety tips and helplines'), trailing: go, onTap: () => context.push('/safety')),
-                  ListTile(leading: const Icon(Icons.groups_outlined), title: const Text('Community guidelines'), trailing: go, onTap: () => context.push('/guidelines')),
-                  ListTile(leading: const Icon(Icons.lock_outline_rounded), title: const Text('Your information'), trailing: go, onTap: () => context.push('/your-data')),
-                  ListTile(leading: const Icon(Icons.description_outlined), title: const Text('Terms'), trailing: out, onTap: () => openLink(context, BigshorLinks.terms)),
-                  ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: const Text('Privacy policy'), trailing: out, onTap: () => openLink(context, BigshorLinks.privacy)),
-                  ListTile(leading: const Icon(Icons.new_releases_outlined), title: const Text('What\'s new'), trailing: go, onTap: () => context.push('/whats-new')),
+                  ListTile(leading: const Icon(Icons.help_outline_rounded), title: Text(words.settingsHelp), trailing: go, onTap: () => context.push('/help')),
+                  ListTile(leading: const Icon(Icons.health_and_safety_outlined), title: Text(words.settingsSafetyTipsAndHelplines), trailing: go, onTap: () => context.push('/safety')),
+                  ListTile(leading: const Icon(Icons.groups_outlined), title: Text(words.settingsCommunityGuidelines), trailing: go, onTap: () => context.push('/guidelines')),
+                  ListTile(leading: const Icon(Icons.lock_outline_rounded), title: Text(words.settingsYourInformation), trailing: go, onTap: () => context.push('/your-data')),
+                  ListTile(leading: const Icon(Icons.description_outlined), title: Text(words.settingsTerms), trailing: out, onTap: () => openLink(context, BigshorLinks.terms)),
+                  ListTile(leading: const Icon(Icons.privacy_tip_outlined), title: Text(words.settingsPrivacyPolicy), trailing: out, onTap: () => openLink(context, BigshorLinks.privacy)),
+                  ListTile(leading: const Icon(Icons.new_releases_outlined), title: Text(words.settingsWhatsNew), trailing: go, onTap: () => context.push('/whats-new')),
                   ListTile(
                     leading: const Icon(Icons.code_rounded),
-                    title: const Text('Open-source licences'),
+                    title: Text(words.settingsOpenSourceLicences),
                     trailing: go,
                     onTap: () => showLicensePage(context: context, applicationName: 'BIGSHOR', applicationVersion: AppConfig.version),
                   ),
@@ -157,7 +158,7 @@ class SettingsScreen extends ConsumerWidget {
                   child: TextButton(
                     style: TextButton.styleFrom(foregroundColor: scheme.error),
                     onPressed: () => showModalBottomSheet<void>(context: context, isScrollControlled: true, useSafeArea: true, builder: (_) => const _DeleteSheet()),
-                    child: const Text('Delete account'),
+                    child: Text(words.settingsDeleteAccount),
                   ),
                 ),
                 Center(
@@ -165,8 +166,8 @@ class SettingsScreen extends ConsumerWidget {
                     style: TextButton.styleFrom(foregroundColor: scheme.onSurfaceVariant),
                     // Handy when telling support which version has the problem.
                     onPressed: () {
-                      Clipboard.setData(ClipboardData(text: 'BIGSHOR ${AppConfig.version}, ${defaultTargetPlatform.name}'));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Version copied.')));
+                      Clipboard.setData(ClipboardData(text: words.settingsBigshor(AppConfig.version, defaultTargetPlatform.name)));
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words.settingsVersionCopied)));
                     },
                     child: const Text('BIGSHOR ${AppConfig.version}'),
                   ),
@@ -224,7 +225,7 @@ class _PasswordSheetState extends ConsumerState<_PasswordSheet> {
     try {
       await ref.read(supabaseProvider).auth.updateUser(UserAttributes(password: _new.text));
       nav.pop();
-      messenger.showSnackBar(const SnackBar(content: Text('Password changed.')));
+      messenger.showSnackBar(SnackBar(content: Text(words.settingsPasswordChanged)));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -242,24 +243,24 @@ class _PasswordSheetState extends ConsumerState<_PasswordSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: BsSpace.md,
             children: [
-              Text('Change password', style: AppTheme.display(24)),
+              Text(words.settingsChangePassword, style: AppTheme.display(24)),
               TextField(
                 controller: _new,
                 obscureText: _hide,
                 autofillHints: const [AutofillHints.newPassword],
                 decoration: InputDecoration(
-                  labelText: 'New password',
-                  helperText: 'At least 10 characters',
+                  labelText: words.settingsNewPassword,
+                  helperText: words.settingsAtLeast10Characters,
                   suffixIcon: IconButton(
-                    tooltip: _hide ? 'Show password' : 'Hide password',
+                    tooltip: _hide ? words.settingsShowPassword : words.settingsHidePassword,
                     icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                     onPressed: () => setState(() => _hide = !_hide),
                   ),
                 ),
               ),
-              TextField(controller: _again, obscureText: _hide, autofillHints: const [AutofillHints.newPassword], decoration: const InputDecoration(labelText: 'Type it again')),
+              TextField(controller: _again, obscureText: _hide, autofillHints: const [AutofillHints.newPassword], decoration: InputDecoration(labelText: words.settingsTypeItAgain)),
               if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
-              FilledButton(onPressed: _busy ? null : _save, child: const Text('Save password')),
+              FilledButton(onPressed: _busy ? null : _save, child: Text(words.settingsSavePassword)),
             ],
           ),
         ),
@@ -315,22 +316,21 @@ class _DeleteSheetState extends ConsumerState<_DeleteSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: BsSpace.md,
         children: [
-          Text('Delete your account?', style: AppTheme.display(24)),
-          const Text(
-            'Your profile, connections, posts and messages are removed for good. This can\'t be undone.\n\n'
-            'We keep a record of payments, without your profile, because tax law asks for it.',
+          Text(words.settingsDeleteYourAccount, style: AppTheme.display(24)),
+          Text(
+            words.settingsYourProfileConnectionsPostsAnd,
           ),
           TextField(
             controller: _typed,
             autocorrect: false,
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: 'Type $username to confirm'),
+            decoration: InputDecoration(labelText: words.settingsTypeToConfirm(username)),
           ),
           if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: scheme.error))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
             onPressed: matches && !_busy ? _delete : null,
-            child: const Text('Delete account'),
+            child: Text(words.settingsDeleteAccount),
           ),
         ],
       ),
@@ -350,26 +350,26 @@ class BlockedScreen extends ConsumerWidget {
     final ok = await runWithFeedback(
       context,
       () => db.from('blocks').delete().eq('blocker_id', db.auth.currentUser!.id).eq('blocked_id', p['id'] as String),
-      done: '${p['full_name']} is unblocked. You aren\'t connected any more.',
+      done: words.settingsIsUnblockedYouArentConnected(p['full_name']),
     );
     if (ok) ref.invalidate(_blockedProvider);
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        appBar: AppBar(title: const Text('Blocked people')),
+        appBar: AppBar(title: Text(words.settingsBlockedPeople)),
         body: AsyncView(
           value: ref.watch(_blockedProvider),
           onRetry: () => ref.invalidate(_blockedProvider),
           isEmpty: (l) => l.isEmpty,
-          empty: const EmptyState(icon: Icons.sentiment_satisfied_rounded, title: 'You haven\'t blocked anyone'),
+          empty: EmptyState(icon: Icons.sentiment_satisfied_rounded, title: words.settingsYouHaventBlockedAnyone),
           builder: (l) => ListView(
             children: [
               for (final p in l)
                 ListTile(
                   title: Text(p['full_name'] as String),
-                  subtitle: Text('@${p['username']} · blocked ${timeAgo(DateTime.parse(p['blocked_at'] as String))}'),
-                  trailing: OutlinedButton(onPressed: () => _unblock(context, ref, p), child: const Text('Unblock')),
+                  subtitle: Text(words.settingsBlocked(p['username'], timeAgo(DateTime.parse(p['blocked_at'] as String)))),
+                  trailing: OutlinedButton(onPressed: () => _unblock(context, ref, p), child: Text(words.settingsUnblock)),
                 ),
             ],
           ),

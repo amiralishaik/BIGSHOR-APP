@@ -17,6 +17,12 @@ names the one it replaces.
 9. **Payments sit behind an adapter, and there is no wallet.** A licensed gateway holds and splits the money.
 10. **One Dart workspace, run by Melos.** Every Dart package shares one `pubspec.lock`, so apps cannot drift onto
     different library versions. Packages may only depend downwards: apps, then `design_system` and `api_client`, then
-    `core`, then `shared_models` and `localization`.
+    `core`, then `shared_models`, then `localization`.
 11. **`supabase/` stays where it is until milestone 2.** The live preview project deploys from it. `backend/database`
     reads the same migrations, so there is one copy.
+12. **Words on screen are messages in `packages/localization`, read through `words`.** Another language is a new
+    `app_xx.arb`; missing messages fall back to English. `words` is global so that prices, dates and errors, which have
+    no screen of their own, can use it. The app sets it from the phone's language. A page that is already open keeps
+    its old words until it is drawn again. Still English only: the help and guide text, dates and numbers, and a few
+    phrases put together from parts, such as refund windows. What a report says to moderators is stored in English on
+    purpose.

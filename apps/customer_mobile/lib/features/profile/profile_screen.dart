@@ -13,6 +13,7 @@ import 'announce_sheet.dart';
 import 'profile_sections.dart';
 import 'profile_tools.dart';
 import 'settings_screen.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Upcoming events of organizers I belong to, so staff can open the scanner.
 final _myOrganizerEventsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
@@ -47,26 +48,26 @@ class ProfileScreen extends ConsumerWidget {
             final sections = ref.watch(mySectionsProvider).value ?? const [];
             final orgEvents = ref.watch(_myOrganizerEventsProvider).value ?? const [];
             final settings = <Widget>[
-              const SectionTitle('Who sees what', padding: _titlePad),
+              SectionTitle(words.profileWhoSeesWhat, padding: _titlePad),
               RowGroup(children: [
                 for (final kind in sectionLabels.keys) _SectionRow(kind: kind, row: sections.where((s) => s['kind'] == kind).firstOrNull),
               ]),
-              const SectionTitle('Privacy', padding: _titlePad),
+              SectionTitle(words.profilePrivacy, padding: _titlePad),
               RowGroup(children: [
-                _ProfileSwitch(profile: p, column: 'default_attendee_visibility', title: 'Show me in attendee lists', subtitle: 'Your default for new events. You can change it for each event.'),
-                _ProfileSwitch(profile: p, column: 'discoverable', fallback: true, title: 'Let people find my profile', subtitle: 'Off means only connections and people at your events can open it.'),
-                _ProfileSwitch(profile: p, column: 'marketing_consent', title: 'News and offers', subtitle: 'Event tips from BIGSHOR. Booking updates are always sent.'),
+                _ProfileSwitch(profile: p, column: 'default_attendee_visibility', title: words.profileShowMeInAttendeeLists, subtitle: words.profileYourDefaultForNewEvents),
+                _ProfileSwitch(profile: p, column: 'discoverable', fallback: true, title: words.profileLetPeopleFindMyProfile, subtitle: words.profileOffMeansOnlyConnectionsAnd),
+                _ProfileSwitch(profile: p, column: 'marketing_consent', title: words.profileNewsAndOffers, subtitle: words.profileEventTipsFromBigshorBooking),
               ]),
               if (orgEvents.isNotEmpty) ...[
-                SectionTitle('Organizer check-in', count: orgEvents.length, padding: _titlePad),
+                SectionTitle(words.profileOrganizerCheckIn, count: orgEvents.length, padding: _titlePad),
                 RowGroup(children: [for (final e in orgEvents) _ScanRow(event: e)]),
               ],
-              const SectionTitle('Organizers', padding: _titlePad),
+              SectionTitle(words.profileOrganizers, padding: _titlePad),
               RowGroup(children: [
                 ListTile(
                   leading: const Icon(Icons.storefront_outlined),
-                  title: const Text('Host events'),
-                  subtitle: const Text('Make an event, sell tickets and plan the day'),
+                  title: Text(words.profileHostEvents),
+                  subtitle: Text(words.profileMakeAnEventSellTickets),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/host'),
                 ),
@@ -81,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   onPressed: () => confirmSignOut(context, ref),
                   icon: const Icon(Icons.logout_rounded),
-                  label: const Text('Sign out'),
+                  label: Text(words.profileSignOut),
                 ),
               ),
             ];
@@ -93,8 +94,8 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   _ProfileHero(profile: p),
                   Row(spacing: BsSpace.md, children: [
-                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded), label: const Text('My code'))),
-                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/profile/preview'), icon: const Icon(Icons.visibility_outlined), label: const Text('Preview'))),
+                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/my-code'), icon: const Icon(Icons.qr_code_2_rounded), label: Text(words.profileMyCode))),
+                    Expanded(child: OutlinedButton.icon(onPressed: () => context.push('/profile/preview'), icon: const Icon(Icons.visibility_outlined), label: Text(words.profilePreview))),
                   ]),
                   if (ref.watch(mySectionsProvider).hasValue) ProfileMeter(profile: p, sections: sections),
                 ],
@@ -108,8 +109,8 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         ScreenHeader(
-                          title: 'Profile',
-                          trailing: IconButton(tooltip: 'Settings', onPressed: () => context.push('/settings'), icon: const Icon(Icons.settings_outlined)),
+                          title: words.profileProfile,
+                          trailing: IconButton(tooltip: words.profileSettings, onPressed: () => context.push('/settings'), icon: const Icon(Icons.settings_outlined)),
                         ),
                         if (twoColumns)
                           Row(
@@ -163,7 +164,7 @@ class _ProfileHero extends StatelessWidget {
                 style: TextButton.styleFrom(foregroundColor: scheme.onPrimaryContainer),
                 onPressed: () => context.push('/profile/edit'),
                 icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const Text('Edit'),
+                label: Text(words.profileEdit),
               ),
             ],
           ),
@@ -172,7 +173,7 @@ class _ProfileHero extends StatelessWidget {
             Flexible(child: Text(name, style: AppTheme.display(BsFontSize.headline, color: scheme.onPrimaryContainer))),
             if (profile['is_verified'] == true) ...[
               const SizedBox(width: BsSpace.sm),
-              Icon(Icons.verified_rounded, size: 22, color: scheme.primary, semanticLabel: 'Verified'),
+              Icon(Icons.verified_rounded, size: 22, color: scheme.primary, semanticLabel: words.profileVerified),
             ],
           ]),
           const SizedBox(height: BsSpace.xs),
@@ -204,7 +205,7 @@ class _ScanRow extends StatelessWidget {
       title: Text(event['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(formatEventDate(DateTime.parse(event['starts_at'] as String))),
       trailing: event['can_announce'] == true
-          ? IconButton(tooltip: 'Message ticket holders', icon: const Icon(Icons.campaign_outlined), onPressed: () => showAnnounceSheet(context, event))
+          ? IconButton(tooltip: words.profileMessageTicketHolders, icon: const Icon(Icons.campaign_outlined), onPressed: () => showAnnounceSheet(context, event))
           : const Icon(Icons.chevron_right_rounded),
       onTap: () => context.push('/scan/${event['id']}'),
     );
@@ -226,13 +227,13 @@ class _SectionRow extends ConsumerWidget {
     return ListTile(
       title: Text(sectionLabels[kind]!),
       subtitle: Text(switch (sectionItems(row).length) {
-        0 => 'Tap to add',
+        0 => words.profileTapToAdd,
         1 => sectionItems(row).first['title'] as String,
-        final n => '${sectionItems(row).first['title']} and ${n - 1} more',
+        final n => words.profileAndMore(sectionItems(row).first['title'], n - 1),
       }, maxLines: 1, overflow: TextOverflow.ellipsis),
       onTap: () => context.push('/profile/section/$kind'),
       trailing: PopupMenuButton<String>(
-        tooltip: 'Who can see ${sectionLabels[kind]}',
+        tooltip: words.profileWhoCanSee(sectionLabels[kind]),
         initialValue: current,
         onSelected: (v) => _setVisibility(context, ref, v),
         itemBuilder: (_) => [for (final e in visibilityLabels.entries) PopupMenuItem(value: e.key, child: Text(e.value))],

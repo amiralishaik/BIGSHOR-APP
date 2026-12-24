@@ -12,6 +12,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/suggestion_chips.dart';
 import '../profile/settings_screen.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Creates the profile row: name, username, date of birth (18+), city.
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -65,15 +66,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       firstDate: DateTime(now.year - 100),
       lastDate: now,
       initialDatePickerMode: DatePickerMode.year,
-      helpText: 'Date of birth',
+      helpText: words.onboardingDateOfBirth,
     );
     if (picked != null && mounted) setState(() => _dob = picked);
   }
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    if (_dob == null) return setState(() => _error = 'Add your date of birth');
-    if (!isAdult(_dob!)) return setState(() => _error = 'BIGSHOR is for people aged 18 and over.');
+    if (_dob == null) return setState(() => _error = words.onboardingAddYourDateOfBirth);
+    if (!isAdult(_dob!)) return setState(() => _error = words.onboardingBigshorIsForPeopleAged);
     setState(() {
       _busy = true;
       _error = null;
@@ -94,7 +95,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!mounted) return;
       final taken = e is PostgrestException && e.code == '23505' && e.message.contains('username');
       setState(() {
-        _error = taken ? 'That username is taken' : friendlyError(e);
+        _error = taken ? words.onboardingThatUsernameIsTaken : friendlyError(e);
         if (taken) _free = false;
       });
     } finally {
@@ -108,7 +109,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        actions: [TextButton(onPressed: () => signOut(ref), child: const Text('Sign out')), const SizedBox(width: BsSpace.sm)],
+        actions: [TextButton(onPressed: () => signOut(ref), child: Text(words.onboardingSignOut)), const SizedBox(width: BsSpace.sm)],
       ),
       body: Form(
         key: _form,
@@ -121,8 +122,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: BsSpace.lg,
                 children: [
-                  Text('Set up your profile', style: AppTheme.display(BsFontSize.headline)),
-                  const Text('Four things, about a minute. You can change your name and city later.'),
+                  Text(words.onboardingSetUpYourProfile, style: AppTheme.display(BsFontSize.headline)),
+                  Text(words.onboardingFourThingsAboutAMinute),
                   TextFormField(
                     controller: _name,
                     maxLength: 80,
@@ -130,8 +131,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     autofillHints: const [AutofillHints.name],
                     textInputAction: TextInputAction.next,
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(labelText: 'Full name', counterText: ''),
-                    validator: (v) => (v ?? '').trim().isEmpty ? 'Enter your name' : null,
+                    decoration: InputDecoration(labelText: words.onboardingFullName, counterText: ''),
+                    validator: (v) => (v ?? '').trim().isEmpty ? words.onboardingEnterYourName : null,
                   ),
                   TextFormField(
                     controller: _username,
@@ -139,17 +140,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     textInputAction: TextInputAction.next,
                     onChanged: _onUsername,
                     decoration: InputDecoration(
-                      labelText: 'Username',
+                      labelText: words.onboardingUsername,
                       prefixText: '@',
-                      helperText: switch (_free) { true => 'Available', false => 'That username is taken', null => 'Letters, numbers, dots and underscores' },
+                      helperText: switch (_free) { true => words.onboardingAvailable, false => words.onboardingThatUsernameIsTaken, null => words.onboardingLettersNumbersDotsAndUnderscores },
                       helperStyle: _free == null ? null : TextStyle(color: _free! ? BsLightColors.success : scheme.error),
                       suffixIcon: _free == null ? null : Icon(_free! ? Icons.check_circle_rounded : Icons.cancel_rounded, color: _free! ? BsLightColors.success : scheme.error),
                     ),
-                    validator: (v) => validateUsername(v) ?? (_free == false ? 'That username is taken' : null),
+                    validator: (v) => validateUsername(v) ?? (_free == false ? words.onboardingThatUsernameIsTaken : null),
                   ),
                   if ((_username.text.isEmpty || _free == false) && usernameIdeas(_name.text).isNotEmpty)
                     SuggestionChips(
-                      label: 'Username ideas',
+                      label: words.onboardingUsernameIdeas,
                       values: [for (final i in usernameIdeas(_name.text)) if (i != _username.text) i],
                       onPick: (v) {
                         _username.text = v;
@@ -161,18 +162,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     maxLength: 60,
                     textCapitalization: TextCapitalization.words,
                     autofillHints: const [AutofillHints.addressCity],
-                    decoration: const InputDecoration(labelText: 'City', helperText: 'Home shows events here first', counterText: ''),
+                    decoration: InputDecoration(labelText: words.onboardingCity, helperText: words.onboardingHomeShowsEventsHereFirst, counterText: ''),
                   ),
                   CityChips(controller: _city, onPicked: () {}),
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     onPressed: _pickDob,
                     icon: const Icon(Icons.cake_outlined),
-                    label: Text(_dob == null ? 'Date of birth' : formatDay(_dob!)),
+                    label: Text(_dob == null ? words.onboardingDateOfBirth : formatDay(_dob!)),
                   ),
-                  Text('Only you can see your birthday. We ask because BIGSHOR is for adults.', style: TextStyle(color: scheme.onSurfaceVariant)),
+                  Text(words.onboardingOnlyYouCanSeeYour, style: TextStyle(color: scheme.onSurfaceVariant)),
                   if (_error != null) Semantics(liveRegion: true, child: Text(_error!, style: TextStyle(color: scheme.error))),
-                  FilledButton(onPressed: _busy ? null : _save, child: const Text('Continue')),
+                  FilledButton(onPressed: _busy ? null : _save, child: Text(words.onboardingContinue)),
                 ],
               ),
             ),

@@ -15,6 +15,7 @@ import 'package:bigshor_design_system/widgets/linked_text.dart';
 import '../../core/widgets/report_sheet.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'inbox.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Live messages for one conversation (direct or event group), using Supabase Realtime.
 final messagesProvider = StreamProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, conversationId) {
@@ -105,7 +106,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             bottom: BsSpace.md,
             child: FloatingActionButton.small(
               heroTag: null,
-              tooltip: 'Latest message',
+              tooltip: words.chatLatestMessage,
               onPressed: () => _scroll.jumpTo(0),
               child: const Icon(Icons.keyboard_arrow_down_rounded),
             ),
@@ -162,12 +163,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Sent ${formatEventDate(DateTime.parse(m['created_at'] as String))}', style: Theme.of(c).textTheme.bodySmall),
-            ListTile(leading: const Icon(Icons.copy_rounded), title: const Text('Copy text'), onTap: () => Navigator.pop(c, 'copy')),
+            Text(words.chatSent(formatEventDate(DateTime.parse(m['created_at'] as String))), style: Theme.of(c).textTheme.bodySmall),
+            ListTile(leading: const Icon(Icons.copy_rounded), title: Text(words.chatCopyText), onTap: () => Navigator.pop(c, 'copy')),
             if (mine)
-              ListTile(leading: const Icon(Icons.delete_outline_rounded), title: const Text('Delete for everyone'), onTap: () => Navigator.pop(c, 'delete'))
+              ListTile(leading: const Icon(Icons.delete_outline_rounded), title: Text(words.chatDeleteForEveryone), onTap: () => Navigator.pop(c, 'delete'))
             else
-              ListTile(leading: const Icon(Icons.flag_outlined), title: const Text('Report message'), onTap: () => Navigator.pop(c, 'report')),
+              ListTile(leading: const Icon(Icons.flag_outlined), title: Text(words.chatReportMessage), onTap: () => Navigator.pop(c, 'report')),
           ],
         ),
       ),
@@ -176,9 +177,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final id = m['id'] as String;
     switch (choice) {
       case 'copy':
-        await copyText(context, m['body'] as String, 'Message copied.');
+        await copyText(context, m['body'] as String, words.chatMessageCopied);
       case 'report':
-        await showReportSheet(context, type: 'message', id: id, title: 'Report this message');
+        await showReportSheet(context, type: 'message', id: id, title: words.chatReportThisMessage);
       case 'delete':
         final ok = await runWithFeedback(context, () => ref.read(supabaseProvider).rpc('delete_message', params: {'p_message': id}));
         if (ok && mounted) ref.invalidate(messagesProvider(widget.conversationId));
@@ -201,7 +202,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             isEmpty: (list) => list.isEmpty,
             empty: SingleChildScrollView(
               child: Column(children: [
-                const EmptyState(icon: Icons.chat_bubble_outline, title: 'Say hello', message: 'Tap a line to start with, then make it yours.'),
+                EmptyState(icon: Icons.chat_bubble_outline, title: words.chatSayHello, message: words.chatTapALineToStart),
                 if (!widget.readOnly)
                   for (final s in BsContent.starters[widget.group ? 'before' : 'direct']!.take(4))
                     Padding(
@@ -224,7 +225,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                 final bubble = _Bubble(
                   message: m,
                   mine: mine,
-                  sender: showName ? names[m['sender_id']] ?? 'Attendee' : null,
+                  sender: showName ? names[m['sender_id']] ?? words.chatAttendee : null,
                   onLongPress: () => _actions(m, mine: mine),
                 );
                 if (!newDay) return bubble;
@@ -249,7 +250,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
         if (widget.readOnly)
           Padding(
             padding: const EdgeInsets.all(BsSpace.lg),
-            child: Text('This chat is closed.', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+            child: Text(words.chatThisChatIsClosed, style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
           )
         else
           SafeArea(
@@ -267,7 +268,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   IconButton(
-                    tooltip: _quick ? 'Hide quick replies' : 'Quick replies',
+                    tooltip: _quick ? words.chatHideQuickReplies : words.chatQuickReplies,
                     isSelected: _quick,
                     onPressed: () => setState(() => _quick = !_quick),
                     icon: const Icon(Icons.bolt_rounded),
@@ -281,7 +282,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       buildCounter: (_, {required currentLength, required isFocused, maxLength}) => currentLength > 3800 ? Text('$currentLength/$maxLength') : null,
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        hintText: 'Message',
+                        hintText: words.chatMessage,
                         contentPadding: const EdgeInsets.symmetric(horizontal: BsSpace.lg, vertical: BsSpace.md),
                         border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(BsRadius.sheet)), borderSide: BorderSide.none),
                         focusedBorder: OutlineInputBorder(
@@ -292,7 +293,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     ),
                   ),
                   const SizedBox(width: BsSpace.sm),
-                  IconButton.filled(onPressed: _sending ? null : _send, tooltip: 'Send', icon: const Icon(Icons.arrow_upward_rounded)),
+                  IconButton.filled(onPressed: _sending ? null : _send, tooltip: words.chatSend, icon: const Icon(Icons.arrow_upward_rounded)),
                 ],
               ),
               ]),
@@ -338,14 +339,14 @@ class _Bubble extends StatelessWidget {
                   children: [
                     if (sender != null) Text(sender!, style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: BsFontSize.label)),
                     if (deleted)
-                      Text('Message deleted', style: TextStyle(color: fg, fontStyle: FontStyle.italic))
+                      Text(words.chatMessageDeleted, style: TextStyle(color: fg, fontStyle: FontStyle.italic))
                     else
                       LinkedText(message['body'] as String, style: TextStyle(color: fg, fontSize: isOnlyEmoji(message['body'] as String) ? 36 : null), linkColor: fg),
                     if (!deleted && !mine && asksForSecrets(message['body'] as String))
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
                         child: Text(
-                          'Take care. Never share codes, PINs or card details, and don\'t pay people you haven\'t met.',
+                          words.chatTakeCareNeverShareCodes,
                           style: TextStyle(color: scheme.error, fontSize: BsFontSize.label, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -366,7 +367,7 @@ class _Bubble extends StatelessWidget {
 
 /// Searches the messages already loaded on this phone, newest first.
 class ChatSearch extends SearchDelegate<void> {
-  ChatSearch(this.messages, this.me) : super(searchFieldLabel: 'Search this chat');
+  ChatSearch(this.messages, this.me) : super(searchFieldLabel: words.chatSearchThisChat);
   final List<Map<String, dynamic>> messages;
   final String? me;
 
@@ -376,7 +377,7 @@ class ChatSearch extends SearchDelegate<void> {
   }
 
   @override
-  List<Widget> buildActions(BuildContext context) => [if (query.isNotEmpty) IconButton(tooltip: 'Clear', onPressed: () => query = '', icon: const Icon(Icons.close_rounded))];
+  List<Widget> buildActions(BuildContext context) => [if (query.isNotEmpty) IconButton(tooltip: words.chatClear, onPressed: () => query = '', icon: const Icon(Icons.close_rounded))];
 
   @override
   Widget buildLeading(BuildContext context) => BackButton(onPressed: () => close(context, null));
@@ -387,14 +388,14 @@ class ChatSearch extends SearchDelegate<void> {
   @override
   Widget buildSuggestions(BuildContext context) {
     final found = find(messages, query);
-    if (query.trim().isEmpty) return const EmptyState(icon: Icons.search_rounded, title: 'Search this chat', message: 'Looks through the last 100 messages.');
-    if (found.isEmpty) return const EmptyState(icon: Icons.search_off_rounded, title: 'No messages match that');
+    if (query.trim().isEmpty) return EmptyState(icon: Icons.search_rounded, title: words.chatSearchThisChat, message: words.chatLooksThroughTheLast100);
+    if (found.isEmpty) return EmptyState(icon: Icons.search_off_rounded, title: words.chatNoMessagesMatchThat);
     return ListView(children: [
       for (final m in found)
         ListTile(
           title: LinkedText(m['body'] as String, foldAfter: 6),
-          subtitle: Text('${m['sender_id'] == me ? 'You · ' : ''}${formatEventDate(DateTime.parse(m['created_at'] as String))}'),
-          onLongPress: () => copyText(context, m['body'] as String, 'Message copied.'),
+          subtitle: Text('${m['sender_id'] == me ? words.chatYou : ''}${formatEventDate(DateTime.parse(m['created_at'] as String))}'),
+          onLongPress: () => copyText(context, m['body'] as String, words.chatMessageCopied),
         ),
     ]);
   }

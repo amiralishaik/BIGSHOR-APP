@@ -12,6 +12,7 @@ import 'package:bigshor_design_system/theme/app_theme.dart';
 import 'package:bigshor_design_system/theme/motion.dart';
 import 'package:bigshor_design_system/theme/tokens.g.dart';
 import '../events/event_repository.dart';
+import 'package:bigshor_localization/words.dart';
 
 /// Entry scanner for organizer staff. Each QR is checked by the scan-ticket function,
 /// so a ticket can only be used once even with several scanners at the door.
@@ -25,14 +26,14 @@ class ScannerScreen extends ConsumerStatefulWidget {
 
 /// What staff see after each scan.
 ({String title, IconData icon, bool good}) describeScanResult(String result) => switch (result) {
-      'ok' => (title: 'Welcome in', icon: Icons.check_circle, good: true),
-      'already_checked_in' => (title: 'Already checked in', icon: Icons.error, good: false),
-      'wrong_event' => (title: 'Ticket is for another event', icon: Icons.block, good: false),
-      'cancelled' => (title: 'Ticket was cancelled', icon: Icons.block, good: false),
-      'invalid_code' => (title: 'That code isn\'t complete. It looks like BS-1A2B-3C4D.', icon: Icons.help, good: false),
-      'ambiguous_code' => (title: 'Two tickets share that code. Scan the QR instead.', icon: Icons.help, good: false),
-      'invalid_qr' => (title: 'Not a BIGSHOR ticket', icon: Icons.help, good: false),
-      _ => (title: 'Ticket not found', icon: Icons.help, good: false),
+      'ok' => (title: words.scannerWelcomeIn, icon: Icons.check_circle, good: true),
+      'already_checked_in' => (title: words.scannerAlreadyCheckedIn, icon: Icons.error, good: false),
+      'wrong_event' => (title: words.scannerTicketIsForAnotherEvent, icon: Icons.block, good: false),
+      'cancelled' => (title: words.scannerTicketWasCancelled, icon: Icons.block, good: false),
+      'invalid_code' => (title: words.scannerThatCodeIsntCompleteIt, icon: Icons.help, good: false),
+      'ambiguous_code' => (title: words.scannerTwoTicketsShareThatCode, icon: Icons.help, good: false),
+      'invalid_qr' => (title: words.scannerNotABigshorTicket, icon: Icons.help, good: false),
+      _ => (title: words.scannerTicketNotFound, icon: Icons.help, good: false),
     };
 
 /// Tickets checked in and sold for one event, across every device at the door.
@@ -88,7 +89,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
       _lastCode = null; // let the same ticket be tried again straight away
       if (mounted) {
         BsHaptics.heavy();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Not checked in. ${friendlyError(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(words.scannerNotCheckedIn(friendlyError(e)))));
       }
     } finally {
       // A short pause so the result can be read before the next scan.
@@ -151,7 +152,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
                     Row(
                       children: [
                         IconButton(
-                          tooltip: 'Close scanner',
+                          tooltip: words.scannerCloseScanner,
                           color: Colors.white,
                           onPressed: () => Navigator.of(context).maybePop(),
                           icon: const Icon(Icons.close_rounded),
@@ -169,22 +170,22 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
                               ),
                               onPressed: state.torchState == TorchState.unavailable ? null : _controller.toggleTorch,
                               icon: Icon(on ? Icons.flashlight_on_rounded : Icons.flashlight_off_rounded),
-                              label: const Text('Torch'),
+                              label: Text(words.scannerTorch),
                             );
                           },
                         ),
                       ],
                     ),
                     const SizedBox(height: BsSpace.md),
-                    Text('Check-in', style: AppTheme.display(BsFontSize.headline, color: Colors.white)),
+                    Text(words.scannerCheckIn, style: AppTheme.display(BsFontSize.headline, color: Colors.white)),
                     if (title != null) Text(title, style: const TextStyle(color: Color(0xFFC9C7DC)), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: BsSpace.sm),
                     Semantics(
                       liveRegion: true,
                       child: Text(
                         [
-                          if (stats != null) '${stats.checkedIn} of ${stats.total} in',
-                          _admitted == 1 ? '1 admitted on this device' : '$_admitted admitted on this device',
+                          if (stats != null) words.scannerOfIn(stats.checkedIn, stats.total),
+                          _admitted == 1 ? words.scanner1AdmittedOnThisDevice : words.scannerAdmittedOnThisDevice(_admitted),
                         ].join(' · '),
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                       ),
@@ -194,7 +195,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with TickerProvid
                       style: TextButton.styleFrom(foregroundColor: Colors.white, backgroundColor: const Color(0x33FFFFFF)),
                       onPressed: _busy ? null : _typeCode,
                       icon: const Icon(Icons.keyboard_rounded),
-                      label: const Text('Type a code'),
+                      label: Text(words.scannerTypeACode),
                     ),
                   ],
                 ),
@@ -252,12 +253,12 @@ class _CameraProblem extends StatelessWidget {
               const Icon(Icons.no_photography_outlined, size: 48, color: Colors.white),
               const SizedBox(height: BsSpace.md),
               Text(
-                denied ? 'Camera access is off. Turn it on for BIGSHOR in your phone\'s settings, or type ticket codes.' : 'The camera isn\'t available. You can type ticket codes instead.',
+                denied ? words.scannerCameraAccessIsOffTurn : words.scannerTheCameraIsntAvailableYou,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white),
               ),
               const SizedBox(height: BsSpace.lg),
-              FilledButton(onPressed: onTypeCode, child: const Text('Type a code')),
+              FilledButton(onPressed: onTypeCode, child: Text(words.scannerTypeACode)),
             ],
           ),
         ),
@@ -294,7 +295,7 @@ class _CodeSheetState extends State<_CodeSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: BsSpace.md,
           children: [
-            Text('Type the ticket code', style: AppTheme.display(24)),
+            Text(words.scannerTypeTheTicketCode, style: AppTheme.display(24)),
             TextField(
               controller: _code,
               autofocus: true,
@@ -305,7 +306,7 @@ class _CodeSheetState extends State<_CodeSheet> {
               onSubmitted: (_) => _done(),
               decoration: const InputDecoration(hintText: 'BS-1A2B-3C4D', counterText: ''),
             ),
-            FilledButton(onPressed: _done, child: const Text('Check in')),
+            FilledButton(onPressed: _done, child: Text(words.scannerCheckIn2)),
           ],
         ),
       );
@@ -318,11 +319,11 @@ class _Hint extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(BsSpace.lg),
         decoration: BoxDecoration(color: const Color(0xCC14141F), borderRadius: BorderRadius.circular(BsRadius.card)),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.qr_code_2_rounded, color: Colors.white),
-            SizedBox(width: BsSpace.md),
-            Expanded(child: Text('Point the camera at a ticket QR code.', style: TextStyle(color: Colors.white))),
+            const Icon(Icons.qr_code_2_rounded, color: Colors.white),
+            const SizedBox(width: BsSpace.md),
+            Expanded(child: Text(words.scannerPointTheCameraAtA, style: const TextStyle(color: Colors.white))),
           ],
         ),
       );
@@ -340,7 +341,7 @@ class _ResultPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = good ? BsLightColors.success : BsLightColors.error;
-    final time = scannedAt == null ? '' : ' · scanned ${DateFormat('h:mm:ss a').format(scannedAt!)}';
+    final time = scannedAt == null ? '' : words.scannerScanned(DateFormat('h:mm:ss a').format(scannedAt!));
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -359,7 +360,7 @@ class _ResultPanel extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${good ? 'VALID' : 'NOT ADMITTED'}$time',
+                  Text('${good ? words.scannerValid : words.scannerNotAdmitted}$time',
                       style: const TextStyle(color: Colors.white, fontSize: BsFontSize.caption, fontWeight: FontWeight.w700, letterSpacing: 0.4)),
                   const SizedBox(height: 2),
                   Text(title, style: AppTheme.display(22, color: Colors.white)),

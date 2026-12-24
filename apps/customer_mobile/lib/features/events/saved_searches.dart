@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bigshor_core/prefs.dart';
 import 'event_filter.dart';
+import 'package:bigshor_localization/words.dart';
 
 typedef SavedSearch = ({String name, EventFilter filter});
 
@@ -48,14 +49,14 @@ String describeFilter(EventFilter f, {String? category}) {
     ?category,
     if (f.date != DateFilter.any) f.date.label.toLowerCase(),
     if (f.dayPart != null) f.dayPart!.label.toLowerCase(),
-    if (f.freeOnly) 'free',
-    if (f.maxPricePaise != null) 'up to ₹${f.maxPricePaise! ~/ 100}',
-    if (f.onlineOnly) 'online',
-    if (f.inPersonOnly) 'in person',
-    if (f.availableOnly) 'with tickets left',
+    if (f.freeOnly) words.savedSearchesFree,
+    if (f.maxPricePaise != null) words.savedSearchesUpTo(f.maxPricePaise! ~/ 100),
+    if (f.onlineOnly) words.savedSearchesOnline,
+    if (f.inPersonOnly) words.savedSearchesInPerson,
+    if (f.availableOnly) words.savedSearchesWithTicketsLeft,
     ?f.city,
   ];
-  if (parts.isEmpty) return 'All events';
+  if (parts.isEmpty) return words.savedSearchesAllEvents;
   final s = parts.join(', ');
   return s[0].toUpperCase() + s.substring(1);
 }
