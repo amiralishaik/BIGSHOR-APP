@@ -7,9 +7,11 @@ import { help, helpTopics } from "./help.mjs";
 import * as community from "./community.mjs";
 import * as guides from "./guides.mjs";
 import * as organizer from "./organizer.mjs";
+import * as hosting from "./hosting.mjs";
+import * as goingOut from "./going-out.mjs";
 import * as about from "./about.mjs";
 
-export const content = { helpTopics, help, ...community, ...guides, ...organizer, ...about };
+export const content = { helpTopics, help, ...community, ...guides, ...organizer, ...hosting, ...goingOut, ...about };
 
 const here = dirname(fileURLToPath(import.meta.url));
 const str = (s) => "'" + s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\$/g, "\\$").replace(/\n/g, "\\n") + "'";

@@ -73,3 +73,12 @@ tbody tr:hover { background: var(--bs-surface); }
 @media (max-width: 480px) { main { padding: var(--bs-space-lg) var(--bs-space-md); } }
 @media (prefers-contrast: more) { :root { --bs-text-secondary: var(--bs-text-primary); --bs-border: var(--bs-text-primary); } }
 @media print { nav.tabs, .tools, .ghost, .button, .skip { display: none; } }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid var(--bs-border); }
+.bars div { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; }
+.bars div:hover { background: var(--bs-surface); }
+.bars span { width: 100%; min-height: 1px; background: var(--bs-primary); border-radius: 3px 3px 0 0; }
+.notice .stats div { background: var(--bs-background); }
+.stats dd.text { font-size: var(--bs-font-size-title); }
+.form { max-width: 560px; display: grid; gap: var(--bs-space-md); }
+.check { display: flex; gap: var(--bs-space-sm); align-items: center; }
+.check input { width: 20px; min-height: 20px; }

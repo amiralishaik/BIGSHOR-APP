@@ -255,7 +255,7 @@ void clearHistory(WidgetRef ref) {
 
 /// Wipes everything personal kept on the phone, so the next person to sign in starts clean.
 Future<void> clearPersonalData(SharedPreferences? prefs) async {
-  for (final key in const ['recent_searches', 'recently_viewed', 'starred_sessions', 'checklist_done', 'chat_drafts', 'event_notes', 'person_notes', 'saved_searches', 'home_city', 'help_votes']) {
+  for (final key in const ['recent_searches', 'recently_viewed', 'starred_sessions', 'checklist_done', 'chat_drafts', 'event_notes', 'person_notes', 'saved_searches', 'home_city', 'help_votes', 'packing_ticked', 'packing_own', 'cards_kept', 'emergency_card', 'evening_budget', 'split_costs', 'event_budget', 'host_checks']) {
     await prefs?.remove(key);
   }
 }

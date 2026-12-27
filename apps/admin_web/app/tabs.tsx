@@ -3,6 +3,7 @@ import { useState } from "react";
 import { inr, supabase, when, words } from "@/lib/supabase";
 import type { Role } from "./page";
 import { ACCOUNT_REASONS, flags, KYC_NOTES, matches, REVIEW_NOTES, rupees, until, waited } from "@/lib/tools";
+import { Growth, PersonFacts } from "./more";
 import { AskDialog, Choice, CopyId, Export, FilterBox, Message, Panel, Table, useAction, useLoad, type Ask } from "./ui";
 
 const db = () => supabase!;
@@ -27,6 +28,7 @@ export function Overview({ open, can }: TabProps) {
   const state = useLoad<Totals>(() => db().rpc("admin_overview"));
   const t = state.data;
   return (
+    <>
     <Panel title="Overview" state={state}>
       {t && (
         <dl className="stats">
@@ -43,6 +45,8 @@ export function Overview({ open, can }: TabProps) {
         </dl>
       )}
     </Panel>
+    <Growth />
+    </>
   );
 }
 
@@ -152,7 +156,7 @@ export function Reports() {
   const times = (r: ReportRow) => (state.data ?? []).filter((o) => o.target_id === r.target_id).length;
 
   const resolve = (r: ReportRow, p_actioned: boolean, p_action: string) => db().rpc("resolve_report", { p_report: r.id, p_actioned, p_action });
-  const canHide = (r: ReportRow) => ["post", "review", "message"].includes(r.target_type);
+  const canHide = (r: ReportRow) => ["post", "review", "message", "question", "comment"].includes(r.target_type);
 
   return (
     <>
@@ -276,6 +280,7 @@ export function People() {
   }, [search, status]);
   const { busy, message, run } = useAction(state.reload);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [person, setPerson] = useState<PersonRow | null>(null);
 
   const change = (p: PersonRow, status: "active" | "suspended" | "banned") => setAsk({
     title: `${{ active: "Restore", suspended: "Suspend", banned: "Ban" }[status]} ${p.full_name}?`,
@@ -293,6 +298,7 @@ export function People() {
         {search && <button type="button" className="ghost" onClick={() => { setText(""); setSearch(""); }}>Clear</button>}
       </form>
       <Message value={message} />
+      {person && <PersonFacts key={person.id} id={person.id} name={person.full_name} close={() => setPerson(null)} />}
       <Panel title={search ? `People matching “${search}”` : "Newest people"} state={state} empty="Nobody matches.">
         <Table head={["Person", "City", "Joined", "Status", ""]}>
           {state.data?.map((p) => (
@@ -303,6 +309,7 @@ export function People() {
               <td>{p.status === "active" ? "Active" : <strong className="error">{words(p.status)}</strong>}</td>
               <td>
                 <div className="row">
+                  <button className="ghost" aria-label={`Details for ${p.full_name}`} onClick={() => setPerson(p)}>Details</button>
                   {p.status !== "active" && <button className="ghost" disabled={busy} onClick={() => change(p, "active")}>Restore</button>}
                   {p.status === "active" && <button className="ghost" disabled={busy} onClick={() => change(p, "suspended")}>Suspend</button>}
                   {p.status !== "banned" && <button className="ghost" disabled={busy} onClick={() => change(p, "banned")}>Ban</button>}

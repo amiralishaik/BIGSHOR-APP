@@ -65,3 +65,48 @@ export const eventById = cache(async (id: string): Promise<EventDetail | null> =
   if (error) throw new Error(`event: ${error.message}`);
   return data;
 });
+
+export type EventExtras = {
+  details: { languages: string[] | null; min_age: number | null; doors_open_minutes: number | null; what_to_bring: string | null; dress_code: string | null; food: string | null; parking: string | null; getting_there: string | null; accessibility: string | null; house_rules: string | null } | null;
+  faqs: { question: string; answer: string }[];
+  reviews: { id: string; name: string; rating: number; body: string | null; created_at: string; reply: string | null }[];
+  questions: { id: string; body: string; asked_by: string; answer: string | null }[];
+};
+
+/** Everything the organizer and guests added. Extra reading, so whatever fails is left out. */
+export async function eventExtras(id: string): Promise<EventExtras> {
+  if (!supabase) return { details: null, faqs: [], reviews: [], questions: [] };
+  const [details, faqs, reviews, questions] = await Promise.all([
+    supabase.from("event_details").select("languages, min_age, doors_open_minutes, what_to_bring, dress_code, food, parking, getting_there, accessibility, house_rules").eq("event_id", id).maybeSingle<EventExtras["details"]>(),
+    supabase.from("event_faqs").select("question, answer").eq("event_id", id).order("sort").limit(50).returns<EventExtras["faqs"]>(),
+    supabase.rpc("event_reviews", { p_event: id }).returns<EventExtras["reviews"]>(),
+    supabase.rpc("event_questions_list", { p_event: id }).returns<EventExtras["questions"]>(),
+  ]);
+  const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+  return {
+    details: (details.data as EventExtras["details"]) ?? null,
+    faqs: list(faqs.data),
+    reviews: list(reviews.data),
+    questions: list<EventExtras["questions"][number]>(questions.data).filter((q) => q.answer),
+  };
+}
+
+export type OrganizerPage = { id: string; name: string; slug: string; description: string | null; logo_url: string | null; verified: boolean; since: string; followers: number; events_held: number; rating: number | null; reviews: number };
+
+export const organizerPage = cache(async (key: string): Promise<OrganizerPage | null> => {
+  if (!supabase || !/^[\w-]{1,80}$/.test(key)) return null;
+  const { data, error } = await supabase.rpc("organizer_page", { p_key: key });
+  if (error) throw new Error(`organizer: ${error.message}`);
+  return data as OrganizerPage | null;
+});
+
+export async function organizerEvents(id: string): Promise<{ next: EventCard[]; past: EventCard[] }> {
+  if (!supabase) return { next: [], past: [] };
+  const now = new Date().toISOString();
+  const [next, past] = await Promise.all([
+    supabase.from("events").select(CARD_COLUMNS).eq("organizer_id", id).eq("status", "published").gt("ends_at", now).order("starts_at").limit(PAGE_SIZE).returns<EventCard[]>(),
+    supabase.from("events").select(CARD_COLUMNS).eq("organizer_id", id).in("status", ["published", "ended"]).lte("ends_at", now).order("starts_at", { ascending: false }).limit(12).returns<EventCard[]>(),
+  ]);
+  if (next.error) throw new Error(`organizer events: ${next.error.message}`);
+  return { next: next.data ?? [], past: past.data ?? [] };
+}

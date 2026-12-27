@@ -36,7 +36,8 @@ class CityChips extends StatelessWidget {
           if (names.isEmpty || BsContent.cityGuides.any((g) => g.name.toLowerCase() == typed)) return const SizedBox.shrink();
           return SuggestionChips(
             label: words.suggestionChipsCities,
-            values: names,
+            // A dozen lines of chips would push the form off the screen. Typing narrows them down.
+            values: names.take(8).toList(),
             onPick: (v) {
               controller.text = v;
               onPicked();

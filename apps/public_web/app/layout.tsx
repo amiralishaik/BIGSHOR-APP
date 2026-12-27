@@ -43,16 +43,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div id="content" tabIndex={-1}>{children}</div>
         <footer className="site">
           <div className="columns">
-            <nav aria-labelledby="f-cities"><h2 id="f-cities">Cities</h2><ul>{content.cityGuides.map((c) => <li key={c.slug}><Link href={`/city/${c.slug}`}>{c.name}</Link></li>)}</ul></nav>
+            <nav aria-labelledby="f-cities"><h2 id="f-cities">Cities</h2><ul>{content.cityGuides.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/city/${c.slug}`}>{c.name}</Link></li>)}<li><Link href="/city">All cities</Link></li></ul></nav>
             <nav aria-labelledby="f-things"><h2 id="f-things">Things to do</h2><ul>{content.categoryGuides.slice(0, 8).map((c) => <li key={c.slug}><Link href={`/c/${c.slug}`}>{c.name}</Link></li>)}</ul></nav>
             <nav aria-labelledby="f-help"><h2 id="f-help">Help</h2><ul>
               <li><Link href="/help">Help centre</Link></li>
+              <li><Link href="/guides">Guides to going out</Link></li>
+              <li><Link href="/what-if">If something goes wrong</Link></li>
               <li><Link href="/safety">Staying safe</Link></li>
               <li><Link href="/guidelines">Community guidelines</Link></li>
               <li><Link href="/glossary">Words we use</Link></li>
             </ul></nav>
             <nav aria-labelledby="f-about"><h2 id="f-about">BIGSHOR</h2><ul>
               <li><Link href="/organizers">For organizers</Link></li>
+              <li><Link href="/plan">Plan an event</Link></li>
               <li><Link href="/whats-new">What&apos;s new</Link></li>
               <li><Link href="/your-data">Your information</Link></li>
               <li><a href="https://bigshor.com/terms">Terms</a></li>

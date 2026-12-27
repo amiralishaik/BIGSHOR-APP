@@ -12,6 +12,7 @@ import '../../core/widgets/report_sheet.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/shape_chip.dart';
 import '../events/event_repository.dart';
+import '../events/community_repository.dart' hide Row;
 import 'chat_view.dart';
 import 'inbox.dart';
 import 'package:bigshor_localization/words.dart';
@@ -431,6 +432,7 @@ class GroupChatScreen extends ConsumerWidget {
         title: Text(title, overflow: TextOverflow.ellipsis),
         actions: [
           _SearchButton(conversationId: conversationId),
+          _QuietButton(conversationId: conversationId),
           if (eventId != null) IconButton(tooltip: words.connectEventPage, icon: const Icon(Icons.event_rounded), onPressed: () => context.push('/e/$eventId')),
         ],
       ),
@@ -454,6 +456,7 @@ class DirectChatScreen extends ConsumerWidget {
         titleSpacing: 0,
         actions: [
           _SearchButton(conversationId: conversationId),
+          _QuietButton(conversationId: conversationId),
           PopupMenuButton<String>(
             tooltip: words.connectMore,
             onSelected: (v) async {
@@ -493,6 +496,30 @@ class DirectChatScreen extends ConsumerWidget {
         ),
       ),
       body: ContentWidth(child: ChatView(conversationId: conversationId)),
+    );
+  }
+}
+
+/// Turns a chat's notifications off, or on again. Hidden on servers that don't have it.
+class _QuietButton extends ConsumerWidget {
+  const _QuietButton({required this.conversationId});
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final quiet = ref.watch(silencedChatsProvider).value?.contains(conversationId);
+    if (quiet == null) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: quiet ? words.connectUnquietenThisChat : words.connectQuietenThisChat,
+      icon: Icon(quiet ? Icons.notifications_off_outlined : Icons.notifications_none_rounded),
+      onPressed: () async {
+        final ok = await runWithFeedback(
+          context,
+          () => ref.read(communityProvider).setSilenced(conversationId, !quiet),
+          done: quiet ? words.connectYoureToldAboutNewMessagesAgain : words.connectQuietMessagesStillArriveWithoutA,
+        );
+        if (ok) ref.invalidate(silencedChatsProvider);
+      },
     );
   }
 }

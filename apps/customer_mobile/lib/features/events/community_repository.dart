@@ -56,6 +56,12 @@ class CommunityRepository {
   Future<void> deleteComment(String id) => _db.from('post_comments').delete().eq('id', id);
   Future<void> pin(String postId, bool pinned) => _rpc('pin_post', {'p_post': postId, 'p_pinned': pinned});
 
+  // Notifications
+  /// Removes my own notifications. A server that doesn't allow it yet removes nothing and gives no error, so that is checked.
+  Future<void> clearNotifications(List<String> ids) async {
+    if ((await _db.from('notifications').delete().inFilter('id', ids).select('id')).isEmpty) throw const PostgrestException(message: 'not_allowed');
+  }
+
   // Following and waiting
   Future<void> setFollowing(String organizerId, String me, bool follow) => follow
       ? _db.from('organizer_follows').upsert({'organizer_id': organizerId, 'profile_id': me}, ignoreDuplicates: true)
@@ -113,6 +119,19 @@ class CommunityRepository {
       ? _db.from('message_reactions').delete().eq('message_id', messageId).eq('profile_id', me)
       : _db.from('message_reactions').upsert({'message_id': messageId, 'profile_id': me, 'emoji': emoji});
 
+  /// Every reaction in a conversation, by message, or null on a server that doesn't have them.
+  Future<Map<String, List<Row>>?> reactions(String conversationId) => orIfMissing<Map<String, List<Row>>?>(() async {
+        final out = <String, List<Row>>{};
+        for (final r in await _db.from('message_reactions').select('message_id, profile_id, emoji, messages!inner(conversation_id)').eq('messages.conversation_id', conversationId).limit(1000)) {
+          (out[r['message_id'] as String] ??= []).add(r);
+        }
+        return out;
+      }, null);
+
+  /// The conversations I quietened, or null on a server that doesn't have it.
+  Future<Set<String>?> silenced(String me) => orIfMissing<Set<String>?>(
+      () async => {for (final r in await _db.from('conversation_members').select('conversation_id').eq('profile_id', me).eq('silenced', true)) r['conversation_id'] as String}, null);
+
   // Support
   Future<List<Row>> mySupportRequests() =>
       orIfMissing(() => _db.from('support_requests').select().order('created_at', ascending: false).limit(50), const []);
@@ -136,6 +155,7 @@ final followedOrganizersProvider = FutureProvider.autoDispose<List<Row>>((ref) =
 final gaveFeedbackProvider = FutureProvider.autoDispose.family<bool, String>((ref, id) => ref.watch(communityProvider).gaveFeedback(id));
 final discoverCountsProvider = FutureProvider<Row>((ref) => ref.watch(communityProvider).discoverCounts());
 final homeBannerProvider = FutureProvider<Row>((ref) => ref.watch(communityProvider).homeBanner());
+final recommendedProvider = FutureProvider<List<Row>>((ref) async => ref.watch(currentUserIdProvider) == null ? const [] : ref.watch(communityProvider).recommended());
 final myStatsProvider = FutureProvider.autoDispose<Row>((ref) => ref.watch(communityProvider).stats());
 final interestListProvider = FutureProvider((ref) => ref.watch(communityProvider).interests());
 final myInterestsProvider = FutureProvider.autoDispose<Set<int>>((ref) async {
@@ -149,4 +169,9 @@ final notificationPreferencesProvider = FutureProvider.autoDispose<Row>((ref) as
 });
 final personContextProvider = FutureProvider.autoDispose.family<Row, String>((ref, id) => ref.watch(communityProvider).personContext(id));
 final contactNoteProvider = FutureProvider.autoDispose.family<String?, String>((ref, id) => ref.watch(communityProvider).contactNote(id));
+final chatReactionsProvider = FutureProvider.autoDispose.family<Map<String, List<Row>>?, String>((ref, id) => ref.watch(communityProvider).reactions(id));
+final silencedChatsProvider = FutureProvider<Set<String>?>((ref) async {
+  final me = ref.watch(currentUserIdProvider);
+  return me == null ? null : ref.watch(communityProvider).silenced(me);
+});
 final supportRequestsProvider = FutureProvider.autoDispose<List<Row>>((ref) => ref.watch(communityProvider).mySupportRequests());

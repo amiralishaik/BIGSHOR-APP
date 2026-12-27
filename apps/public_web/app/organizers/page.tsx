@@ -23,6 +23,7 @@ export default function Organizers() {
       <h2 id="checklist">Planning checklist</h2>
       <p className="no-print"><PrintButton>Print the checklist</PrintButton></p>
       <ul className="tiers">{content.checklist.map((c) => <li key={c.id}><span>{c.task}</span><span className="nowrap muted">{when(c.daysBefore)}</span></li>)}</ul>
+      <p><Link href="/plan">Run sheets, a budget, room sizes, letters and more</Link></p>
       <h2 id="questions">Questions</h2>
       <ul className="links">{content.help.filter((a) => a.topic === "host").map((a) => <li key={a.id}><Link href={`/help/${a.id}`}>{a.question}</Link></li>)}</ul>
     </main>

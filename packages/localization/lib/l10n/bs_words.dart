@@ -7392,6 +7392,3156 @@ abstract class BsWords {
   /// In en, this message translates to:
   /// **'{percent}% refund'**
   String formatPercentRefund(int percent);
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send comment'**
+  String get commentsSendComment;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a comment'**
+  String get commentsWriteAComment;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Report this comment'**
+  String get commentsReportThisComment;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my comment'**
+  String get commentsDeleteMyComment;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Be the first to reply.'**
+  String get commentsBeTheFirstToReply;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments yet'**
+  String get commentsNoCommentsYet;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get commentsComments;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get commentsKeepIt;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commentsDelete;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears for everyone.'**
+  String get commentsItDisappearsForEveryone;
+
+  /// Shown in features/events/comments_sheet.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this comment?'**
+  String get commentsDeleteThisComment;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'the organizer'**
+  String get eventTogetherTheOrganizer;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply from {organizer}'**
+  String eventTogetherReplyFrom(Object organizer);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send in private'**
+  String get eventTogetherSendInPrivate;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What should change?'**
+  String get eventTogetherWhatShouldChange;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What was best?'**
+  String get eventTogetherWhatWasBest;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'10: definitely'**
+  String get eventTogether10Definitely;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'0: no'**
+  String get eventTogether0No;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{score} out of 10'**
+  String eventTogetherOutOf10(Object score);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you tell a friend to come next time?'**
+  String get eventTogetherWouldYouTellAFriendTo;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Private feedback'**
+  String get eventTogetherPrivateFeedback;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you. The organizer sees this without your name.'**
+  String get eventTogetherThankYouTheOrganizerSeesThis;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Three quick questions. Your name isn\'t shown.'**
+  String get eventTogetherThreeQuickQuestionsYourNameIsnt;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the organizer in private'**
+  String get eventTogetherTellTheOrganizerInPrivate;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the list. We\'ll tell you when a ticket is free.'**
+  String get eventTogetherYoureOnTheListWellTell;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re off the waiting list.'**
+  String get eventTogetherYoureOffTheWaitingList;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waiting list'**
+  String get eventTogetherJoinTheWaitingList;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the waiting list'**
+  String get eventTogetherLeaveTheWaitingList;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the waiting list. It\'s free, and you can leave at any time.'**
+  String get eventTogetherJoinTheWaitingListItsFree;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'We tell you when a ticket is free. It isn\'t held for you, so book quickly.'**
+  String get eventTogetherWeTellYouWhenATicket;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to know when a ticket comes back?'**
+  String get eventTogetherWantToKnowWhenATicket;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the waiting list'**
+  String get eventTogetherYoureOnTheWaitingList;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} person saved this} other{{countText} people saved this}}'**
+  String eventTogetherPeopleSavedThis(int count, String countText);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} person going} other{{countText} people going}}'**
+  String eventTogetherPeopleGoing(int count, String countText);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} person went} other{{countText} people went}}'**
+  String eventTogetherPeopleWent(int count, String countText);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} comment} other{{countText} comments}}'**
+  String eventTogetherComments(int count, String countText);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get eventTogetherComment;
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} like} other{{countText} likes}}. Tap to like'**
+  String eventTogetherLikesTapToLike(int count, String countText);
+
+  /// Shown in features/events/event_together.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} like} other{{countText} likes}}. You like this'**
+  String eventTogetherLikesYouLikeThis(int count, String countText);
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{answer}, {percent} percent'**
+  String pollsPercent(Object answer, Object percent);
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this poll'**
+  String get pollsCloseThisPoll;
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Results show after you vote'**
+  String get pollsResultsShowAfterYouVote;
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap another answer to change yours'**
+  String get pollsTapAnotherAnswerToChangeYours;
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes {when}'**
+  String pollsCloses(Object when);
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} vote} other{{countText} votes}}'**
+  String pollsVotes(int count, String countText);
+
+  /// Shown in features/events/polls.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get pollsClosed;
+
+  /// Shown in features/events/event_community_tabs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizer'**
+  String get eventCommunityTabsOrganizer;
+
+  /// Shown in features/events/event_community_tabs.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get eventCommunityTabsPinned;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollowed.'**
+  String get organizerPageUnfollowed;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow {name}'**
+  String organizerPageUnfollow(Object name);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} event coming up} other{{countText} events coming up}}'**
+  String organizerPageEventsComingUp(int count, String countText);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing coming up'**
+  String get organizerPageNothingComingUp;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find events'**
+  String get organizerPageFindEvents;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Follow on an event or organizer page. We tell you when they publish something new.'**
+  String get organizerPageTapFollowOnAnEventOr;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t follow anyone yet'**
+  String get organizerPageYouDontFollowAnyoneYet;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizers you follow'**
+  String get organizerPageOrganizersYouFollow;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on sale right now. Follow them to hear about the next one.'**
+  String get organizerPageNothingOnSaleRightNowFollow;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get organizerPageComingUp;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'From {count, plural, one{{countText} review} other{{countText} reviews}} by people who were there'**
+  String organizerPageFromReviewsByPeopleWhoWere(int count, String countText);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} out of 5'**
+  String organizerPageOutOf5(Object rating);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get organizerPageNoReviewsYet;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} follower} other{{countText} followers}}'**
+  String organizerPageFollowers(int count, String countText);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} event held} other{{countText} events held}}'**
+  String organizerPageEventsHeld(int count, String countText);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their record'**
+  String get organizerPageTheirRecord;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On BIGSHOR since {date}'**
+  String organizerPageOnBIGSHORSince(Object date);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified organizer'**
+  String get organizerPageVerifiedOrganizer;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They may have left BIGSHOR.'**
+  String get organizerPageTheyMayHaveLeftBIGSHOR;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This organizer isn\'t available'**
+  String get organizerPageThisOrganizerIsntAvailable;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get organizerPageReport;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this page'**
+  String get organizerPageShareThisPage;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Report {name}'**
+  String organizerPageReport2(Object name);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} on BIGSHOR: {link}'**
+  String organizerPageOnBIGSHOR(Object name, Object link);
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get organizerPageMore;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get organizerPageFollow;
+
+  /// Shown in features/events/organizer_page_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get organizerPageFollowing;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for an answer'**
+  String get goingOutWaitingForAnAnswer;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get goingOutClosed;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'BIGSHOR: {reply}'**
+  String goingOutBIGSHOR(Object reply);
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What you asked before'**
+  String get goingOutWhatYouAskedBefore;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'We add your app version ({version}) so we can find the problem.'**
+  String goingOutWeAddYourAppVersionSo(Object version);
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get goingOutSend;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out codes and card numbers. We never need them.'**
+  String get goingOutLeaveOutCodesAndCardNumbers;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t send passwords, card numbers or codes.'**
+  String get goingOutDontSendPasswordsCardNumbersOr;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get goingOutWhatHappened;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these'**
+  String get goingOutNoneOfThese;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Which order?'**
+  String get goingOutWhichOrder;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s it about?'**
+  String get goingOutWhatsItAbout;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get goingOutCall;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In danger right now? Don\'t wait for us. Call 112.'**
+  String get goingOutInDangerRightNowDontWait;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get goingOutContactUs;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Account help'**
+  String get goingOutAccountHelp;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t sign in? The help pages about your account may have the answer.'**
+  String get goingOutCantSignInTheHelpPages;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to write to us'**
+  String get goingOutSignInToWriteToUs;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. The answer shows up on this page and in your notifications.'**
+  String get goingOutSentTheAnswerShowsUpOn;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get goingOutSomethingElse;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is broken'**
+  String get goingOutSomethingIsBroken;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosting events'**
+  String get goingOutHostingEvents;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety'**
+  String get goingOutSafety;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'My account'**
+  String get goingOutMyAccount;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A refund'**
+  String get goingOutARefund;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A booking or ticket'**
+  String get goingOutABookingOrTicket;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In danger? Call 112 first.'**
+  String get goingOutInDangerCall112First;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do if'**
+  String get goingOutWhatToDoIf;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events in {city}'**
+  String goingOutEventsIn(Object city);
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get goingOutWeather;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting around'**
+  String get goingOutGettingAround;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No guide for that city yet'**
+  String get goingOutNoGuideForThatCityYet;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a city'**
+  String get goingOutFindACity;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'City guides'**
+  String get goingOutCityGuides;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Read next'**
+  String get goingOutReadNext;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Going out'**
+  String get goingOutGoingOut;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'All guides'**
+  String get goingOutAllGuides;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'That guide isn\'t here'**
+  String get goingOutThatGuideIsntHere;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Good manners'**
+  String get goingOutGoodManners;
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} minute} other{{countText} minutes}} to read'**
+  String goingOutMinutesToRead(int count, String countText);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get mySave;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram name'**
+  String get myInstagramName;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'LinkedIn name'**
+  String get myLinkedInName;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get myWebsite;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Product design, public speaking'**
+  String get myProductDesignPublicSpeaking;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Can help with'**
+  String get myCanHelpWith;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A co-founder, a trekking group'**
+  String get myACoFounderATrekkingGroup;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for'**
+  String get myLookingFor;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Film photography, moving cities'**
+  String get myFilmPhotographyMovingCities;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask me about'**
+  String get myAskMeAbout;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi, Kannada, English'**
+  String get myHindiKannadaEnglish;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages you speak'**
+  String get myLanguagesYouSpeak;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronouns'**
+  String get myPronouns;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'All of this is optional. People who can open your profile see it.'**
+  String get myAllOfThisIsOptionalPeople;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'That doesn\'t look right. Check it, or leave it empty.'**
+  String get myThatDoesntLookRightCheckIt;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get mySaved;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More about you'**
+  String get myMoreAboutYou;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} connection} other{{countText} connections}} you share'**
+  String myConnectionsYouShare(int count, String countText);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} shared interest} other{{countText} shared interests}}'**
+  String mySharedInterests(int count, String countText);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} event} other{{countText} events}} you both know'**
+  String myEventsYouBothKnow(int count, String countText);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In common'**
+  String get myInCommon;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More about them'**
+  String get myMoreAboutThem;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram: @{name}'**
+  String myInstagram(Object name);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'LinkedIn: {name}'**
+  String myLinkedIn(Object name);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaks'**
+  String get mySpeaks;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save or share the file'**
+  String get mySaveOrShareTheFile;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. The file holds:'**
+  String get myReadyTheFileHolds;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect my data'**
+  String get myCollectMyData;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Collecting…'**
+  String get myCollecting;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is private. Only share it with someone you trust.'**
+  String get myTheFileIsPrivateOnlyShare;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'One file with what BIGSHOR keeps about you: your profile, bookings, connections, posts and settings.'**
+  String get myOneFileWithWhatBIGSHORKeeps;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get myDownloadMyData;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings, refunds, changed times and cancelled events always reach you.'**
+  String get myBookingsRefundsChangedTimesAndCancelled;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When a ticket comes back for a sold-out event.'**
+  String get myWhenATicketComesBackFor;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting lists'**
+  String get myWaitingLists;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When they publish a new event.'**
+  String get myWhenTheyPublishANewEvent;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizers you follow'**
+  String get myOrganizersYouFollow;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments, answers and connection requests.'**
+  String get myCommentsAnswersAndConnectionRequests;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get myPeople;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The day before, shortly before the start, and when a saved event is close.'**
+  String get myTheDayBeforeShortlyBeforeThe;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get myReminders;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'News about events you have a ticket for.'**
+  String get myNewsAboutEventsYouHaveA;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from organizers'**
+  String get myMessagesFromOrganizers;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get myNotifications;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you can see this page. An event counts once your ticket was scanned at the door.'**
+  String get myOnlyYouCanSeeThisPage;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews you wrote'**
+  String get myReviewsYouWrote;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'People you connected with'**
+  String get myPeopleYouConnectedWith;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cities you went out in'**
+  String get myCitiesYouWentOutIn;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events coming up'**
+  String get myEventsComingUp;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events you went to'**
+  String get myEventsYouWentTo;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to an event and it shows up here.'**
+  String get myGoToAnEventAndIt;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to count yet'**
+  String get myNothingToCountYet;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers'**
+  String get myYourNumbers;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {count, plural, one{{countText} interest} other{{countText} interests}}'**
+  String mySaveInterests(int count, String countText);
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches that'**
+  String get myNothingMatchesThat;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find an interest'**
+  String get myFindAnInterest;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick what you enjoy. We use it to suggest events, and people you connect with see what you share.'**
+  String get myPickWhatYouEnjoyWeUse;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No interests to choose from yet'**
+  String get myNoInterestsToChooseFromYet;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests'**
+  String get myInterests;
+
+  /// Shown in features/profile/my_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests saved.'**
+  String get myInterestsSaved;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Helplines'**
+  String get toolsHelplines;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get toolsChange;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Call {number}'**
+  String toolsCall(Object number);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save on this phone'**
+  String get toolsSaveOnThisPhone;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone. BIGSHOR never sees it, and it is wiped when you sign out.'**
+  String get toolsOnlyOnThisPhoneBIGSHORNever;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency card'**
+  String get toolsEmergencyCard;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else that helps'**
+  String get toolsAnythingElseThatHelps;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Conditions to know about'**
+  String get toolsConditionsToKnowAbout;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine you take'**
+  String get toolsMedicineYouTake;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergies'**
+  String get toolsAllergies;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood group'**
+  String get toolsBloodGroup;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Second phone number'**
+  String get toolsSecondPhoneNumber;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Second person'**
+  String get toolsSecondPerson;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their phone number'**
+  String get toolsTheirPhoneNumber;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who to call'**
+  String get toolsWhoToCall;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'At the same time as another event'**
+  String get toolsAtTheSameTimeAsAnother;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get toolsSaved;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get toolsBooked;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find events'**
+  String get toolsFindEvents;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Events you book or save show up here by day.'**
+  String get toolsEventsYouBookOrSaveShow;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing planned yet'**
+  String get toolsNothingPlannedYet;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'My calendar'**
+  String get toolsMyCalendar;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get toolsRemoveFromFavourites;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favourites'**
+  String get toolsYourFavourites;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Next question'**
+  String get toolsNextQuestion;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get toolsKeep;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept'**
+  String get toolsKept;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation cards'**
+  String get toolsConversationCards;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new split'**
+  String get toolsStartANewSplit;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} paid {amount}'**
+  String toolsPaid(Object name, Object amount);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get toolsCost;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share with the group'**
+  String get toolsShareWithTheGroup;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} in all, shared equally. BIGSHOR only does the sums and moves no money.'**
+  String toolsInAllSharedEquallyBIGSHOROnly(Object total);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all even'**
+  String get toolsYoureAllEven;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'To settle up'**
+  String get toolsToSettleUp;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this cost'**
+  String get toolsRemoveThisCost;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this cost'**
+  String get toolsAddThisCost;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get toolsAmount;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinner'**
+  String get toolsDinner;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What for'**
+  String get toolsWhatFor;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who paid what'**
+  String get toolsWhoPaidWhat;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a name'**
+  String get toolsAddAName;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String toolsRemove(Object name);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who was there'**
+  String get toolsWhoWasThere;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the cost'**
+  String get toolsSplitTheCost;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} pays {to} {amount}'**
+  String toolsPays(Object from, Object to, Object amount);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty all fields'**
+  String get toolsEmptyAllFields;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Per person'**
+  String get toolsPerPerson;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The evening costs'**
+  String get toolsTheEveningCosts;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'One more'**
+  String get toolsOneMore;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'One fewer'**
+  String get toolsOneFewer;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} person} other{{countText} people}}'**
+  String toolsPeople(int count, String countText);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Put in what you expect to spend per person.'**
+  String get toolsPutInWhatYouExpectTo;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening budget'**
+  String get toolsEveningBudget;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking, a T-shirt, a gift'**
+  String get toolsParkingATShirtAGift;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else'**
+  String get toolsAnythingElse;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Drinks'**
+  String get toolsDrinks;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get toolsFood;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Late rides often cost more'**
+  String get toolsLateRidesOftenCostMore;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting home'**
+  String get toolsGettingHome;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get toolsGettingThere;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket'**
+  String get toolsTicket;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Use numbers, such as 250'**
+  String get toolsUseNumbersSuchAs250;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m leaving at {leave} and get there around {arrive}.'**
+  String toolsImLeavingAtAndGetThere(Object leave, Object arrive);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell a friend'**
+  String get toolsTellAFriend;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look at live traffic. Check your map app before you go.'**
+  String get toolsThisDoesntLookAtLiveTraffic;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain, a weekday evening or a match: adds a quarter to the trip'**
+  String get toolsRainAWeekdayEveningOrA;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy roads'**
+  String get toolsBusyRoads;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Be there {minutes} minutes early'**
+  String toolsBeThereMinutesEarly(Object minutes);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The trip takes {minutes} minutes'**
+  String toolsTheTripTakesMinutes(Object minutes);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String toolsStartsAt(Object time);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You arrive at {time}, {minutes} minutes before it starts.'**
+  String toolsYouArriveAtMinutesBeforeIt(Object time, Object minutes);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave at'**
+  String get toolsLeaveAt;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When to leave'**
+  String get toolsWhenToLeave;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get toolsAdd;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get toolsStartAgain;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own'**
+  String get toolsAddYourOwn;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {item}'**
+  String toolsRemove2(Object item);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {all} packed'**
+  String toolsOfPacked(Object done, Object all);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'All packed. Have a good time.'**
+  String get toolsAllPackedHaveAGoodTime;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this list'**
+  String get toolsShareThisList;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'That list isn\'t here'**
+  String get toolsThatListIsntHere;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Packing lists'**
+  String get toolsPackingLists;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} thing} other{{countText} things}} packed'**
+  String toolsThingsPacked(int count, String countText);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} thing} other{{countText} things}} to bring'**
+  String toolsThingsToBring(int count, String countText);
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What you enter stays on this phone and is wiped when you sign out.'**
+  String get toolsWhatYouEnterStaysOnThis;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who to call and what to know about you'**
+  String get toolsWhoToCallAndWhatTo;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions to get people talking'**
+  String get toolsQuestionsToGetPeopleTalking;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who owes whom after a night out'**
+  String get toolsWhoOwesWhomAfterANight;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add up the night before you go'**
+  String get toolsAddUpTheNightBeforeYou;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Be there on time, traffic included'**
+  String get toolsBeThereOnTimeTrafficIncluded;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What to bring, for each kind of event'**
+  String get toolsWhatToBringForEachKind;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your tickets and saved events by day'**
+  String get toolsYourTicketsAndSavedEventsBy;
+
+  /// Shown in features/tools/going_out_tools.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools for going out'**
+  String get toolsToolsForGoingOut;
+
+  /// Shown in features/connect/chat_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{emoji} from {count, plural, one{{countText} person} other{{countText} people}}'**
+  String chatViewFromPeople(Object emoji, int count, String countText);
+
+  /// Shown in features/connect/chat_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'React with {emoji}'**
+  String chatViewReactWith(Object emoji);
+
+  /// Shown in features/connect/chat_view.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {emoji}'**
+  String chatViewRemove(Object emoji);
+
+  /// Shown in features/connect/connect_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet. Messages still arrive, but don\'t count on the Connect tab.'**
+  String get connectQuietMessagesStillArriveWithoutA;
+
+  /// Shown in features/connect/connect_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New messages count on the Connect tab again.'**
+  String get connectYoureToldAboutNewMessagesAgain;
+
+  /// Shown in features/connect/connect_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Quieten this chat'**
+  String get connectQuietenThisChat;
+
+  /// Shown in features/connect/connect_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unquieten this chat'**
+  String get connectUnquietenThisChat;
+
+  /// Shown in features/events/home_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools for going out'**
+  String get homeToolsForGoingOut;
+
+  /// Shown in features/events/home_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Another tip'**
+  String get homeAnotherTip;
+
+  /// Shown in features/events/home_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your interests'**
+  String get homeChangeYourInterests;
+
+  /// Shown in features/events/home_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Picked for you'**
+  String get homePickedForYou;
+
+  /// Shown in features/events/home_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get homeOpen;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask us'**
+  String get helpAskUs;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'City guides'**
+  String get helpCityGuides;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Going out'**
+  String get helpGoingOut;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What to do if'**
+  String get helpWhatToDoIf;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get helpContactUs;
+
+  /// Shown in features/help/help_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More help'**
+  String get helpMoreHelp;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You can manage their events.'**
+  String get notificationsYouCanManageTheirEvents;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You can check tickets at the door.'**
+  String get notificationsYouCanCheckTicketsAtThe;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the team of {organizer}'**
+  String notificationsYoureOnTheTeamOf(Object organizer);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'BIGSHOR answered your question'**
+  String get notificationsBIGSHORAnsweredYourQuestion;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The organizer replied to your review'**
+  String get notificationsTheOrganizerRepliedToYourReview;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A short review helps the next person.'**
+  String get notificationsAShortReviewHelpsTheNext;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'How was {event}?'**
+  String notificationsHowWas(Object event);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You saved it but don\'t have a ticket yet.'**
+  String get notificationsYouSavedItButDontHave;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{event} is coming up'**
+  String notificationsIsComingUp(Object event);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Have your code ready at the door.'**
+  String get notificationsHaveYourCodeReadyAtThe;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{event} starts soon'**
+  String notificationsStartsSoon(Object event);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your ticket opens before you leave.'**
+  String get notificationsCheckYourTicketOpensBeforeYou;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{event} is tomorrow'**
+  String notificationsIsTomorrow(Object event);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It isn\'t held for you, so book quickly.'**
+  String get notificationsItIsntHeldForYouSo;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A ticket is free for {event}'**
+  String notificationsATicketIsFreeFor(Object event);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} replied to your post'**
+  String notificationsRepliedToYourPost(Object name);
+
+  /// Shown in features/profile/edit_profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronouns, languages and links'**
+  String get editProfilePronounsLanguagesAndLinks;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools for going out'**
+  String get profileToolsForGoingOut;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your numbers'**
+  String get profileYourNumbers;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get profileFollowing;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'More about you'**
+  String get profileMoreAboutYou;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Interests'**
+  String get profileInterests;
+
+  /// Shown in features/profile/profile_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You and going out'**
+  String get profileYouAndGoingOut;
+
+  /// Shown in features/profile/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get settingsContactUs;
+
+  /// Shown in features/profile/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get settingsDownloadMyData;
+
+  /// Shown in features/profile/settings_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a screenshot to print it or send it to the venue.'**
+  String get hostPagesTakeAScreenshotToPrintIt;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to book on BIGSHOR'**
+  String get hostPagesScanToBookOnBIGSHOR;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Code that opens the event page'**
+  String get hostPagesCodeThatOpensTheEventPage;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The code works once the event is live.'**
+  String get hostPagesTheCodeWorksOnceTheEvent;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied.'**
+  String get hostPagesLinkCopied;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link'**
+  String get hostPagesCopyTheLink;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get hostPagesPoster;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply published.'**
+  String get hostPagesReplyPublished;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in the parts in [brackets] first.'**
+  String get hostPagesFillInThePartsInBrackets;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Publish reply'**
+  String get hostPagesPublishReply;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone who reads the review sees this. Fill in anything in [brackets].'**
+  String get hostPagesEveryoneWhoReadsTheReviewSees;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply'**
+  String get hostPagesYourReply;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you for coming'**
+  String get hostPagesThankYouForComing;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'An empty page'**
+  String get hostPagesAnEmptyPage;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from'**
+  String get hostPagesStartFrom;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply: {text}'**
+  String hostPagesYourReply2(Object text);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No words, just stars'**
+  String get hostPagesNoWordsJustStars;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, {rating} out of 5'**
+  String hostPagesOutOf5(Object name, Object rating);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'People can write one once the event is over.'**
+  String get hostPagesPeopleCanWriteOneOnceThe;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get hostPagesNoReviewsYet;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and replies'**
+  String get hostPagesReviewsAndReplies;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to the top'**
+  String get hostPagesPinToTheTop;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get hostPagesUnpin;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} comment} other{{countText} comments}}'**
+  String hostPagesComments(int count, String countText);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} like} other{{countText} likes}}'**
+  String hostPagesLikes(int count, String countText);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the event page'**
+  String get hostPagesOpenTheEventPage;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Post first on the event page. Guests often follow.'**
+  String get hostPagesPostFirstOnTheEventPage;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet'**
+  String get hostPagesNoPostsYet;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get hostPagesPosts;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the poll'**
+  String get hostPagesOpenThePoll;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'When I close it'**
+  String get hostPagesWhenICloseIt;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In a week'**
+  String get hostPagesInAWeek;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In 3 days'**
+  String get hostPagesIn3Days;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'In 1 day'**
+  String get hostPagesIn1Day;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes'**
+  String get hostPagesCloses;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Another answer'**
+  String get hostPagesAnotherAnswer;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer {number}'**
+  String hostPagesAnswer(Object number);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get hostPagesQuestion;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New poll'**
+  String get hostPagesNewPoll;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas'**
+  String get hostPagesIdeas;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask your guests before you decide. Ticket holders vote on the event page.'**
+  String get hostPagesAskYourGuestsBeforeYouDecide;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Polls'**
+  String get hostPagesPolls;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Poll closed.'**
+  String get hostPagesPollClosed;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it open'**
+  String get hostPagesKeepItOpen;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close it'**
+  String get hostPagesCloseIt;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can vote after this, and it can\'t be opened again.'**
+  String get hostPagesNobodyCanVoteAfterThisAnd;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this poll?'**
+  String get hostPagesCloseThisPoll;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your poll is open.'**
+  String get hostPagesYourPollIsOpen;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get hostPagesSave;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get hostPagesAnswer2;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Question and answer'**
+  String get hostPagesQuestionAndAnswer;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a question'**
+  String get hostPagesWriteAQuestion;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get hostPagesKeepIt;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get hostPagesRemove;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this question?'**
+  String get hostPagesRemoveThisQuestion;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this question'**
+  String get hostPagesRemoveThisQuestion2;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Common questions'**
+  String get hostPagesCommonQuestions;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved.'**
+  String get hostPagesSaved;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hindi, English'**
+  String get hostPagesHindiEnglish;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages on stage'**
+  String get hostPagesLanguagesOnStage;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Youngest age'**
+  String get hostPagesYoungestAge;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'At most 600'**
+  String get hostPagesAtMost600;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Doors open, minutes before the start'**
+  String get hostPagesDoorsOpenMinutesBeforeTheStart;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in what applies. What you leave empty isn\'t shown.'**
+  String get hostPagesFillInWhatAppliesWhatYou;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Guests see it on the event page.'**
+  String get hostPagesSavedGuestsSeeItOnThe;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No re-entry after 9 pm'**
+  String get hostPagesNoReEntryAfter9Pm;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'House rules'**
+  String get hostPagesHouseRules;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Step-free entrance on the left, accessible toilet on the ground floor'**
+  String get hostPagesStepFreeEntranceOnTheLeft;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Access'**
+  String get hostPagesAccess;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Five minutes on foot from Indiranagar metro'**
+  String get hostPagesFiveMinutesOnFootFromIndiranagar;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting there'**
+  String get hostPagesGettingThere;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Free for two-wheelers, ₹100 for cars'**
+  String get hostPagesFreeForTwoWheelers100For;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking'**
+  String get hostPagesParking;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Food trucks from 6 pm, vegetarian and vegan'**
+  String get hostPagesFoodTrucksFrom6PmVegetarian;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink'**
+  String get hostPagesFoodAndDrink;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Come as you are'**
+  String get hostPagesComeAsYouAre;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Dress code'**
+  String get hostPagesDressCode;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A photo ID and a light jacket'**
+  String get hostPagesAPhotoIDAndALight;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What to bring'**
+  String get hostPagesWhatToBring;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get hostPagesGoodToKnow;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied as a draft. Check it, then publish.'**
+  String get hostPagesCopiedAsADraftCheckIt;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New start'**
+  String get hostPagesNewStart;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'New date'**
+  String get hostPagesNewDate;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody matches that.'**
+  String get hostPagesNobodyMatchesThat;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here yet'**
+  String get hostPagesNotHereYet;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrived'**
+  String get hostPagesArrived;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get hostPagesEveryone;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a name'**
+  String get hostPagesFindAName;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{here} of {all} are here'**
+  String hostPagesOfAreHere(Object here, Object all);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'in at {time}'**
+  String hostPagesInAt(Object time);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get hostPagesGuest;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Names show up here as people book.'**
+  String get hostPagesNamesShowUpHereAsPeople;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No guests yet'**
+  String get hostPagesNoGuestsYet;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get hostPagesShare;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'It has the names of your guests. Only give it to people who work at the event, and delete it afterwards.'**
+  String get hostPagesItHasTheNamesOfYour;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share the guest list?'**
+  String get hostPagesShareTheGuestList;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as a file'**
+  String get hostPagesShareAsAFile;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest list'**
+  String get hostPagesGuestList;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'To change: {text}'**
+  String hostPagesToChange(Object text);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {text}'**
+  String hostPagesBest(Object text);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Would tell a friend: {score} out of 10'**
+  String hostPagesWouldTellAFriendOutOf(Object score);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Private feedback'**
+  String get hostPagesPrivateFeedback;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{sold} of {all}'**
+  String hostPagesOf(Object sold, Object all);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets booked'**
+  String get hostPagesTicketsBooked;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'By ticket type'**
+  String get hostPagesByTicketType;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets, last {days} days'**
+  String hostPagesTicketsLastDays(Object days);
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets per 100 visits'**
+  String get hostPagesTicketsPer100Visits;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Given as discounts'**
+  String get hostPagesGivenAsDiscounts;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket sales'**
+  String get hostPagesTicketSales;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get hostPagesCancelled;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in'**
+  String get hostPagesCheckedIn;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'On the waiting list'**
+  String get hostPagesOnTheWaitingList;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved by'**
+  String get hostPagesSavedBy;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Page visits'**
+  String get hostPagesPageVisits;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No numbers yet'**
+  String get hostPagesNoNumbersYet;
+
+  /// Shown in features/organizer/host_event_pages.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales and visits'**
+  String get hostPagesSalesAndVisits;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the team'**
+  String get planningAddToTheTeam;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Their BIGSHOR username'**
+  String get planningTheirBIGSHORUsername;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone'**
+  String get planningAddSomeone;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Managers edit events, see sales and write to guests. Ticket scanners can only check people in. Only owners change the team.'**
+  String get planningManagersEditEventsSeeSalesAnd;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get planningCancel;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get planningRemove;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get planningLeave;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They lose access to its events right away.'**
+  String get planningTheyLoseAccessToItsEvents;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String planningRemove2(Object name);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this team?'**
+  String get planningLeaveThisTeam;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String planningRemove3(Object name);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this team'**
+  String get planningLeaveThisTeam2;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'No team to show'**
+  String get planningNoTeamToShow;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Added. They\'re told right away.'**
+  String get planningAddedTheyreToldRightAway;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get planningTeam;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket scanner'**
+  String get planningTicketScanner;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Manager'**
+  String get planningManager;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get planningOwner;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this role'**
+  String get planningSendThisRole;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who does what'**
+  String get planningWhoDoesWhat;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get planningCopy;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get planningCopied;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy one, then fill in the parts in [brackets].'**
+  String get planningCopyOneThenFillInThe;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters and messages'**
+  String get planningLettersAndMessages;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get planningStartAgain;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{group}, {done} of {all}'**
+  String planningOf(Object group, Object done, Object all);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety, access and welcome'**
+  String get planningSafetyAccessAndWelcome;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A first guess only. The number on the venue\'s licence and the exits decide, and it may be lower.'**
+  String get planningAFirstGuessOnlyTheNumber;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of the floor is free for guests. The rest is stage, bar and aisles.'**
+  String planningOfTheFloorIsFreeFor(Object percent);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get planningWidth;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get planningLength;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Feet'**
+  String get planningFeet;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Metres'**
+  String get planningMetres;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Room size'**
+  String get planningRoomSize;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan, not accounts. It stays on this phone and leaves out taxes.'**
+  String get planningAPlanNotAccountsItStays;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty all fields'**
+  String get planningEmptyAllFields;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Money coming in'**
+  String get planningMoneyComingIn;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs for every guest'**
+  String get planningCostsForEveryGuest;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs that stay the same'**
+  String get planningCostsThatStayTheSame;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests who pay'**
+  String get planningGuestsWhoPay;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} ticket covers} other{{countText} tickets cover}} your costs'**
+  String planningTicketsCoverYourCosts(int count, String countText);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Your costs are covered before the first ticket.'**
+  String get planningYourCostsAreCoveredBeforeThe;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Each guest costs as much as the ticket or more, so tickets alone never cover it.'**
+  String get planningEachGuestCostsAsMuchAs;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep'**
+  String get planningYouKeep;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'You lose'**
+  String get planningYouLose;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Event budget'**
+  String get planningEventBudget;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Stalls and sales'**
+  String get planningStallsAndSales;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsors'**
+  String get planningSponsors;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'What reaches you after fees, from the payout estimator'**
+  String get planningWhatReachesYouAfterFeesFrom;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticket price'**
+  String get planningTicketPrice;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Badge, print or gift per guest'**
+  String get planningBadgePrintOrGiftPerGuest;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Food and drink per guest'**
+  String get planningFoodAndDrinkPerGuest;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a tenth of the total for surprises'**
+  String get planningKeepATenthOfTheTotal;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything else'**
+  String get planningAnythingElse;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posters and advertising'**
+  String get planningPostersAndAdvertising;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Permits and insurance'**
+  String get planningPermitsAndInsurance;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff and security'**
+  String get planningStaffAndSecurity;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Artists or speakers'**
+  String get planningArtistsOrSpeakers;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sound, light and screen'**
+  String get planningSoundLightAndScreen;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Venue'**
+  String get planningVenue;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to the team'**
+  String get planningSendToTheTeam;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan'**
+  String get planningThePlan;
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String planningStartsAt(Object time);
+
+  /// Shown in features/organizer/host_planning.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Run sheet'**
+  String get planningRunSheet;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tickets and agenda come along'**
+  String get hostEventTicketsAndAgendaComeAlong;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to a new date'**
+  String get hostEventCopyToANewDate;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety, access and welcome'**
+  String get hostEventSafetyAccessAndWelcome;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get hostEventPoster;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews and replies'**
+  String get hostEventReviewsAndReplies;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Posts'**
+  String get hostEventPosts;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Polls'**
+  String get hostEventPolls;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Common questions'**
+  String get hostEventCommonQuestions;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Good to know'**
+  String get hostEventGoodToKnow;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest list'**
+  String get hostEventGuestList;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales and visits'**
+  String get hostEventSalesAndVisits;
+
+  /// Shown in features/organizer/host_event_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests and numbers'**
+  String get hostEventGuestsAndNumbers;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'To venues, speakers and sponsors'**
+  String get hostToVenuesSpeakersAndSponsors;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters and messages'**
+  String get hostLettersAndMessages;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Jobs to give out on the day'**
+  String get hostJobsToGiveOutOnThe;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Who does what'**
+  String get hostWhoDoesWhat;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks before the doors open'**
+  String get hostChecksBeforeTheDoorsOpen;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety, access and welcome'**
+  String get hostSafetyAccessAndWelcome;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'How many people fit, by seating'**
+  String get hostHowManyPeopleFitBySeating;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Room size'**
+  String get hostRoomSize;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs, income and tickets to break even'**
+  String get hostCostsIncomeAndTicketsToBreak;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Event budget'**
+  String get hostEventBudget;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole evening with clock times'**
+  String get hostTheWholeEveningWithClockTimes;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Run sheet'**
+  String get hostRunSheet;
+
+  /// Shown in features/organizer/host_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Team of {page}'**
+  String hostTeamOf(Object page);
+
+  /// Shown in features/help/going_out_screens.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{countText} event} other{{countText} events}} coming up'**
+  String goingOutEventsComingUp(int count, String countText);
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear notifications'**
+  String get notificationsClearNotifications;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications cleared.'**
+  String get notificationsNotificationsCleared;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep them'**
+  String get notificationsKeepThem;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get notificationsClear;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'They are removed for good. Your tickets, bookings and chats stay.'**
+  String get notificationsTheyAreRemovedForGoodYour;
+
+  /// Shown in features/notifications/notifications_screen.dart.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear these notifications?'**
+  String get notificationsClearTheseNotifications;
 }
 
 class _BsWordsDelegate extends LocalizationsDelegate<BsWords> {

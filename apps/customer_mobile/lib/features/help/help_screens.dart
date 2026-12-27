@@ -126,7 +126,7 @@ class _HelpScreenState extends State<HelpScreen> {
         if (typed.length > 1) ...[
           const SizedBox(height: BsSpace.lg),
           if (found.isEmpty)
-            EmptyState(icon: Icons.search_off_rounded, title: words.helpNoAnswerFound, message: words.helpTryOneSimplerWordSuch)
+            EmptyState(icon: Icons.search_off_rounded, title: words.helpNoAnswerFound, message: words.helpTryOneSimplerWordSuch, actionLabel: words.helpAskUs, onAction: () => context.push('/help/contact'))
           else
             RowGroup(children: [for (final h in found) ArticleRow(h)]),
         ] else ...[
@@ -145,6 +145,16 @@ class _HelpScreenState extends State<HelpScreen> {
           RowGroup(children: [
             for (final id in const ['payment-taken-no-ticket', 'cancel-booking', 'offline-tickets', 'code-wont-scan', 'who-sees-profile'])
               ArticleRow(BsContent.help.firstWhere((h) => h.id == id)),
+          ]),
+          SectionTitle(words.helpMoreHelp, padding: _pad),
+          RowGroup(children: [
+            for (final (icon, title, path) in [
+              (Icons.support_agent_rounded, words.helpContactUs, '/help/contact'),
+              (Icons.bolt_rounded, words.helpWhatToDoIf, '/help/what-if'),
+              (Icons.nightlife_rounded, words.helpGoingOut, '/help/guides'),
+              (Icons.location_city_rounded, words.helpCityGuides, '/help/cities'),
+            ])
+              ListTile(leading: Icon(icon), title: Text(title), trailing: _go, onTap: () => context.push(path)),
           ]),
           SectionTitle(words.helpStayingSafe, padding: _pad),
           RowGroup(children: [
@@ -225,7 +235,7 @@ class HelpArticleScreen extends ConsumerWidget {
               Text(words.helpDidThisHelp),
               for (final (value, label) in [('yes', words.helpYes), ('no', words.helpNo)])
                 ChoiceChip(label: Text(label), selected: vote == value, onSelected: (on) => ref.read(helpVotesProvider.notifier).put(h.id, on ? value : '')),
-              if (vote == 'no') Text(words.helpSorryOneOfTheAnswers),
+              if (vote == 'no') ...[Text(words.helpSorryOneOfTheAnswers), TextButton(onPressed: () => context.push('/help/contact'), child: Text(words.helpAskUs))],
             ],
           ),
         ),

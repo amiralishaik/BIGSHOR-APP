@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:bigshor_api_client/supabase.dart';
 import '../notifications/notifications_screen.dart';
+import '../events/community_repository.dart' show silencedChatsProvider;
 import 'connect_screen.dart';
 
 /// One row per chat I'm in, newest first, with the last message and how many I haven't read.
@@ -20,7 +21,8 @@ final inboxProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
 /// What the Connect tab's badge counts: unread messages plus requests waiting for an answer.
 final connectBadgeProvider = Provider<int>((ref) {
   final me = ref.watch(currentUserIdProvider);
-  final unread = (ref.watch(inboxProvider).value ?? const []).fold<int>(0, (n, c) => n + ((c['unread'] as int?) ?? 0));
+  final quiet = ref.watch(silencedChatsProvider).value ?? const <String>{};
+  final unread = (ref.watch(inboxProvider).value ?? const []).where((c) => !quiet.contains(c['conversation_id'])).fold<int>(0, (n, c) => n + ((c['unread'] as int?) ?? 0));
   final waiting = (ref.watch(connectionsProvider).value ?? const []).where((r) => r['status'] == 'pending' && r['addressee_id'] == me).length;
   return unread + waiting;
 });

@@ -22,18 +22,22 @@ import '../connect/person_screen.dart';
 import '../tickets/tickets_screen.dart';
 import 'categories.dart';
 import 'checkout_sheet.dart';
+import 'comments_sheet.dart';
 import 'community_repository.dart' hide Row;
 import 'event_card.dart';
 import 'event_cover.dart';
 import 'event_filter.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'event_repository.dart';
+import 'polls.dart';
+import 'package:bigshor_design_system/haptics.dart';
 import 'package:bigshor_localization/words.dart';
 
 part 'event_about_tab.dart';
 part 'event_tickets_tab.dart';
 part 'event_community_tabs.dart';
 part 'event_extras.dart';
+part 'event_together.dart';
 
 /// My live tickets for one event, from the wallet that's already loaded.
 final myTicketsForEventProvider = Provider.family<List<Map<String, dynamic>>, String>((ref, eventId) => [
@@ -92,7 +96,9 @@ class _EventPageState extends ConsumerState<_EventPage> with SingleTickerProvide
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(recentlyViewedProvider.notifier).add(widget.event.id);
+      if (!mounted) return;
+      ref.read(recentlyViewedProvider.notifier).add(widget.event.id);
+      if (!widget.event.isPast) ref.read(communityProvider).logView(widget.event.id);
     });
   }
 
@@ -246,6 +252,7 @@ class _Header extends StatelessWidget {
             ].join(' · '),
             style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
           ),
+          _SocialLine(event: event),
         ],
       ),
     );

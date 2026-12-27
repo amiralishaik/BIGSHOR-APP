@@ -82,6 +82,7 @@ class _AboutTab extends ConsumerWidget {
               _HostCard(event: e),
               _Questions(event: e),
               _Reviews(event: e),
+              _FeedbackCard(event: e),
               if (!e.isPast && !e.isCancelled) _BeforeYouGo(event: e),
               EventRail(title: words.eventAboutTabYouMayAlsoLike, padding: EdgeInsets.zero, events: similarEvents(e, ref.watch(upcomingEventsProvider).value ?? const [])),
             ],
@@ -218,6 +219,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
     final mine = list.where((r) => r['profile_id'] == me).firstOrNull;
     final attended = ref.watch(myTicketsForEventProvider(event.id)).any((t) => t['status'] == 'checked_in');
     final theme = Theme.of(context);
+    final replies = ref.watch(_reviewRepliesProvider(event.id)).value ?? const {};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -251,7 +253,7 @@ class _ReviewsState extends ConsumerState<_Reviews> {
               ),
             ),
           ),
-        for (final r in list)
+        for (final r in list) ...[
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Row(children: [
@@ -268,6 +270,8 @@ class _ReviewsState extends ConsumerState<_Reviews> {
                     onPressed: () => showReportSheet(context, type: 'review', id: r['id'] as String, title: words.eventAboutTabReportThisReview),
                   ),
           ),
+          if (replies[r['id']] case final reply?) _ReviewReply(name: event.organizerName, text: reply),
+        ],
       ],
     );
   }

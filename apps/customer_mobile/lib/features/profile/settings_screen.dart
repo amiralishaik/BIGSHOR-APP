@@ -17,6 +17,7 @@ import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import '../events/home_screen.dart';
 import '../events/saved_searches.dart';
+import '../tools/tools_prefs.dart';
 import 'package:bigshor_localization/words.dart';
 
 /// Signs out on this phone. Works offline too: the local session goes first, and tickets kept for
@@ -26,7 +27,7 @@ Future<void> signOut(WidgetRef ref) async {
   final prefs = ref.read(prefsProvider);
   await TicketCache.clear(prefs);
   await clearPersonalData(prefs);
-  for (final p in <ProviderOrFamily>[recentSearchesProvider, recentlyViewedProvider, starredSessionsProvider, checklistDoneProvider, draftsProvider, eventNotesProvider, savedSearchesProvider, homeCityProvider, helpVotesProvider]) {
+  for (final p in <ProviderOrFamily>[recentSearchesProvider, recentlyViewedProvider, starredSessionsProvider, checklistDoneProvider, draftsProvider, eventNotesProvider, savedSearchesProvider, homeCityProvider, helpVotesProvider, personNotesProvider, packedProvider, ownPackingProvider, keptCardsProvider, emergencyCardProvider, eveningBudgetProvider, splitProvider, eventBudgetProvider, hostChecksProvider]) {
     ref.invalidate(p);
   }
   try {
@@ -129,6 +130,8 @@ class SettingsScreen extends ConsumerWidget {
                 RowGroup(children: [
                   ListTile(leading: const Icon(Icons.receipt_long_outlined), title: Text(words.settingsOrdersAndRefunds), trailing: go, onTap: () => context.push('/orders')),
                   ListTile(leading: const Icon(Icons.favorite_border_rounded), title: Text(words.settingsSavedEvents), trailing: go, onTap: () => context.push('/saved')),
+                  ListTile(leading: const Icon(Icons.notifications_outlined), title: Text(words.settingsNotifications), trailing: go, onTap: () => context.push('/settings/notifications')),
+                  ListTile(leading: const Icon(Icons.download_outlined), title: Text(words.settingsDownloadMyData), trailing: go, onTap: () => context.push('/settings/data')),
                   ListTile(leading: const Icon(Icons.block_rounded), title: Text(words.settingsBlockedPeople), trailing: go, onTap: () => context.push('/settings/blocked')),
                   ListTile(
                     leading: const Icon(Icons.password_rounded),
@@ -140,6 +143,7 @@ class SettingsScreen extends ConsumerWidget {
                 SectionTitle(words.settingsHelpAndAbout, padding: pad),
                 RowGroup(children: [
                   ListTile(leading: const Icon(Icons.help_outline_rounded), title: Text(words.settingsHelp), trailing: go, onTap: () => context.push('/help')),
+                  ListTile(leading: const Icon(Icons.support_agent_rounded), title: Text(words.settingsContactUs), trailing: go, onTap: () => context.push('/help/contact')),
                   ListTile(leading: const Icon(Icons.health_and_safety_outlined), title: Text(words.settingsSafetyTipsAndHelplines), trailing: go, onTap: () => context.push('/safety')),
                   ListTile(leading: const Icon(Icons.groups_outlined), title: Text(words.settingsCommunityGuidelines), trailing: go, onTap: () => context.push('/guidelines')),
                   ListTile(leading: const Icon(Icons.lock_outline_rounded), title: Text(words.settingsYourInformation), trailing: go, onTap: () => context.push('/your-data')),
