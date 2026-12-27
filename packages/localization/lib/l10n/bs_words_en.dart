@@ -4376,4 +4376,1964 @@ class BsWordsEn extends BsWords {
   String formatPercentRefund(int percent) {
     return '$percent% refund';
   }
+
+  @override
+  String get commentsSendComment => 'Send comment';
+
+  @override
+  String get commentsWriteAComment => 'Write a comment';
+
+  @override
+  String get commentsReportThisComment => 'Report this comment';
+
+  @override
+  String get commentsDeleteMyComment => 'Delete my comment';
+
+  @override
+  String get commentsBeTheFirstToReply => 'Be the first to reply.';
+
+  @override
+  String get commentsNoCommentsYet => 'No comments yet';
+
+  @override
+  String get commentsComments => 'Comments';
+
+  @override
+  String get commentsKeepIt => 'Keep it';
+
+  @override
+  String get commentsDelete => 'Delete';
+
+  @override
+  String get commentsItDisappearsForEveryone => 'It disappears for everyone.';
+
+  @override
+  String get commentsDeleteThisComment => 'Delete this comment?';
+
+  @override
+  String get eventTogetherTheOrganizer => 'the organizer';
+
+  @override
+  String eventTogetherReplyFrom(Object organizer) {
+    return 'Reply from $organizer';
+  }
+
+  @override
+  String get eventTogetherSendInPrivate => 'Send in private';
+
+  @override
+  String get eventTogetherWhatShouldChange => 'What should change?';
+
+  @override
+  String get eventTogetherWhatWasBest => 'What was best?';
+
+  @override
+  String get eventTogether10Definitely => '10: definitely';
+
+  @override
+  String get eventTogether0No => '0: no';
+
+  @override
+  String eventTogetherOutOf10(Object score) {
+    return '$score out of 10';
+  }
+
+  @override
+  String get eventTogetherWouldYouTellAFriendTo =>
+      'Would you tell a friend to come next time?';
+
+  @override
+  String get eventTogetherPrivateFeedback => 'Private feedback';
+
+  @override
+  String get eventTogetherThankYouTheOrganizerSeesThis =>
+      'Thank you. The organizer sees this without your name.';
+
+  @override
+  String get eventTogetherThreeQuickQuestionsYourNameIsnt =>
+      'Three quick questions. Your name isn\'t shown.';
+
+  @override
+  String get eventTogetherTellTheOrganizerInPrivate =>
+      'Tell the organizer in private';
+
+  @override
+  String get eventTogetherYoureOnTheListWellTell =>
+      'You\'re on the list. We\'ll tell you when a ticket is free.';
+
+  @override
+  String get eventTogetherYoureOffTheWaitingList =>
+      'You\'re off the waiting list.';
+
+  @override
+  String get eventTogetherJoinTheWaitingList => 'Join the waiting list';
+
+  @override
+  String get eventTogetherLeaveTheWaitingList => 'Leave the waiting list';
+
+  @override
+  String get eventTogetherJoinTheWaitingListItsFree =>
+      'Join the waiting list. It\'s free, and you can leave at any time.';
+
+  @override
+  String get eventTogetherWeTellYouWhenATicket =>
+      'We tell you when a ticket is free. It isn\'t held for you, so book quickly.';
+
+  @override
+  String get eventTogetherWantToKnowWhenATicket =>
+      'Want to know when a ticket comes back?';
+
+  @override
+  String get eventTogetherYoureOnTheWaitingList =>
+      'You\'re on the waiting list';
+
+  @override
+  String eventTogetherPeopleSavedThis(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText people saved this',
+      one: '$countText person saved this',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventTogetherPeopleGoing(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText people going',
+      one: '$countText person going',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventTogetherPeopleWent(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText people went',
+      one: '$countText person went',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventTogetherComments(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText comments',
+      one: '$countText comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventTogetherComment => 'Comment';
+
+  @override
+  String eventTogetherLikesTapToLike(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText likes',
+      one: '$countText like',
+    );
+    return '$_temp0. Tap to like';
+  }
+
+  @override
+  String eventTogetherLikesYouLikeThis(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText likes',
+      one: '$countText like',
+    );
+    return '$_temp0. You like this';
+  }
+
+  @override
+  String pollsPercent(Object answer, Object percent) {
+    return '$answer, $percent percent';
+  }
+
+  @override
+  String get pollsCloseThisPoll => 'Close this poll';
+
+  @override
+  String get pollsResultsShowAfterYouVote => 'Results show after you vote';
+
+  @override
+  String get pollsTapAnotherAnswerToChangeYours =>
+      'Tap another answer to change yours';
+
+  @override
+  String pollsCloses(Object when) {
+    return 'Closes $when';
+  }
+
+  @override
+  String pollsVotes(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText votes',
+      one: '$countText vote',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pollsClosed => 'Closed';
+
+  @override
+  String get eventCommunityTabsOrganizer => 'Organizer';
+
+  @override
+  String get eventCommunityTabsPinned => 'Pinned';
+
+  @override
+  String get organizerPageUnfollowed => 'Unfollowed.';
+
+  @override
+  String organizerPageUnfollow(Object name) {
+    return 'Unfollow $name';
+  }
+
+  @override
+  String organizerPageEventsComingUp(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText events coming up',
+      one: '$countText event coming up',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get organizerPageNothingComingUp => 'Nothing coming up';
+
+  @override
+  String get organizerPageFindEvents => 'Find events';
+
+  @override
+  String get organizerPageTapFollowOnAnEventOr =>
+      'Tap Follow on an event or organizer page. We tell you when they publish something new.';
+
+  @override
+  String get organizerPageYouDontFollowAnyoneYet =>
+      'You don\'t follow anyone yet';
+
+  @override
+  String get organizerPageOrganizersYouFollow => 'Organizers you follow';
+
+  @override
+  String get organizerPageNothingOnSaleRightNowFollow =>
+      'Nothing on sale right now. Follow them to hear about the next one.';
+
+  @override
+  String get organizerPageComingUp => 'Coming up';
+
+  @override
+  String organizerPageFromReviewsByPeopleWhoWere(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText reviews',
+      one: '$countText review',
+    );
+    return 'From $_temp0 by people who were there';
+  }
+
+  @override
+  String organizerPageOutOf5(Object rating) {
+    return '$rating out of 5';
+  }
+
+  @override
+  String get organizerPageNoReviewsYet => 'No reviews yet';
+
+  @override
+  String organizerPageFollowers(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText followers',
+      one: '$countText follower',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String organizerPageEventsHeld(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText events held',
+      one: '$countText event held',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get organizerPageTheirRecord => 'Their record';
+
+  @override
+  String organizerPageOnBIGSHORSince(Object date) {
+    return 'On BIGSHOR since $date';
+  }
+
+  @override
+  String get organizerPageVerifiedOrganizer => 'Verified organizer';
+
+  @override
+  String get organizerPageTheyMayHaveLeftBIGSHOR =>
+      'They may have left BIGSHOR.';
+
+  @override
+  String get organizerPageThisOrganizerIsntAvailable =>
+      'This organizer isn\'t available';
+
+  @override
+  String get organizerPageReport => 'Report';
+
+  @override
+  String get organizerPageShareThisPage => 'Share this page';
+
+  @override
+  String organizerPageReport2(Object name) {
+    return 'Report $name';
+  }
+
+  @override
+  String organizerPageOnBIGSHOR(Object name, Object link) {
+    return '$name on BIGSHOR: $link';
+  }
+
+  @override
+  String get organizerPageMore => 'More';
+
+  @override
+  String get organizerPageFollow => 'Follow';
+
+  @override
+  String get organizerPageFollowing => 'Following';
+
+  @override
+  String get goingOutWaitingForAnAnswer => 'Waiting for an answer';
+
+  @override
+  String get goingOutClosed => 'Closed';
+
+  @override
+  String goingOutBIGSHOR(Object reply) {
+    return 'BIGSHOR: $reply';
+  }
+
+  @override
+  String get goingOutWhatYouAskedBefore => 'What you asked before';
+
+  @override
+  String goingOutWeAddYourAppVersionSo(Object version) {
+    return 'We add your app version ($version) so we can find the problem.';
+  }
+
+  @override
+  String get goingOutSend => 'Send';
+
+  @override
+  String get goingOutLeaveOutCodesAndCardNumbers =>
+      'Leave out codes and card numbers. We never need them.';
+
+  @override
+  String get goingOutDontSendPasswordsCardNumbersOr =>
+      'Don\'t send passwords, card numbers or codes.';
+
+  @override
+  String get goingOutWhatHappened => 'What happened?';
+
+  @override
+  String get goingOutNoneOfThese => 'None of these';
+
+  @override
+  String get goingOutWhichOrder => 'Which order?';
+
+  @override
+  String get goingOutWhatsItAbout => 'What\'s it about?';
+
+  @override
+  String get goingOutCall => 'Call';
+
+  @override
+  String get goingOutInDangerRightNowDontWait =>
+      'In danger right now? Don\'t wait for us. Call 112.';
+
+  @override
+  String get goingOutContactUs => 'Contact us';
+
+  @override
+  String get goingOutAccountHelp => 'Account help';
+
+  @override
+  String get goingOutCantSignInTheHelpPages =>
+      'Can\'t sign in? The help pages about your account may have the answer.';
+
+  @override
+  String get goingOutSignInToWriteToUs => 'Sign in to write to us';
+
+  @override
+  String get goingOutSentTheAnswerShowsUpOn =>
+      'Sent. The answer shows up on this page and in your notifications.';
+
+  @override
+  String get goingOutSomethingElse => 'Something else';
+
+  @override
+  String get goingOutSomethingIsBroken => 'Something is broken';
+
+  @override
+  String get goingOutHostingEvents => 'Hosting events';
+
+  @override
+  String get goingOutSafety => 'Safety';
+
+  @override
+  String get goingOutMyAccount => 'My account';
+
+  @override
+  String get goingOutARefund => 'A refund';
+
+  @override
+  String get goingOutABookingOrTicket => 'A booking or ticket';
+
+  @override
+  String get goingOutInDangerCall112First => 'In danger? Call 112 first.';
+
+  @override
+  String get goingOutWhatToDoIf => 'What to do if';
+
+  @override
+  String goingOutEventsIn(Object city) {
+    return 'Events in $city';
+  }
+
+  @override
+  String get goingOutWeather => 'Weather';
+
+  @override
+  String get goingOutGettingAround => 'Getting around';
+
+  @override
+  String get goingOutNoGuideForThatCityYet => 'No guide for that city yet';
+
+  @override
+  String get goingOutFindACity => 'Find a city';
+
+  @override
+  String get goingOutCityGuides => 'City guides';
+
+  @override
+  String get goingOutReadNext => 'Read next';
+
+  @override
+  String get goingOutGoingOut => 'Going out';
+
+  @override
+  String get goingOutAllGuides => 'All guides';
+
+  @override
+  String get goingOutThatGuideIsntHere => 'That guide isn\'t here';
+
+  @override
+  String get goingOutGoodManners => 'Good manners';
+
+  @override
+  String goingOutMinutesToRead(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText minutes',
+      one: '$countText minute',
+    );
+    return '$_temp0 to read';
+  }
+
+  @override
+  String get mySave => 'Save';
+
+  @override
+  String get myInstagramName => 'Instagram name';
+
+  @override
+  String get myLinkedInName => 'LinkedIn name';
+
+  @override
+  String get myWebsite => 'Website';
+
+  @override
+  String get myProductDesignPublicSpeaking => 'Product design, public speaking';
+
+  @override
+  String get myCanHelpWith => 'Can help with';
+
+  @override
+  String get myACoFounderATrekkingGroup => 'A co-founder, a trekking group';
+
+  @override
+  String get myLookingFor => 'Looking for';
+
+  @override
+  String get myFilmPhotographyMovingCities => 'Film photography, moving cities';
+
+  @override
+  String get myAskMeAbout => 'Ask me about';
+
+  @override
+  String get myHindiKannadaEnglish => 'Hindi, Kannada, English';
+
+  @override
+  String get myLanguagesYouSpeak => 'Languages you speak';
+
+  @override
+  String get myPronouns => 'Pronouns';
+
+  @override
+  String get myAllOfThisIsOptionalPeople =>
+      'All of this is optional. People who can open your profile see it.';
+
+  @override
+  String get myThatDoesntLookRightCheckIt =>
+      'That doesn\'t look right. Check it, or leave it empty.';
+
+  @override
+  String get mySaved => 'Saved.';
+
+  @override
+  String get myMoreAboutYou => 'More about you';
+
+  @override
+  String myConnectionsYouShare(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText connections',
+      one: '$countText connection',
+    );
+    return '$_temp0 you share';
+  }
+
+  @override
+  String mySharedInterests(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText shared interests',
+      one: '$countText shared interest',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String myEventsYouBothKnow(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText events',
+      one: '$countText event',
+    );
+    return '$_temp0 you both know';
+  }
+
+  @override
+  String get myInCommon => 'In common';
+
+  @override
+  String get myMoreAboutThem => 'More about them';
+
+  @override
+  String myInstagram(Object name) {
+    return 'Instagram: @$name';
+  }
+
+  @override
+  String myLinkedIn(Object name) {
+    return 'LinkedIn: $name';
+  }
+
+  @override
+  String get mySpeaks => 'Speaks';
+
+  @override
+  String get mySaveOrShareTheFile => 'Save or share the file';
+
+  @override
+  String get myReadyTheFileHolds => 'Ready. The file holds:';
+
+  @override
+  String get myCollectMyData => 'Collect my data';
+
+  @override
+  String get myCollecting => 'Collecting…';
+
+  @override
+  String get myTheFileIsPrivateOnlyShare =>
+      'The file is private. Only share it with someone you trust.';
+
+  @override
+  String get myOneFileWithWhatBIGSHORKeeps =>
+      'One file with what BIGSHOR keeps about you: your profile, bookings, connections, posts and settings.';
+
+  @override
+  String get myDownloadMyData => 'Download my data';
+
+  @override
+  String get myBookingsRefundsChangedTimesAndCancelled =>
+      'Bookings, refunds, changed times and cancelled events always reach you.';
+
+  @override
+  String get myWhenATicketComesBackFor =>
+      'When a ticket comes back for a sold-out event.';
+
+  @override
+  String get myWaitingLists => 'Waiting lists';
+
+  @override
+  String get myWhenTheyPublishANewEvent => 'When they publish a new event.';
+
+  @override
+  String get myOrganizersYouFollow => 'Organizers you follow';
+
+  @override
+  String get myCommentsAnswersAndConnectionRequests =>
+      'Comments, answers and connection requests.';
+
+  @override
+  String get myPeople => 'People';
+
+  @override
+  String get myTheDayBeforeShortlyBeforeThe =>
+      'The day before, shortly before the start, and when a saved event is close.';
+
+  @override
+  String get myReminders => 'Reminders';
+
+  @override
+  String get myNewsAboutEventsYouHaveA =>
+      'News about events you have a ticket for.';
+
+  @override
+  String get myMessagesFromOrganizers => 'Messages from organizers';
+
+  @override
+  String get myNotifications => 'Notifications';
+
+  @override
+  String get myOnlyYouCanSeeThisPage =>
+      'Only you can see this page. An event counts once your ticket was scanned at the door.';
+
+  @override
+  String get myReviewsYouWrote => 'Reviews you wrote';
+
+  @override
+  String get myPeopleYouConnectedWith => 'People you connected with';
+
+  @override
+  String get myCitiesYouWentOutIn => 'Cities you went out in';
+
+  @override
+  String get myEventsComingUp => 'Events coming up';
+
+  @override
+  String get myEventsYouWentTo => 'Events you went to';
+
+  @override
+  String get myGoToAnEventAndIt => 'Go to an event and it shows up here.';
+
+  @override
+  String get myNothingToCountYet => 'Nothing to count yet';
+
+  @override
+  String get myYourNumbers => 'Your numbers';
+
+  @override
+  String mySaveInterests(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText interests',
+      one: '$countText interest',
+    );
+    return 'Save $_temp0';
+  }
+
+  @override
+  String get myNothingMatchesThat => 'Nothing matches that';
+
+  @override
+  String get myFindAnInterest => 'Find an interest';
+
+  @override
+  String get myPickWhatYouEnjoyWeUse =>
+      'Pick what you enjoy. We use it to suggest events, and people you connect with see what you share.';
+
+  @override
+  String get myNoInterestsToChooseFromYet => 'No interests to choose from yet';
+
+  @override
+  String get myInterests => 'Interests';
+
+  @override
+  String get myInterestsSaved => 'Interests saved.';
+
+  @override
+  String get toolsHelplines => 'Helplines';
+
+  @override
+  String get toolsChange => 'Change';
+
+  @override
+  String toolsCall(Object number) {
+    return 'Call $number';
+  }
+
+  @override
+  String get toolsSaveOnThisPhone => 'Save on this phone';
+
+  @override
+  String get toolsOnlyOnThisPhoneBIGSHORNever =>
+      'Only on this phone. BIGSHOR never sees it, and it is wiped when you sign out.';
+
+  @override
+  String get toolsEmergencyCard => 'Emergency card';
+
+  @override
+  String get toolsAnythingElseThatHelps => 'Anything else that helps';
+
+  @override
+  String get toolsConditionsToKnowAbout => 'Conditions to know about';
+
+  @override
+  String get toolsMedicineYouTake => 'Medicine you take';
+
+  @override
+  String get toolsAllergies => 'Allergies';
+
+  @override
+  String get toolsBloodGroup => 'Blood group';
+
+  @override
+  String get toolsSecondPhoneNumber => 'Second phone number';
+
+  @override
+  String get toolsSecondPerson => 'Second person';
+
+  @override
+  String get toolsTheirPhoneNumber => 'Their phone number';
+
+  @override
+  String get toolsWhoToCall => 'Who to call';
+
+  @override
+  String get toolsAtTheSameTimeAsAnother => 'At the same time as another event';
+
+  @override
+  String get toolsSaved => 'Saved';
+
+  @override
+  String get toolsBooked => 'Booked';
+
+  @override
+  String get toolsFindEvents => 'Find events';
+
+  @override
+  String get toolsEventsYouBookOrSaveShow =>
+      'Events you book or save show up here by day.';
+
+  @override
+  String get toolsNothingPlannedYet => 'Nothing planned yet';
+
+  @override
+  String get toolsMyCalendar => 'My calendar';
+
+  @override
+  String get toolsRemoveFromFavourites => 'Remove from favourites';
+
+  @override
+  String get toolsYourFavourites => 'Your favourites';
+
+  @override
+  String get toolsNextQuestion => 'Next question';
+
+  @override
+  String get toolsKeep => 'Keep';
+
+  @override
+  String get toolsKept => 'Kept';
+
+  @override
+  String get toolsConversationCards => 'Conversation cards';
+
+  @override
+  String get toolsStartANewSplit => 'Start a new split';
+
+  @override
+  String toolsPaid(Object name, Object amount) {
+    return '$name paid $amount';
+  }
+
+  @override
+  String get toolsCost => 'Cost';
+
+  @override
+  String get toolsShareWithTheGroup => 'Share with the group';
+
+  @override
+  String toolsInAllSharedEquallyBIGSHOROnly(Object total) {
+    return '$total in all, shared equally. BIGSHOR only does the sums and moves no money.';
+  }
+
+  @override
+  String get toolsYoureAllEven => 'You\'re all even';
+
+  @override
+  String get toolsToSettleUp => 'To settle up';
+
+  @override
+  String get toolsRemoveThisCost => 'Remove this cost';
+
+  @override
+  String get toolsAddThisCost => 'Add this cost';
+
+  @override
+  String get toolsAmount => 'Amount';
+
+  @override
+  String get toolsDinner => 'Dinner';
+
+  @override
+  String get toolsWhatFor => 'What for';
+
+  @override
+  String get toolsWhoPaidWhat => 'Who paid what';
+
+  @override
+  String get toolsAddAName => 'Add a name';
+
+  @override
+  String toolsRemove(Object name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get toolsWhoWasThere => 'Who was there';
+
+  @override
+  String get toolsSplitTheCost => 'Split the cost';
+
+  @override
+  String toolsPays(Object from, Object to, Object amount) {
+    return '$from pays $to $amount';
+  }
+
+  @override
+  String get toolsEmptyAllFields => 'Empty all fields';
+
+  @override
+  String get toolsPerPerson => 'Per person';
+
+  @override
+  String get toolsTheEveningCosts => 'The evening costs';
+
+  @override
+  String get toolsOneMore => 'One more';
+
+  @override
+  String get toolsOneFewer => 'One fewer';
+
+  @override
+  String toolsPeople(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText people',
+      one: '$countText person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toolsPutInWhatYouExpectTo =>
+      'Put in what you expect to spend per person.';
+
+  @override
+  String get toolsEveningBudget => 'Evening budget';
+
+  @override
+  String get toolsParkingATShirtAGift => 'Parking, a T-shirt, a gift';
+
+  @override
+  String get toolsAnythingElse => 'Anything else';
+
+  @override
+  String get toolsDrinks => 'Drinks';
+
+  @override
+  String get toolsFood => 'Food';
+
+  @override
+  String get toolsLateRidesOftenCostMore => 'Late rides often cost more';
+
+  @override
+  String get toolsGettingHome => 'Getting home';
+
+  @override
+  String get toolsGettingThere => 'Getting there';
+
+  @override
+  String get toolsTicket => 'Ticket';
+
+  @override
+  String get toolsUseNumbersSuchAs250 => 'Use numbers, such as 250';
+
+  @override
+  String toolsImLeavingAtAndGetThere(Object leave, Object arrive) {
+    return 'I\'m leaving at $leave and get there around $arrive.';
+  }
+
+  @override
+  String get toolsTellAFriend => 'Tell a friend';
+
+  @override
+  String get toolsThisDoesntLookAtLiveTraffic =>
+      'This doesn\'t look at live traffic. Check your map app before you go.';
+
+  @override
+  String get toolsRainAWeekdayEveningOrA =>
+      'Rain, a weekday evening or a match: adds a quarter to the trip';
+
+  @override
+  String get toolsBusyRoads => 'Busy roads';
+
+  @override
+  String toolsBeThereMinutesEarly(Object minutes) {
+    return 'Be there $minutes minutes early';
+  }
+
+  @override
+  String toolsTheTripTakesMinutes(Object minutes) {
+    return 'The trip takes $minutes minutes';
+  }
+
+  @override
+  String toolsStartsAt(Object time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String toolsYouArriveAtMinutesBeforeIt(Object time, Object minutes) {
+    return 'You arrive at $time, $minutes minutes before it starts.';
+  }
+
+  @override
+  String get toolsLeaveAt => 'Leave at';
+
+  @override
+  String get toolsWhenToLeave => 'When to leave';
+
+  @override
+  String get toolsAdd => 'Add';
+
+  @override
+  String get toolsStartAgain => 'Start again';
+
+  @override
+  String get toolsAddYourOwn => 'Add your own';
+
+  @override
+  String toolsRemove2(Object item) {
+    return 'Remove $item';
+  }
+
+  @override
+  String toolsOfPacked(Object done, Object all) {
+    return '$done of $all packed';
+  }
+
+  @override
+  String get toolsAllPackedHaveAGoodTime => 'All packed. Have a good time.';
+
+  @override
+  String get toolsShareThisList => 'Share this list';
+
+  @override
+  String get toolsThatListIsntHere => 'That list isn\'t here';
+
+  @override
+  String get toolsPackingLists => 'Packing lists';
+
+  @override
+  String toolsThingsPacked(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText things',
+      one: '$countText thing',
+    );
+    return '$_temp0 packed';
+  }
+
+  @override
+  String toolsThingsToBring(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText things',
+      one: '$countText thing',
+    );
+    return '$_temp0 to bring';
+  }
+
+  @override
+  String get toolsWhatYouEnterStaysOnThis =>
+      'What you enter stays on this phone and is wiped when you sign out.';
+
+  @override
+  String get toolsWhoToCallAndWhatTo =>
+      'Who to call and what to know about you';
+
+  @override
+  String get toolsQuestionsToGetPeopleTalking =>
+      'Questions to get people talking';
+
+  @override
+  String get toolsWhoOwesWhomAfterANight => 'Who owes whom after a night out';
+
+  @override
+  String get toolsAddUpTheNightBeforeYou => 'Add up the night before you go';
+
+  @override
+  String get toolsBeThereOnTimeTrafficIncluded =>
+      'Be there on time, traffic included';
+
+  @override
+  String get toolsWhatToBringForEachKind =>
+      'What to bring, for each kind of event';
+
+  @override
+  String get toolsYourTicketsAndSavedEventsBy =>
+      'Your tickets and saved events by day';
+
+  @override
+  String get toolsToolsForGoingOut => 'Tools for going out';
+
+  @override
+  String chatViewFromPeople(Object emoji, int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText people',
+      one: '$countText person',
+    );
+    return '$emoji from $_temp0';
+  }
+
+  @override
+  String chatViewReactWith(Object emoji) {
+    return 'React with $emoji';
+  }
+
+  @override
+  String chatViewRemove(Object emoji) {
+    return 'Remove $emoji';
+  }
+
+  @override
+  String get connectQuietMessagesStillArriveWithoutA =>
+      'Quiet. Messages still arrive, but don\'t count on the Connect tab.';
+
+  @override
+  String get connectYoureToldAboutNewMessagesAgain =>
+      'New messages count on the Connect tab again.';
+
+  @override
+  String get connectQuietenThisChat => 'Quieten this chat';
+
+  @override
+  String get connectUnquietenThisChat => 'Unquieten this chat';
+
+  @override
+  String get homeToolsForGoingOut => 'Tools for going out';
+
+  @override
+  String get homeAnotherTip => 'Another tip';
+
+  @override
+  String get homeChangeYourInterests => 'Change your interests';
+
+  @override
+  String get homePickedForYou => 'Picked for you';
+
+  @override
+  String get homeOpen => 'Open';
+
+  @override
+  String get helpAskUs => 'Ask us';
+
+  @override
+  String get helpCityGuides => 'City guides';
+
+  @override
+  String get helpGoingOut => 'Going out';
+
+  @override
+  String get helpWhatToDoIf => 'What to do if';
+
+  @override
+  String get helpContactUs => 'Contact us';
+
+  @override
+  String get helpMoreHelp => 'More help';
+
+  @override
+  String get notificationsYouCanManageTheirEvents =>
+      'You can manage their events.';
+
+  @override
+  String get notificationsYouCanCheckTicketsAtThe =>
+      'You can check tickets at the door.';
+
+  @override
+  String notificationsYoureOnTheTeamOf(Object organizer) {
+    return 'You\'re on the team of $organizer';
+  }
+
+  @override
+  String get notificationsBIGSHORAnsweredYourQuestion =>
+      'BIGSHOR answered your question';
+
+  @override
+  String get notificationsTheOrganizerRepliedToYourReview =>
+      'The organizer replied to your review';
+
+  @override
+  String get notificationsAShortReviewHelpsTheNext =>
+      'A short review helps the next person.';
+
+  @override
+  String notificationsHowWas(Object event) {
+    return 'How was $event?';
+  }
+
+  @override
+  String get notificationsYouSavedItButDontHave =>
+      'You saved it but don\'t have a ticket yet.';
+
+  @override
+  String notificationsIsComingUp(Object event) {
+    return '$event is coming up';
+  }
+
+  @override
+  String get notificationsHaveYourCodeReadyAtThe =>
+      'Have your code ready at the door.';
+
+  @override
+  String notificationsStartsSoon(Object event) {
+    return '$event starts soon';
+  }
+
+  @override
+  String get notificationsCheckYourTicketOpensBeforeYou =>
+      'Check your ticket opens before you leave.';
+
+  @override
+  String notificationsIsTomorrow(Object event) {
+    return '$event is tomorrow';
+  }
+
+  @override
+  String get notificationsItIsntHeldForYouSo =>
+      'It isn\'t held for you, so book quickly.';
+
+  @override
+  String notificationsATicketIsFreeFor(Object event) {
+    return 'A ticket is free for $event';
+  }
+
+  @override
+  String notificationsRepliedToYourPost(Object name) {
+    return '$name replied to your post';
+  }
+
+  @override
+  String get editProfilePronounsLanguagesAndLinks =>
+      'Pronouns, languages and links';
+
+  @override
+  String get profileToolsForGoingOut => 'Tools for going out';
+
+  @override
+  String get profileYourNumbers => 'Your numbers';
+
+  @override
+  String get profileFollowing => 'Following';
+
+  @override
+  String get profileMoreAboutYou => 'More about you';
+
+  @override
+  String get profileInterests => 'Interests';
+
+  @override
+  String get profileYouAndGoingOut => 'You and going out';
+
+  @override
+  String get settingsContactUs => 'Contact us';
+
+  @override
+  String get settingsDownloadMyData => 'Download my data';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get hostPagesTakeAScreenshotToPrintIt =>
+      'Take a screenshot to print it or send it to the venue.';
+
+  @override
+  String get hostPagesScanToBookOnBIGSHOR => 'Scan to book on BIGSHOR';
+
+  @override
+  String get hostPagesCodeThatOpensTheEventPage =>
+      'Code that opens the event page';
+
+  @override
+  String get hostPagesTheCodeWorksOnceTheEvent =>
+      'The code works once the event is live.';
+
+  @override
+  String get hostPagesLinkCopied => 'Link copied.';
+
+  @override
+  String get hostPagesCopyTheLink => 'Copy the link';
+
+  @override
+  String get hostPagesPoster => 'Poster';
+
+  @override
+  String get hostPagesReplyPublished => 'Reply published.';
+
+  @override
+  String get hostPagesFillInThePartsInBrackets =>
+      'Fill in the parts in [brackets] first.';
+
+  @override
+  String get hostPagesPublishReply => 'Publish reply';
+
+  @override
+  String get hostPagesEveryoneWhoReadsTheReviewSees =>
+      'Everyone who reads the review sees this. Fill in anything in [brackets].';
+
+  @override
+  String get hostPagesYourReply => 'Your reply';
+
+  @override
+  String get hostPagesThankYouForComing => 'Thank you for coming';
+
+  @override
+  String get hostPagesAnEmptyPage => 'An empty page';
+
+  @override
+  String get hostPagesStartFrom => 'Start from';
+
+  @override
+  String hostPagesYourReply2(Object text) {
+    return 'Your reply: $text';
+  }
+
+  @override
+  String get hostPagesNoWordsJustStars => 'No words, just stars';
+
+  @override
+  String hostPagesOutOf5(Object name, Object rating) {
+    return '$name, $rating out of 5';
+  }
+
+  @override
+  String get hostPagesPeopleCanWriteOneOnceThe =>
+      'People can write one once the event is over.';
+
+  @override
+  String get hostPagesNoReviewsYet => 'No reviews yet';
+
+  @override
+  String get hostPagesReviewsAndReplies => 'Reviews and replies';
+
+  @override
+  String get hostPagesPinToTheTop => 'Pin to the top';
+
+  @override
+  String get hostPagesUnpin => 'Unpin';
+
+  @override
+  String hostPagesComments(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText comments',
+      one: '$countText comment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hostPagesLikes(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText likes',
+      one: '$countText like',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hostPagesOpenTheEventPage => 'Open the event page';
+
+  @override
+  String get hostPagesPostFirstOnTheEventPage =>
+      'Post first on the event page. Guests often follow.';
+
+  @override
+  String get hostPagesNoPostsYet => 'No posts yet';
+
+  @override
+  String get hostPagesPosts => 'Posts';
+
+  @override
+  String get hostPagesOpenThePoll => 'Open the poll';
+
+  @override
+  String get hostPagesWhenICloseIt => 'When I close it';
+
+  @override
+  String get hostPagesInAWeek => 'In a week';
+
+  @override
+  String get hostPagesIn3Days => 'In 3 days';
+
+  @override
+  String get hostPagesIn1Day => 'In 1 day';
+
+  @override
+  String get hostPagesCloses => 'Closes';
+
+  @override
+  String get hostPagesAnotherAnswer => 'Another answer';
+
+  @override
+  String hostPagesAnswer(Object number) {
+    return 'Answer $number';
+  }
+
+  @override
+  String get hostPagesQuestion => 'Question';
+
+  @override
+  String get hostPagesNewPoll => 'New poll';
+
+  @override
+  String get hostPagesIdeas => 'Ideas';
+
+  @override
+  String get hostPagesAskYourGuestsBeforeYouDecide =>
+      'Ask your guests before you decide. Ticket holders vote on the event page.';
+
+  @override
+  String get hostPagesPolls => 'Polls';
+
+  @override
+  String get hostPagesPollClosed => 'Poll closed.';
+
+  @override
+  String get hostPagesKeepItOpen => 'Keep it open';
+
+  @override
+  String get hostPagesCloseIt => 'Close it';
+
+  @override
+  String get hostPagesNobodyCanVoteAfterThisAnd =>
+      'Nobody can vote after this, and it can\'t be opened again.';
+
+  @override
+  String get hostPagesCloseThisPoll => 'Close this poll?';
+
+  @override
+  String get hostPagesYourPollIsOpen => 'Your poll is open.';
+
+  @override
+  String get hostPagesSave => 'Save';
+
+  @override
+  String get hostPagesAnswer2 => 'Answer';
+
+  @override
+  String get hostPagesQuestionAndAnswer => 'Question and answer';
+
+  @override
+  String get hostPagesWriteAQuestion => 'Write a question';
+
+  @override
+  String get hostPagesKeepIt => 'Keep it';
+
+  @override
+  String get hostPagesRemove => 'Remove';
+
+  @override
+  String get hostPagesRemoveThisQuestion => 'Remove this question?';
+
+  @override
+  String get hostPagesRemoveThisQuestion2 => 'Remove this question';
+
+  @override
+  String get hostPagesCommonQuestions => 'Common questions';
+
+  @override
+  String get hostPagesSaved => 'Saved.';
+
+  @override
+  String get hostPagesHindiEnglish => 'Hindi, English';
+
+  @override
+  String get hostPagesLanguagesOnStage => 'Languages on stage';
+
+  @override
+  String get hostPagesYoungestAge => 'Youngest age';
+
+  @override
+  String get hostPagesAtMost600 => 'At most 600';
+
+  @override
+  String get hostPagesDoorsOpenMinutesBeforeTheStart =>
+      'Doors open, minutes before the start';
+
+  @override
+  String get hostPagesFillInWhatAppliesWhatYou =>
+      'Fill in what applies. What you leave empty isn\'t shown.';
+
+  @override
+  String get hostPagesSavedGuestsSeeItOnThe =>
+      'Saved. Guests see it on the event page.';
+
+  @override
+  String get hostPagesNoReEntryAfter9Pm => 'No re-entry after 9 pm';
+
+  @override
+  String get hostPagesHouseRules => 'House rules';
+
+  @override
+  String get hostPagesStepFreeEntranceOnTheLeft =>
+      'Step-free entrance on the left, accessible toilet on the ground floor';
+
+  @override
+  String get hostPagesAccess => 'Access';
+
+  @override
+  String get hostPagesFiveMinutesOnFootFromIndiranagar =>
+      'Five minutes on foot from Indiranagar metro';
+
+  @override
+  String get hostPagesGettingThere => 'Getting there';
+
+  @override
+  String get hostPagesFreeForTwoWheelers100For =>
+      'Free for two-wheelers, ₹100 for cars';
+
+  @override
+  String get hostPagesParking => 'Parking';
+
+  @override
+  String get hostPagesFoodTrucksFrom6PmVegetarian =>
+      'Food trucks from 6 pm, vegetarian and vegan';
+
+  @override
+  String get hostPagesFoodAndDrink => 'Food and drink';
+
+  @override
+  String get hostPagesComeAsYouAre => 'Come as you are';
+
+  @override
+  String get hostPagesDressCode => 'Dress code';
+
+  @override
+  String get hostPagesAPhotoIDAndALight => 'A photo ID and a light jacket';
+
+  @override
+  String get hostPagesWhatToBring => 'What to bring';
+
+  @override
+  String get hostPagesGoodToKnow => 'Good to know';
+
+  @override
+  String get hostPagesCopiedAsADraftCheckIt =>
+      'Copied as a draft. Check it, then publish.';
+
+  @override
+  String get hostPagesNewStart => 'New start';
+
+  @override
+  String get hostPagesNewDate => 'New date';
+
+  @override
+  String get hostPagesNobodyMatchesThat => 'Nobody matches that.';
+
+  @override
+  String get hostPagesNotHereYet => 'Not here yet';
+
+  @override
+  String get hostPagesArrived => 'Arrived';
+
+  @override
+  String get hostPagesEveryone => 'Everyone';
+
+  @override
+  String get hostPagesFindAName => 'Find a name';
+
+  @override
+  String hostPagesOfAreHere(Object here, Object all) {
+    return '$here of $all are here';
+  }
+
+  @override
+  String hostPagesInAt(Object time) {
+    return 'in at $time';
+  }
+
+  @override
+  String get hostPagesGuest => 'Guest';
+
+  @override
+  String get hostPagesNamesShowUpHereAsPeople =>
+      'Names show up here as people book.';
+
+  @override
+  String get hostPagesNoGuestsYet => 'No guests yet';
+
+  @override
+  String get hostPagesShare => 'Share';
+
+  @override
+  String get hostPagesItHasTheNamesOfYour =>
+      'It has the names of your guests. Only give it to people who work at the event, and delete it afterwards.';
+
+  @override
+  String get hostPagesShareTheGuestList => 'Share the guest list?';
+
+  @override
+  String get hostPagesShareAsAFile => 'Share as a file';
+
+  @override
+  String get hostPagesGuestList => 'Guest list';
+
+  @override
+  String hostPagesToChange(Object text) {
+    return 'To change: $text';
+  }
+
+  @override
+  String hostPagesBest(Object text) {
+    return 'Best: $text';
+  }
+
+  @override
+  String hostPagesWouldTellAFriendOutOf(Object score) {
+    return 'Would tell a friend: $score out of 10';
+  }
+
+  @override
+  String get hostPagesPrivateFeedback => 'Private feedback';
+
+  @override
+  String hostPagesOf(Object sold, Object all) {
+    return '$sold of $all';
+  }
+
+  @override
+  String get hostPagesTicketsBooked => 'Tickets booked';
+
+  @override
+  String get hostPagesByTicketType => 'By ticket type';
+
+  @override
+  String hostPagesTicketsLastDays(Object days) {
+    return 'Tickets, last $days days';
+  }
+
+  @override
+  String get hostPagesTicketsPer100Visits => 'Tickets per 100 visits';
+
+  @override
+  String get hostPagesGivenAsDiscounts => 'Given as discounts';
+
+  @override
+  String get hostPagesTicketSales => 'Ticket sales';
+
+  @override
+  String get hostPagesCancelled => 'Cancelled';
+
+  @override
+  String get hostPagesCheckedIn => 'Checked in';
+
+  @override
+  String get hostPagesOnTheWaitingList => 'On the waiting list';
+
+  @override
+  String get hostPagesSavedBy => 'Saved by';
+
+  @override
+  String get hostPagesPageVisits => 'Page visits';
+
+  @override
+  String get hostPagesNoNumbersYet => 'No numbers yet';
+
+  @override
+  String get hostPagesSalesAndVisits => 'Sales and visits';
+
+  @override
+  String get planningAddToTheTeam => 'Add to the team';
+
+  @override
+  String get planningTheirBIGSHORUsername => 'Their BIGSHOR username';
+
+  @override
+  String get planningAddSomeone => 'Add someone';
+
+  @override
+  String get planningManagersEditEventsSeeSalesAnd =>
+      'Managers edit events, see sales and write to guests. Ticket scanners can only check people in. Only owners change the team.';
+
+  @override
+  String get planningCancel => 'Cancel';
+
+  @override
+  String get planningRemove => 'Remove';
+
+  @override
+  String get planningLeave => 'Leave';
+
+  @override
+  String get planningTheyLoseAccessToItsEvents =>
+      'They lose access to its events right away.';
+
+  @override
+  String planningRemove2(Object name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get planningLeaveThisTeam => 'Leave this team?';
+
+  @override
+  String planningRemove3(Object name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String get planningLeaveThisTeam2 => 'Leave this team';
+
+  @override
+  String get planningNoTeamToShow => 'No team to show';
+
+  @override
+  String get planningAddedTheyreToldRightAway =>
+      'Added. They\'re told right away.';
+
+  @override
+  String get planningTeam => 'Team';
+
+  @override
+  String get planningTicketScanner => 'Ticket scanner';
+
+  @override
+  String get planningManager => 'Manager';
+
+  @override
+  String get planningOwner => 'Owner';
+
+  @override
+  String get planningSendThisRole => 'Send this role';
+
+  @override
+  String get planningWhoDoesWhat => 'Who does what';
+
+  @override
+  String get planningCopy => 'Copy';
+
+  @override
+  String get planningCopied => 'Copied.';
+
+  @override
+  String get planningCopyOneThenFillInThe =>
+      'Copy one, then fill in the parts in [brackets].';
+
+  @override
+  String get planningLettersAndMessages => 'Letters and messages';
+
+  @override
+  String get planningStartAgain => 'Start again';
+
+  @override
+  String planningOf(Object group, Object done, Object all) {
+    return '$group, $done of $all';
+  }
+
+  @override
+  String get planningSafetyAccessAndWelcome => 'Safety, access and welcome';
+
+  @override
+  String get planningAFirstGuessOnlyTheNumber =>
+      'A first guess only. The number on the venue\'s licence and the exits decide, and it may be lower.';
+
+  @override
+  String planningOfTheFloorIsFreeFor(Object percent) {
+    return '$percent% of the floor is free for guests. The rest is stage, bar and aisles.';
+  }
+
+  @override
+  String get planningWidth => 'Width';
+
+  @override
+  String get planningLength => 'Length';
+
+  @override
+  String get planningFeet => 'Feet';
+
+  @override
+  String get planningMetres => 'Metres';
+
+  @override
+  String get planningRoomSize => 'Room size';
+
+  @override
+  String get planningAPlanNotAccountsItStays =>
+      'A plan, not accounts. It stays on this phone and leaves out taxes.';
+
+  @override
+  String get planningEmptyAllFields => 'Empty all fields';
+
+  @override
+  String get planningMoneyComingIn => 'Money coming in';
+
+  @override
+  String get planningCostsForEveryGuest => 'Costs for every guest';
+
+  @override
+  String get planningCostsThatStayTheSame => 'Costs that stay the same';
+
+  @override
+  String get planningGuestsWhoPay => 'Guests who pay';
+
+  @override
+  String planningTicketsCoverYourCosts(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText tickets cover',
+      one: '$countText ticket covers',
+    );
+    return '$_temp0 your costs';
+  }
+
+  @override
+  String get planningYourCostsAreCoveredBeforeThe =>
+      'Your costs are covered before the first ticket.';
+
+  @override
+  String get planningEachGuestCostsAsMuchAs =>
+      'Each guest costs as much as the ticket or more, so tickets alone never cover it.';
+
+  @override
+  String get planningYouKeep => 'You keep';
+
+  @override
+  String get planningYouLose => 'You lose';
+
+  @override
+  String get planningEventBudget => 'Event budget';
+
+  @override
+  String get planningStallsAndSales => 'Stalls and sales';
+
+  @override
+  String get planningSponsors => 'Sponsors';
+
+  @override
+  String get planningWhatReachesYouAfterFeesFrom =>
+      'What reaches you after fees, from the payout estimator';
+
+  @override
+  String get planningTicketPrice => 'Ticket price';
+
+  @override
+  String get planningBadgePrintOrGiftPerGuest =>
+      'Badge, print or gift per guest';
+
+  @override
+  String get planningFoodAndDrinkPerGuest => 'Food and drink per guest';
+
+  @override
+  String get planningKeepATenthOfTheTotal =>
+      'Keep a tenth of the total for surprises';
+
+  @override
+  String get planningAnythingElse => 'Anything else';
+
+  @override
+  String get planningPostersAndAdvertising => 'Posters and advertising';
+
+  @override
+  String get planningPermitsAndInsurance => 'Permits and insurance';
+
+  @override
+  String get planningStaffAndSecurity => 'Staff and security';
+
+  @override
+  String get planningArtistsOrSpeakers => 'Artists or speakers';
+
+  @override
+  String get planningSoundLightAndScreen => 'Sound, light and screen';
+
+  @override
+  String get planningVenue => 'Venue';
+
+  @override
+  String get planningSendToTheTeam => 'Send to the team';
+
+  @override
+  String get planningThePlan => 'The plan';
+
+  @override
+  String planningStartsAt(Object time) {
+    return 'Starts at $time';
+  }
+
+  @override
+  String get planningRunSheet => 'Run sheet';
+
+  @override
+  String get hostEventTicketsAndAgendaComeAlong =>
+      'Tickets and agenda come along';
+
+  @override
+  String get hostEventCopyToANewDate => 'Copy to a new date';
+
+  @override
+  String get hostEventSafetyAccessAndWelcome => 'Safety, access and welcome';
+
+  @override
+  String get hostEventPoster => 'Poster';
+
+  @override
+  String get hostEventReviewsAndReplies => 'Reviews and replies';
+
+  @override
+  String get hostEventPosts => 'Posts';
+
+  @override
+  String get hostEventPolls => 'Polls';
+
+  @override
+  String get hostEventCommonQuestions => 'Common questions';
+
+  @override
+  String get hostEventGoodToKnow => 'Good to know';
+
+  @override
+  String get hostEventGuestList => 'Guest list';
+
+  @override
+  String get hostEventSalesAndVisits => 'Sales and visits';
+
+  @override
+  String get hostEventGuestsAndNumbers => 'Guests and numbers';
+
+  @override
+  String get hostToVenuesSpeakersAndSponsors =>
+      'To venues, speakers and sponsors';
+
+  @override
+  String get hostLettersAndMessages => 'Letters and messages';
+
+  @override
+  String get hostJobsToGiveOutOnThe => 'Jobs to give out on the day';
+
+  @override
+  String get hostWhoDoesWhat => 'Who does what';
+
+  @override
+  String get hostChecksBeforeTheDoorsOpen => 'Checks before the doors open';
+
+  @override
+  String get hostSafetyAccessAndWelcome => 'Safety, access and welcome';
+
+  @override
+  String get hostHowManyPeopleFitBySeating => 'How many people fit, by seating';
+
+  @override
+  String get hostRoomSize => 'Room size';
+
+  @override
+  String get hostCostsIncomeAndTicketsToBreak =>
+      'Costs, income and tickets to break even';
+
+  @override
+  String get hostEventBudget => 'Event budget';
+
+  @override
+  String get hostTheWholeEveningWithClockTimes =>
+      'The whole evening with clock times';
+
+  @override
+  String get hostRunSheet => 'Run sheet';
+
+  @override
+  String hostTeamOf(Object page) {
+    return 'Team of $page';
+  }
+
+  @override
+  String goingOutEventsComingUp(int count, String countText) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countText events',
+      one: '$countText event',
+    );
+    return '$_temp0 coming up';
+  }
+
+  @override
+  String get notificationsClearNotifications => 'Clear notifications';
+
+  @override
+  String get notificationsNotificationsCleared => 'Notifications cleared.';
+
+  @override
+  String get notificationsKeepThem => 'Keep them';
+
+  @override
+  String get notificationsClear => 'Clear';
+
+  @override
+  String get notificationsTheyAreRemovedForGoodYour =>
+      'They are removed for good. Your tickets, bookings and chats stay.';
+
+  @override
+  String get notificationsClearTheseNotifications =>
+      'Clear these notifications?';
 }

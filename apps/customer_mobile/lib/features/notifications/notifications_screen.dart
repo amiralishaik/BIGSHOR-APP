@@ -8,6 +8,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_localization/words.dart';
+import '../events/community_repository.dart' show communityProvider;
 
 final notificationsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final me = ref.watch(currentUserIdProvider);
@@ -55,6 +56,15 @@ final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificatio
     ),
     'question_asked' => (icon: Icons.help_outline_rounded, title: words.notificationsNewQuestionAbout(eventTitle), body: p['body'] as String?, route: event == null ? '/host' : '/host/event/$event'),
     'question_answered' => (icon: Icons.question_answer_outlined, title: words.notificationsYourQuestionAboutWasAnswered(eventTitle), body: p['body'] as String?, route: eventRoute),
+    'post_comment' => (icon: Icons.mode_comment_outlined, title: words.notificationsRepliedToYourPost(name), body: p['body'] as String?, route: eventRoute),
+    'waitlist_open' => (icon: Icons.confirmation_number_outlined, title: words.notificationsATicketIsFreeFor(eventTitle), body: words.notificationsItIsntHeldForYouSo, route: eventRoute),
+    'reminder_day_before' => (icon: Icons.event_rounded, title: words.notificationsIsTomorrow(eventTitle), body: words.notificationsCheckYourTicketOpensBeforeYou, route: '/tickets'),
+    'reminder_soon' => (icon: Icons.schedule_rounded, title: words.notificationsStartsSoon(eventTitle), body: words.notificationsHaveYourCodeReadyAtThe, route: '/tickets'),
+    'reminder_saved' => (icon: Icons.favorite_border_rounded, title: words.notificationsIsComingUp(eventTitle), body: words.notificationsYouSavedItButDontHave, route: eventRoute),
+    'reminder_review' => (icon: Icons.star_outline_rounded, title: words.notificationsHowWas(eventTitle), body: words.notificationsAShortReviewHelpsTheNext, route: eventRoute),
+    'review_reply' => (icon: Icons.reply_rounded, title: words.notificationsTheOrganizerRepliedToYourReview, body: p['body'] as String?, route: eventRoute),
+    'support_reply' => (icon: Icons.support_agent_rounded, title: words.notificationsBIGSHORAnsweredYourQuestion, body: p['body'] as String?, route: '/help/contact'),
+    'team_added' => (icon: Icons.groups_rounded, title: words.notificationsYoureOnTheTeamOf(p['organizer'] ?? ''), body: p['role'] == 'scanner' ? words.notificationsYouCanCheckTicketsAtThe : words.notificationsYouCanManageTheirEvents, route: '/host'),
     'organizer_new_event' => (icon: Icons.celebration_rounded, title: words.notificationsNewEvent(eventTitle), body: words.notificationsFromAnOrganizerYouFollow, route: eventRoute),
     _ => (icon: Icons.notifications_rounded, title: (p['title'] as String?) ?? words.notificationsNewsFromBigshor, body: p['body'] as String?, route: eventRoute),
   };
@@ -62,8 +72,8 @@ final unreadNotificationsProvider = Provider<int>((ref) => ref.watch(notificatio
 
 /// The groups people filter by. Everything that isn't about people or hosting is about their events.
 String notificationGroup(String kind) => switch (kind) {
-  'connection_request' || 'connection_accepted' => words.notificationsPeople,
-  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' || 'question_asked' => words.notificationsHosting,
+  'connection_request' || 'connection_accepted' || 'post_comment' => words.notificationsPeople,
+  'organizer_verified' || 'organizer_rejected' || 'event_approved' || 'event_changes_requested' || 'question_asked' || 'team_added' => words.notificationsHosting,
   _ => words.notificationsEvents,
 };
 
@@ -107,6 +117,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
+  Future<void> _clear(List<Map<String, dynamic>> shown) async {
+    final sure = await confirm(context, icon: Icons.clear_all_rounded, title: words.notificationsClearTheseNotifications, message: words.notificationsTheyAreRemovedForGoodYour, action: words.notificationsClear, cancel: words.notificationsKeepThem);
+    if (!sure || !mounted) return;
+    if (await runWithFeedback(context, () => ref.read(communityProvider).clearNotifications([for (final n in shown) n['id'] as String]), done: words.notificationsNotificationsCleared)) ref.invalidate(notificationsProvider);
+  }
+
   void _open(String route) {
     // Tabs are switched to; pages open on top.
     if (route == '/tickets' || route == '/connect') return context.go(route);
@@ -118,8 +134,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final value = ref.watch(notificationsProvider);
     if (value.hasValue) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _markRead(value.value!) : null);
     final scheme = Theme.of(context).colorScheme;
+    final shown = [for (final n in value.value ?? const <Map<String, dynamic>>[]) if (_group == null || notificationGroup(n['kind'] as String) == _group) n];
     return Scaffold(
-      appBar: AppBar(title: Text(words.notificationsNotifications)),
+      appBar: AppBar(title: Text(words.notificationsNotifications), actions: [
+        if (shown.isNotEmpty) IconButton(tooltip: words.notificationsClearNotifications, icon: const Icon(Icons.clear_all_rounded), onPressed: () => _clear(shown)),
+      ]),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(notificationsProvider.future),
         child: AsyncView(

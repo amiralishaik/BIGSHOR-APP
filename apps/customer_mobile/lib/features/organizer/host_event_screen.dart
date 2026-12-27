@@ -19,6 +19,7 @@ import '../profile/announce_sheet.dart';
 import 'host_math.dart';
 import 'host_screen.dart';
 import 'host_tools_screens.dart';
+import 'host_event_pages.dart';
 import 'organizer_repository.dart';
 import 'package:bigshor_localization/words.dart';
 
@@ -125,6 +126,24 @@ class HostEventScreen extends ConsumerWidget {
                       ),
                       if (edits) ListTile(leading: const Icon(Icons.copy_all_rounded), title: Text(words.hostEventMakeACopy), subtitle: Text(words.hostEventKeepsTheWordsAndSettings), onTap: () => context.push('/host/new?copy=$eventId')),
                     ]),
+                    if (edits) ...[
+                      SectionTitle(words.hostEventGuestsAndNumbers, padding: hostTitlePad),
+                      RowGroup(children: [
+                        for (final (icon, title, path) in [
+                          if (!draft) (Icons.insights_rounded, words.hostEventSalesAndVisits, 'stats'),
+                          if (!draft) (Icons.group_outlined, words.hostEventGuestList, 'guests'),
+                          (Icons.info_outline_rounded, words.hostEventGoodToKnow, 'details'),
+                          (Icons.quiz_outlined, words.hostEventCommonQuestions, 'faqs'),
+                          if (!draft) (Icons.poll_outlined, words.hostEventPolls, 'polls'),
+                          if (!draft) (Icons.dynamic_feed_outlined, words.hostEventPosts, 'posts'),
+                          if (e.isPast) (Icons.reviews_outlined, words.hostEventReviewsAndReplies, 'reviews'),
+                          (Icons.qr_code_2_rounded, words.hostEventPoster, 'poster'),
+                          (Icons.health_and_safety_outlined, words.hostEventSafetyAccessAndWelcome, 'checks'),
+                        ])
+                          ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => context.push('/host/event/$eventId/$path')),
+                        ListTile(leading: const Icon(Icons.event_repeat_rounded), title: Text(words.hostEventCopyToANewDate), subtitle: Text(words.hostEventTicketsAndAgendaComeAlong), onTap: () => copyToNewDate(context, ref, e)),
+                      ]),
+                    ],
                     SectionTitle(words.hostEventTickets, padding: hostTitlePad, count: tiers.isEmpty ? null : tiers.length),
                     RowGroup(children: [
                       for (final t in tiers)

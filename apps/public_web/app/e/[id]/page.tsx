@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { EventGrid } from "@/components/event-grid";
+import { GoodToKnow, Questions, Reviews } from "@/components/event-extras";
 import { Share } from "@/components/share";
-import { categoryGuide } from "@/lib/content";
+import { categoryGuide, packingList } from "@/lib/content";
 import { byDay, duration, fewLeft, googleCalendar, shareText, soon, timeSpan } from "@/lib/discover";
 import { formatRange, formatDate, refundLines, safeJson, saleState, sortTiers, tierLabel } from "@/lib/events";
 import { placeOf } from "@/lib/place";
-import { eventById, moreEvents } from "@/lib/queries";
+import { eventById, eventExtras, moreEvents } from "@/lib/queries";
 import { SITE_URL, type EventDetail } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -67,7 +68,8 @@ export default async function EventPage({ params }: Props) {
   const near = cancelled ? null : soon(event.starts_at, event.ends_at);
   const few = cancelled ? null : fewLeft(tiers);
   const guide = event.categories && categoryGuide(event.categories.slug);
-  const [fromHost, similar] = await Promise.all([
+  const [extras, fromHost, similar] = await Promise.all([
+    eventExtras(event.id),
     moreEvents("organizer_id", event.organizers?.id, event.id),
     moreEvents("categories.slug", event.categories?.slug, event.id),
   ]);
@@ -101,7 +103,7 @@ export default async function EventPage({ params }: Props) {
           <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} rel="noreferrer">{address}</a>
         )}
         {event.mode === "hybrid" && " and online"}
-        {event.organizers && <><br />Hosted by {event.organizers.name}{event.organizers.kyc_status === "verified" && " (verified)"}</>}
+        {event.organizers && <><br />Hosted by <Link href={`/o/${event.organizers.id}`}>{event.organizers.name}</Link>{event.organizers.kyc_status === "verified" && " (verified)"}</>}
       </p>
       <Share text={shareText(event, address, SITE_URL)} url={`${SITE_URL}/e/${event.id}`} />
       {!ended && !cancelled && (
@@ -170,11 +172,15 @@ export default async function EventPage({ params }: Props) {
         </section>
       )}
 
+      {!cancelled && <GoodToKnow details={extras.details} />}
+      <Questions faqs={extras.faqs} questions={extras.questions} />
+      <Reviews reviews={extras.reviews} />
+
       {guide && !ended && !cancelled && (
         <section aria-labelledby="first">
           <h2 id="first">If this is your first time</h2>
           <p>{guide.expect} {guide.firstTime}</p>
-          <p className="muted">Worth bringing: {guide.bring.join(", ").toLowerCase()}.</p>
+          <p className="muted">Worth bringing: {guide.bring.join(", ").toLowerCase()}.{packingList(guide.slug) && <> <Link href={`/packing/${guide.slug}`}>Full packing list</Link></>}</p>
         </section>
       )}
 

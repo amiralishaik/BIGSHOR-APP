@@ -135,12 +135,17 @@ class _FeedTab extends ConsumerWidget {
     final announcements = ref.watch(_announcementsProvider(event.id)).value ?? const [];
     final me = ref.watch(currentUserIdProvider);
     final going = ref.watch(myTicketsForEventProvider(event.id)).isNotEmpty;
+    final polls = ref.watch(eventPollsProvider(event.id)).value ?? const [];
+    // Likes, comments and pins, by post. Empty on servers that don't have them.
+    final extras = {for (final x in ref.watch(eventFeedProvider(event.id)).value ?? const <Map<String, dynamic>>[]) x['id'] as String: x};
     return AsyncView(
-      value: ref.watch(_postsProvider(event.id)),
+      value: ref.watch(_postsProvider(event.id)).whenData((l) => [...l.where((p) => extras[p['id']]?['pinned'] == true), ...l.where((p) => extras[p['id']]?['pinned'] != true)]),
       onRetry: () => ref.invalidate(_postsProvider(event.id)),
       builder: (list) => RefreshIndicator(
         onRefresh: () {
           ref.invalidate(_announcementsProvider(event.id));
+          ref.invalidate(eventPollsProvider(event.id));
+          ref.invalidate(eventFeedProvider(event.id));
           return ref.refresh(_postsProvider(event.id).future);
         },
         child: ListView(
@@ -152,6 +157,7 @@ class _FeedTab extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (going && me != null) _PostComposer(event: event, me: me),
+                  for (final p in polls) Padding(padding: const EdgeInsets.only(bottom: BsSpace.sm), child: PollCard(poll: p, eventId: event.id, canVote: going)),
                   for (final a in announcements)
                     Padding(
                       padding: const EdgeInsets.only(bottom: BsSpace.sm),
@@ -163,13 +169,13 @@ class _FeedTab extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  if (list.isEmpty && announcements.isEmpty)
+                  if (list.isEmpty && announcements.isEmpty && polls.isEmpty)
                     EmptyState(
                       icon: Icons.dynamic_feed_outlined,
                       title: words.eventCommunityTabsNoPostsYet,
                       message: going ? words.eventCommunityTabsSayHelloOrAskWho : words.eventCommunityTabsTicketHoldersCanPostUpdates,
                     ),
-                  for (final p in list) _PostRow(post: p, mine: p['author_id'] == me, eventId: event.id),
+                  for (final p in list) _PostRow(post: p, mine: p['author_id'] == me, eventId: event.id, extra: extras[p['id']]),
                 ],
               ),
             ),
@@ -181,7 +187,8 @@ class _FeedTab extends ConsumerWidget {
 }
 
 class _PostRow extends ConsumerWidget {
-  const _PostRow({required this.post, required this.mine, required this.eventId});
+  const _PostRow({required this.post, required this.mine, required this.eventId, this.extra});
+  final Map<String, dynamic>? extra;
   final Map<String, dynamic> post;
   final bool mine;
   final String eventId;
@@ -205,7 +212,18 @@ class _PostRow extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ])),
-      subtitle: LinkedText((post['body'] as String?) ?? '', style: Theme.of(context).textTheme.bodyMedium, foldAfter: 10),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (extra?['pinned'] == true || extra?['is_organizer'] == true)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: BsSpace.xs),
+            child: Wrap(spacing: BsSpace.sm, runSpacing: BsSpace.xs, children: [
+              if (extra?['pinned'] == true) StatusPill(label: words.eventCommunityTabsPinned, icon: Icons.push_pin_rounded, background: Theme.of(context).colorScheme.secondaryContainer, foreground: Theme.of(context).colorScheme.onSecondaryContainer),
+              if (extra?['is_organizer'] == true) StatusPill(label: words.eventCommunityTabsOrganizer, background: Theme.of(context).colorScheme.primaryContainer, foreground: Theme.of(context).colorScheme.onPrimaryContainer),
+            ]),
+          ),
+        LinkedText((post['body'] as String?) ?? '', style: Theme.of(context).textTheme.bodyMedium, foldAfter: 10),
+        if (extra != null) _PostActions(extra: extra!, eventId: eventId),
+      ]),
       trailing: PopupMenuButton<String>(
         tooltip: words.eventCommunityTabsMore,
         onSelected: (_) => mine ? _delete(context, ref) : showReportSheet(context, type: 'post', id: post['id'] as String, title: words.eventCommunityTabsReportThisPost),
@@ -245,6 +263,7 @@ class _PostComposerState extends ConsumerState<_PostComposer> {
     if (!ok) return; // the text stays, so nothing is lost
     _text.clear();
     ref.invalidate(_postsProvider(widget.eventId));
+    ref.invalidate(eventFeedProvider(widget.eventId));
   }
 
   @override
@@ -253,6 +272,7 @@ class _PostComposerState extends ConsumerState<_PostComposer> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: BsSpace.sm, children: [
           StarterChips(
             moment: starterMoment(widget.event),
+            more: BsContent.postIdeas,
             onPick: (s) => _text.value = TextEditingValue(text: s, selection: TextSelection.collapsed(offset: s.length)),
           ),
           TextField(

@@ -109,3 +109,10 @@ summary { padding: var(--bs-space-md) 0; font-weight: 600; cursor: pointer; }
 @media (prefers-contrast: more) { :root { --bs-text-secondary: var(--bs-text-primary); --bs-border: var(--bs-text-primary); } }
 @media (forced-colors: active) { .button, .chips a, .tag, .few { border: 1px solid; } }
 @media print { header.site, footer.site, .no-print, .skip, .actions { display: none; } main { max-width: none; padding: 0; } .tiers li, .facts > div { break-inside: avoid; } }
+.boxes { list-style: none; padding: 0; margin: var(--bs-space-sm) 0; }
+.boxes .check { width: 100%; align-items: flex-start; padding: var(--bs-space-md) 0; }
+.boxes .check input { flex: none; margin-top: 3px; }
+.deck { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--bs-space-md); grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+.deck li { display: grid; place-items: center; text-align: center; min-height: 110px; padding: var(--bs-space-lg); border: 1px solid var(--bs-border); border-radius: var(--bs-radius-card); break-inside: avoid; }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.fields select { width: 100%; background: var(--bs-background); }

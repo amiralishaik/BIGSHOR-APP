@@ -9,8 +9,9 @@ How finished each item is:
 | Mark | Items | Meaning |
 | --- | --- | --- |
 | no mark | 448 | Done. In the app once the new version is installed; the 63 website and 45 dashboard items once those are deployed. |
-| **DB** | 16 | Done in the code, but only takes effect once the new migrations or demo data are loaded into the database. |
-| **Server only** | 36 | Half done. The database part is written and tested, but no screen uses it yet. |
+| **DB** | 52 | Done in the code, but only takes effect once the new migrations or demo data are loaded into the database. |
+
+The 36 items that first had only a database part got their screens with the [1000 list](1000-improvements.md).
 
 Nothing here has been applied to the live database or deployed to bigshor.com.
 
@@ -579,48 +580,48 @@ Nothing here has been applied to the live database or deployed to bigshor.com.
 
 | # | What changed | Text to find | File |
 | --- | --- | --- | --- |
-| 451 | Storage for language, age, food, parking, access and house rules. Organizers can't fill it in from the app yet. **Server only** | `create table event_details` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 452 | Storage for common questions. Organizers can't write them in the app yet. **Server only** | `create table event_faqs` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 451 | Storage for language, age, food, parking, access and house rules. **DB** | `create table event_details` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 452 | Storage for common questions. **DB** | `create table event_faqs` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 453 | Questions from anyone signed in, shown with a first name only. **DB** | `create or replace function event_questions_list` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 454 | Organizers answer or hide questions from the event's Manage page. **DB** | `words.hostEventQuestionsFromGuests` | `apps/customer_mobile/lib/features/organizer/host_event_screen.dart` |
-| 455 | Polls with 2 to 6 answers for people who are going. **Server only** | `create or replace function create_poll` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 456 | Poll counts stay hidden until you vote. **Server only** | `-- Counts stay hidden until you have voted` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 457 | Likes on posts. **Server only** | `create or replace function toggle_post_like` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 458 | Comments on posts. **Server only** | `create or replace function add_comment` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 459 | Organizers pin a post. **Server only** | `create or replace function pin_post` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 460 | Emoji reactions to messages. **Server only** | `create table message_reactions` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 461 | Quiet a chat without leaving it. **Server only** | `create or replace function set_conversation_silenced` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 455 | Polls with 2 to 6 answers for people who are going. **DB** | `create or replace function create_poll` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 456 | Poll counts stay hidden until you vote. **DB** | `-- Counts stay hidden until you have voted` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 457 | Likes on posts. **DB** | `create or replace function toggle_post_like` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 458 | Comments on posts. **DB** | `create or replace function add_comment` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 459 | Organizers pin a post. **DB** | `create or replace function pin_post` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 460 | Emoji reactions to messages. **DB** | `create table message_reactions` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 461 | Quiet a chat without leaving it. **DB** | `create or replace function set_conversation_silenced` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 462 | Followers hear about an organizer's new event. **DB** | `words.notificationsNewEvent` | `apps/customer_mobile/lib/features/notifications/notifications_screen.dart` |
-| 463 | A waiting list for sold-out events. **Server only** | `create or replace function join_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 464 | People who waited longest hear first when seats come back. **Server only** | `create or replace function private.notify_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 465 | Booking takes you off the waiting list. **Server only** | `create trigger tickets_leave_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 466 | Event reminders, sent once each. **Server only** | `create or replace function send_event_reminders` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 467 | Choices for which notifications you get. **Server only** | `create table notification_preferences` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 468 | Booking, refund and event changes always come through. **Server only** | `Bookings, refunds and changes to an event always come through.` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 469 | Suggested events with the reason spelled out. **Server only** | `create or replace function recommended_events` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 470 | Event counts per city and category. **Server only** | `create or replace function discover_counts` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 471 | A public page for each organizer. **Server only** | `create or replace function organizer_page` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 472 | Page views counted per day, never per person. **Server only** | `create or replace function log_event_view` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 473 | More fields for profiles, such as links. **Server only** | `create table profile_extras` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 474 | What you and another person have in common, respecting their choices. **Server only** | `create or replace function person_context` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 475 | Download everything held about you. **Server only** | `create or replace function export_my_data` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 463 | A waiting list for sold-out events. **DB** | `create or replace function join_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 464 | People who waited longest hear first when seats come back. **DB** | `create or replace function private.notify_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 465 | Booking takes you off the waiting list. **DB** | `create trigger tickets_leave_waitlist` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 466 | Event reminders, sent once each. **DB** | `create or replace function send_event_reminders` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 467 | Choices for which notifications you get. **DB** | `create table notification_preferences` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 468 | Booking, refund and event changes always come through. **DB** | `Bookings, refunds and changes to an event always come through.` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 469 | Suggested events with the reason spelled out. **DB** | `create or replace function recommended_events` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 470 | Event counts per city and category. **DB** | `create or replace function discover_counts` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 471 | A public page for each organizer. **DB** | `create or replace function organizer_page` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 472 | Page views counted per day, never per person. **DB** | `create or replace function log_event_view` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 473 | More fields for profiles, such as links. **DB** | `create table profile_extras` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 474 | What you and another person have in common, respecting their choices. **DB** | `create or replace function person_context` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 475 | Download everything held about you. **DB** | `create or replace function export_my_data` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 476 | Closing an account also removes the new personal data. **DB** | `create or replace function private.wipe_extra_data` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 477 | Your own numbers: events, people met and more. **Server only** | `create or replace function my_stats` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 478 | Sales and visits for one event. **Server only** | `create or replace function organizer_event_stats` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 479 | A guest list for organizers. **Server only** | `create or replace function event_guest_list` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 480 | Copy an event with everything moved to the new date. **Server only** | `create or replace function duplicate_event` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 481 | Add and remove team members, with the last owner protected. **Server only** | `create or replace function add_team_member` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 482 | Organizers reply to reviews. **Server only** | `create table review_replies` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 483 | Private feedback to the organizer. **Server only** | `create table event_feedback` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 484 | Help requests with answers from staff. **Server only** | `create table support_requests` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 485 | A growth chart's numbers for admins. **Server only** | `create or replace function admin_growth` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 486 | Everything a moderator needs about one person. **Server only** | `create or replace function admin_person` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 487 | Reported questions and comments can be hidden. **Server only** | `alter type report_target add value if not exists 'comment'` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 477 | Your own numbers: events, people met and more. **DB** | `create or replace function my_stats` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 478 | Sales and visits for one event. **DB** | `create or replace function organizer_event_stats` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 479 | A guest list for organizers. **DB** | `create or replace function event_guest_list` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 480 | Copy an event with everything moved to the new date. **DB** | `create or replace function duplicate_event` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 481 | Add and remove team members, with the last owner protected. **DB** | `create or replace function add_team_member` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 482 | Organizers reply to reviews. **DB** | `create table review_replies` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 483 | Private feedback to the organizer. **DB** | `create table event_feedback` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 484 | Help requests with answers from staff. **DB** | `create table support_requests` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 485 | A growth chart's numbers for admins. **DB** | `create or replace function admin_growth` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 486 | Everything a moderator needs about one person. **DB** | `create or replace function admin_person` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 487 | Reported questions and comments can be hidden. **DB** | `alter type report_target add value if not exists 'comment'` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 488 | Limits on how fast one person can post questions, comments and help requests. **DB** | `create trigger event_questions_limit` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
-| 489 | You can delete your own notifications. **Server only** | `create policy notifications_delete` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
+| 489 | You can delete your own notifications. **DB** | `create policy notifications_delete` | `supabase/migrations/20261223000800_community_and_organizer_tools.sql` |
 | 490 | Six more categories. **DB** | `'books-and-talks', 14` | `supabase/migrations/20261223000850_interests_and_categories.sql` |
-| 491 | A list of 57 interests. **Server only** | `('Board games', 'Community')` | `supabase/migrations/20261223000850_interests_and_categories.sql` |
-| 492 | Reminders run every 10 minutes. **Server only** | `send_event_reminders` | `supabase/migrations/20261223000900_scheduled_jobs_reminders.sql` |
+| 491 | A list of 57 interests. **DB** | `('Board games', 'Community')` | `supabase/migrations/20261223000850_interests_and_categories.sql` |
+| 492 | Reminders run every 10 minutes. **DB** | `send_event_reminders` | `supabase/migrations/20261223000900_scheduled_jobs_reminders.sql` |
 
 ## Quality and tests
 

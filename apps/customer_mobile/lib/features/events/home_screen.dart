@@ -20,6 +20,7 @@ import 'event_card.dart';
 import 'event_cover.dart';
 import 'event_filter.dart';
 import 'package:bigshor_shared_models/event_models.dart';
+import 'community_repository.dart' hide Row;
 import 'event_repository.dart';
 import 'package:bigshor_localization/words.dart';
 
@@ -75,6 +76,7 @@ class HomeScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(0, BsSpace.md, 0, BsSpace.xl),
             children: [
               const _Header(),
+              const _Banner(),
               const _UpNext(),
               const SizedBox(height: BsSpace.lg),
               SizedBox(
@@ -136,6 +138,7 @@ class HomeScreen extends ConsumerWidget {
                         ),
                       _Featured(events: featured, wide: wide),
                       EventRail(title: words.homeOnNow, events: live),
+                      _PickedForYou(byId: byId),
                       EventRail(
                         title: words.homeRecentlyViewed,
                         events: [for (final id in ref.watch(recentlyViewedProvider)) if (byId[id] != null) byId[id]!],
@@ -170,6 +173,7 @@ class HomeScreen extends ConsumerWidget {
                 },
               ),
               const _TipOfTheDay(),
+              const _DailyTip(),
               const SizedBox(height: BsSpace.xl),
               AsyncView(
                 value: news,
@@ -242,6 +246,85 @@ class _QuickPicks extends StatelessWidget {
           for (final (label, show) in [(words.homeToday, 'today'), (words.homeTomorrow, 'tomorrow'), (words.homeThisWeekend, 'weekend'), (words.homeFree, 'free'), (words.homeOnline, 'online')])
             ActionChip(label: Text(label), onPressed: () => context.go('/explore?show=$show')),
         ]),
+      );
+}
+
+/// A short message from the BIGSHOR team. Nothing shows unless they set one.
+class _Banner extends ConsumerWidget {
+  const _Banner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final b = ref.watch(homeBannerProvider).value ?? const {};
+    final text = [b['title'], b['body']].whereType<String>().map((t) => t.trim()).where((t) => t.isNotEmpty).join('\n');
+    if (b['active'] != true || text.isEmpty) return const SizedBox.shrink();
+    final link = b['link'] as String?;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.lg, BsSpace.lg, 0),
+      child: NoticeBox(
+        icon: Icons.campaign_outlined,
+        text: text,
+        action: link == null || link.isEmpty ? null : TextButton(onPressed: () => link.startsWith('/') ? context.push(link) : openLink(context, link), child: Text(words.homeOpen)),
+      ),
+    );
+  }
+}
+
+/// Events chosen from my interests, what I saved and who I follow, each with the reason.
+class _PickedForYou extends ConsumerWidget {
+  const _PickedForYou({required this.byId});
+  final Map<String, EventSummary> byId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final picks = [
+      for (final r in ref.watch(recommendedProvider).value ?? const [])
+        if (byId[r['event_id']] case final e?) (e, r['reason'] as String?),
+    ];
+    if (picks.isEmpty) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: BsSpace.xl),
+      SectionTitle(words.homePickedForYou, padding: _titlePad),
+      RowGroup(children: [
+        for (final (e, why) in picks.take(5))
+          ListTile(
+            title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+            subtitle: Text([formatEventDate(e.startsAt), if (why != null && why.isNotEmpty) why].join('\n')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => context.push('/e/${e.id}'),
+          ),
+        ListTile(leading: const Icon(Icons.interests_outlined), title: Text(words.homeChangeYourInterests), onTap: () => context.push('/profile/interests')),
+      ]),
+    ]);
+  }
+}
+
+/// A tip for getting more out of an evening, with another one a tap away.
+class _DailyTip extends StatefulWidget {
+  const _DailyTip();
+
+  @override
+  State<_DailyTip> createState() => _DailyTipState();
+}
+
+class _DailyTipState extends State<_DailyTip> {
+  late int _at = DateTime.now().difference(DateTime(2026)).inDays % BsContent.dailyTips.length;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.md, BsSpace.lg, 0),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(BsSpace.lg, BsSpace.lg, BsSpace.lg, BsSpace.sm),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Semantics(liveRegion: true, child: Text(BsContent.dailyTips[_at])),
+              Wrap(spacing: BsSpace.sm, children: [
+                TextButton(onPressed: () => setState(() => _at = (_at + 1) % BsContent.dailyTips.length), child: Text(words.homeAnotherTip)),
+                TextButton(onPressed: () => context.push('/tools'), child: Text(words.homeToolsForGoingOut)),
+              ]),
+            ]),
+          ),
+        ),
       );
 }
 

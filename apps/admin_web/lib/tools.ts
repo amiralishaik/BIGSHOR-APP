@@ -70,3 +70,32 @@ export const REVIEW_NOTES = [
 ];
 export const KYC_NOTES = ["The PAN doesn't match the name on the page.", "The bank account is in another name.", "The GSTIN isn't active.", "We couldn't read the document. Please send a clearer copy."];
 export const ACCOUNT_REASONS = ["Pretending to be someone else", "Harassing other people", "Selling fake tickets", "Spam", "Asked for in an appeal"];
+
+/** Answers the help desk writes most often. The parts in [brackets] have to be filled in before sending. */
+export const SUPPORT_REPLIES = [
+  "Thanks for writing. We're looking into it and will answer here by [day].",
+  "Your refund was started on [date]. Banks usually take 5 to 7 working days to show it.",
+  "Your ticket is under Tickets in the app. Pull down to refresh if you don't see it.",
+  "Thanks for telling us. We've looked at the account you reported and taken action. You won't see it any more.",
+  "We couldn't find that booking. Please send the order number from the receipt.",
+  "The organizer decides on this one. Open the event and use Ask a question to reach them.",
+];
+
+export const hasBlanks = (text: string) => /\[[^\]\n]{1,80}\]/.test(text);
+
+/** Days added up, for the line above the chart. */
+export const total = <K extends string>(rows: Record<K, number>[], key: K) => rows.reduce((n, r) => n + Number(r[key]), 0);
+
+/** How much the second half of the days differs from the first, as a percentage. Null when there is nothing to compare with. */
+export function change<K extends string>(rows: Record<K, number>[], key: K): number | null {
+  const half = Math.floor(rows.length / 2);
+  const before = total(rows.slice(rows.length - 2 * half, rows.length - half), key);
+  return before === 0 ? null : Math.round(((total(rows.slice(rows.length - half), key) - before) / before) * 100);
+}
+
+/** The app opens its own pages (/help) and secure websites, nothing else. */
+export function bannerProblem(b: { active: boolean; title: string; body: string; link: string }): string | null {
+  if (b.active && !`${b.title}${b.body}`.trim()) return "Write a title or a message before you turn it on.";
+  if (b.link && !/^\/(?!\/)\S*$/.test(b.link) && !/^https:\/\/[^\s/]+\.[^\s/]+\S*$/.test(b.link)) return "The link has to start with https:// or, for a page in the app, with /.";
+  return null;
+}

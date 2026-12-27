@@ -13,6 +13,7 @@ import 'package:bigshor_design_system/theme/tokens.g.dart';
 import 'package:bigshor_design_system/widgets/async_view.dart';
 import 'package:bigshor_design_system/widgets/linked_text.dart';
 import '../../core/widgets/report_sheet.dart';
+import '../events/community_repository.dart' hide Row;
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'inbox.dart';
 import 'package:bigshor_localization/words.dart';
@@ -36,6 +37,18 @@ final _namesProvider = FutureProvider.autoDispose.family<Map<String, String>, St
       if (r['profiles'] != null) r['profile_id'] as String: (r['profiles'] as Map)['full_name'] as String,
   };
 });
+
+/// The six reactions a message can get.
+const chatReactions = ['👍', '❤️', '😂', '🎉', '😮', '🙏'];
+
+/// Reactions counted, most used first: "👍 2".
+List<(String emoji, int count)> countReactions(List<Map<String, dynamic>> rows) {
+  final counts = <String, int>{};
+  for (final r in rows) {
+    counts.update(r['emoji'] as String, (n) => n + 1, ifAbsent: () => 1);
+  }
+  return [for (final e in counts.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
+}
 
 /// True when message [i] is the first of its day. The list is newest first.
 bool startsNewDay(List<Map<String, dynamic>> newestFirst, int i) {
@@ -156,6 +169,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
   Future<void> _actions(Map<String, dynamic> m, {required bool mine}) async {
     if (m['deleted_at'] != null) return;
     BsHaptics.medium();
+    final reactions = ref.read(chatReactionsProvider(widget.conversationId)).value;
+    final me = ref.read(currentUserIdProvider);
+    final myEmoji = reactions?[m['id']]?.where((r) => r['profile_id'] == me).firstOrNull?['emoji'] as String?;
     final choice = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
@@ -163,6 +179,21 @@ class _ChatViewState extends ConsumerState<ChatView> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Left out on servers that don't have reactions yet.
+            if (reactions != null && !widget.readOnly)
+              Padding(
+                padding: const EdgeInsets.only(bottom: BsSpace.md),
+                child: Wrap(alignment: WrapAlignment.center, spacing: BsSpace.xs, children: [
+                  for (final e in chatReactions)
+                    IconButton(
+                      tooltip: e == myEmoji ? words.chatViewRemove(e) : words.chatViewReactWith(e),
+                      isSelected: e == myEmoji,
+                      style: e == myEmoji ? IconButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.primaryContainer) : null,
+                      icon: Text(e, style: const TextStyle(fontSize: 26)),
+                      onPressed: () => Navigator.pop(c, 'react$e'),
+                    ),
+                ]),
+              ),
             Text(words.chatSent(formatEventDate(DateTime.parse(m['created_at'] as String))), style: Theme.of(c).textTheme.bodySmall),
             ListTile(leading: const Icon(Icons.copy_rounded), title: Text(words.chatCopyText), onTap: () => Navigator.pop(c, 'copy')),
             if (mine)
@@ -175,6 +206,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
     );
     if (!mounted) return;
     final id = m['id'] as String;
+    if (choice?.startsWith('react') ?? false) {
+      final emoji = choice!.substring(5);
+      final ok = await runWithFeedback(context, () => ref.read(communityProvider).react(id, me!, emoji == myEmoji ? null : emoji));
+      if (ok && mounted) ref.invalidate(chatReactionsProvider(widget.conversationId));
+      return;
+    }
     switch (choice) {
       case 'copy':
         await copyText(context, m['body'] as String, words.chatMessageCopied);
@@ -192,6 +229,9 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final theme = Theme.of(context);
     final messages = ref.watch(messagesProvider(widget.conversationId));
     final names = widget.group ? ref.watch(_namesProvider(widget.conversationId)).value ?? const {} : const <String, String>{};
+    final reactions = ref.watch(chatReactionsProvider(widget.conversationId)).value ?? const {};
+    // A new message is a good moment to pick up reactions too.
+    ref.listen(messagesProvider(widget.conversationId), (a, b) => a?.hasValue ?? false ? ref.invalidate(chatReactionsProvider(widget.conversationId)) : null);
     if (messages.hasValue) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _markRead(messages.value!) : null);
     return Column(
       children: [
@@ -225,6 +265,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                 final bubble = _Bubble(
                   message: m,
                   mine: mine,
+                  reactions: countReactions(reactions[m['id']] ?? const []),
                   sender: showName ? names[m['sender_id']] ?? words.chatAttendee : null,
                   onLongPress: () => _actions(m, mine: mine),
                 );
@@ -305,7 +346,8 @@ class _ChatViewState extends ConsumerState<ChatView> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.mine, required this.onLongPress, this.sender});
+  const _Bubble({required this.message, required this.mine, required this.onLongPress, this.sender, this.reactions = const []});
+  final List<(String, int)> reactions;
   final Map<String, dynamic> message;
   final bool mine;
   final String? sender;
@@ -354,6 +396,13 @@ class _Bubble extends StatelessWidget {
                       formatClock(DateTime.parse(message['created_at'] as String)),
                       style: TextStyle(color: fg.withValues(alpha: 0.8), fontSize: BsFontSize.caption),
                     ),
+                    if (reactions.isNotEmpty && !deleted)
+                      Padding(
+                        padding: const EdgeInsets.only(top: BsSpace.xs),
+                        child: Wrap(spacing: BsSpace.sm, children: [
+                          for (final (emoji, n) in reactions) Text(n == 1 ? emoji : '$emoji $n', semanticsLabel: words.chatViewFromPeople(emoji, n, formatCount(n)), style: TextStyle(color: fg, fontSize: BsFontSize.label)),
+                        ]),
+                      ),
                   ],
                 ),
               ),

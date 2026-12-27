@@ -52,6 +52,17 @@ class ProfileScreen extends ConsumerWidget {
               RowGroup(children: [
                 for (final kind in sectionLabels.keys) _SectionRow(kind: kind, row: sections.where((s) => s['kind'] == kind).firstOrNull),
               ]),
+              SectionTitle(words.profileYouAndGoingOut, padding: _titlePad),
+              RowGroup(children: [
+                for (final (icon, title, path) in [
+                  (Icons.interests_outlined, words.profileInterests, '/profile/interests'),
+                  (Icons.badge_outlined, words.profileMoreAboutYou, '/profile/more'),
+                  (Icons.storefront_outlined, words.profileFollowing, '/following'),
+                  (Icons.insights_rounded, words.profileYourNumbers, '/profile/numbers'),
+                  (Icons.handyman_outlined, words.profileToolsForGoingOut, '/tools'),
+                ])
+                  ListTile(leading: Icon(icon), title: Text(title), trailing: const Icon(Icons.chevron_right_rounded), onTap: () => context.push(path)),
+              ]),
               SectionTitle(words.profilePrivacy, padding: _titlePad),
               RowGroup(children: [
                 _ProfileSwitch(profile: p, column: 'default_attendee_visibility', title: words.profileShowMeInAttendeeLists, subtitle: words.profileYourDefaultForNewEvents),

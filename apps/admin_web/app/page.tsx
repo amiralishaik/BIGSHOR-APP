@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { errorText, supabase } from "@/lib/supabase";
+import { Banner, Support } from "./more";
 import { Activity, Events, Money, Organizers, Overview, People, Reports, type TabProps } from "./tabs";
 
 export type Role = "super_admin" | "moderator" | "finance" | "support";
@@ -14,6 +15,8 @@ const tabs: { id: string; label: string; roles: Role[]; view: (p: TabProps) => R
   { id: "organizers", label: "Organizers", roles: ["super_admin", "moderator", "finance"], view: Organizers },
   { id: "people", label: "People", roles: ["super_admin", "moderator"], view: People },
   { id: "money", label: "Payouts and refunds", roles: ["super_admin", "finance"], view: Money },
+  { id: "support", label: "Help requests", roles: ["super_admin", "support", "moderator", "finance"], view: Support },
+  { id: "home", label: "App home", roles: ["super_admin"], view: Banner },
   { id: "activity", label: "Activity log", roles: ["super_admin"], view: Activity },
 ];
 

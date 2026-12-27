@@ -50,6 +50,7 @@ class _TicketsTabState extends State<_TicketsTab> {
                   spacing: BsSpace.md,
                   children: [
                     if (e.tiers.isEmpty) EmptyState(icon: Icons.confirmation_number_outlined, title: words.eventTicketsTabNoTicketsYet, message: words.eventTicketsTabTheOrganizerHasntAddedTickets),
+                    _WaitlistCard(event: e),
                     for (final t in e.tiers)
                       Card(
                         child: Padding(

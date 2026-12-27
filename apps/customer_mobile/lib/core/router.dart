@@ -13,21 +13,27 @@ import '../features/connect/person_screen.dart';
 import '../features/events/event_screen.dart';
 import '../features/events/explore_screen.dart';
 import '../features/events/home_screen.dart';
+import '../features/events/organizer_page_screen.dart';
 import '../features/events/saved_screen.dart';
+import '../features/help/going_out_screens.dart';
 import '../features/help/help_screens.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/organizer/event_editor_screen.dart';
 import '../features/organizer/host_event_screen.dart';
+import '../features/organizer/host_event_pages.dart';
+import '../features/organizer/host_planning.dart';
 import '../features/organizer/host_screen.dart';
 import '../features/organizer/host_tools_screens.dart';
 import '../features/organizer/scanner_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
+import '../features/profile/my_pages.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/profile_sections.dart';
 import '../features/profile/profile_tools.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/tickets/orders_screen.dart';
 import '../features/tickets/tickets_screen.dart';
+import '../features/tools/going_out_tools.dart';
 import 'package:bigshor_core/prefs.dart';
 import 'package:bigshor_api_client/supabase.dart';
 import 'package:bigshor_design_system/widgets/adaptive_scaffold.dart';
@@ -59,6 +65,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
       GoRoute(path: '/help/topic/:id', builder: (_, s) => HelpTopicScreen(topicId: s.pathParameters['id']!)),
       GoRoute(path: '/help/a/:id', builder: (_, s) => HelpArticleScreen(articleId: s.pathParameters['id']!)),
+      GoRoute(path: '/help/guides', builder: (_, _) => const GuidesScreen()),
+      GoRoute(path: '/help/guides/:id', builder: (_, s) => GuideScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/help/cities', builder: (_, _) => const CityGuidesScreen()),
+      GoRoute(path: '/help/what-if', builder: (_, _) => const WhatIfScreen()),
+      GoRoute(path: '/help/contact', builder: (_, s) => ContactScreen(topic: s.uri.queryParameters['topic'])),
+      GoRoute(path: '/tools', builder: (_, _) => const ToolsScreen()),
+      GoRoute(path: '/tools/packing', builder: (_, _) => const PackingScreen()),
+      GoRoute(path: '/tools/packing/:slug', builder: (_, s) => PackingListScreen(slug: s.pathParameters['slug']!)),
+      GoRoute(path: '/tools/leave', builder: (_, _) => const LeaveScreen()),
+      GoRoute(path: '/tools/budget', builder: (_, _) => const EveningBudgetScreen()),
+      GoRoute(path: '/tools/split', builder: (_, _) => const SplitScreen()),
+      GoRoute(path: '/tools/cards', builder: (_, _) => const CardsScreen()),
+      GoRoute(path: '/tools/calendar', builder: (_, _) => const MyCalendarScreen()),
+      GoRoute(path: '/tools/emergency', builder: (_, _) => const EmergencyCardScreen()),
+      GoRoute(path: '/following', builder: (_, _) => const FollowingScreen()),
+      GoRoute(path: '/o/:id', builder: (_, s) => OrganizerPageScreen(organizer: s.pathParameters['id']!)),
+      GoRoute(path: '/profile/interests', builder: (_, _) => const InterestsScreen()),
+      GoRoute(path: '/profile/numbers', builder: (_, _) => const MyNumbersScreen()),
+      GoRoute(path: '/profile/more', builder: (_, _) => const EditExtrasScreen()),
+      GoRoute(path: '/settings/notifications', builder: (_, _) => const NotificationSettingsScreen()),
+      GoRoute(path: '/settings/data', builder: (_, _) => const DownloadDataScreen()),
       GoRoute(path: '/guidelines', builder: (_, _) => const GuidelinesScreen()),
       GoRoute(path: '/safety', builder: (_, _) => const SafetyScreen()),
       GoRoute(path: '/glossary', builder: (_, _) => const GlossaryScreen()),
@@ -69,6 +96,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/host/new', builder: (_, s) => EventEditorScreen(organizerId: s.uri.queryParameters['org'], copyOf: s.uri.queryParameters['copy'])),
       GoRoute(path: '/host/edit/:id', builder: (_, s) => EventEditorScreen(eventId: s.pathParameters['id'])),
       GoRoute(path: '/host/event/:id', builder: (_, s) => HostEventScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/stats', builder: (_, s) => EventStatsScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/guests', builder: (_, s) => GuestListScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/details', builder: (_, s) => GoodToKnowScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/faqs', builder: (_, s) => FaqEditorScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/polls', builder: (_, s) => HostPollsScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/posts', builder: (_, s) => HostPostsScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/reviews', builder: (_, s) => HostReviewsScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/poster', builder: (_, s) => PosterScreen(eventId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/event/:id/checks', builder: (_, s) => HostChecksScreen(eventId: s.pathParameters['id'])),
+      GoRoute(path: '/host/team/:id', builder: (_, s) => TeamScreen(organizerId: s.pathParameters['id']!)),
+      GoRoute(path: '/host/run-sheet', builder: (_, _) => const RunSheetScreen()),
+      GoRoute(path: '/host/budget', builder: (_, _) => const EventBudgetScreen()),
+      GoRoute(path: '/host/room', builder: (_, _) => const RoomSizeScreen()),
+      GoRoute(path: '/host/checks', builder: (_, _) => const HostChecksScreen()),
+      GoRoute(path: '/host/roles', builder: (_, _) => const RolesScreen()),
+      GoRoute(path: '/host/letters', builder: (_, _) => const LettersScreen()),
       GoRoute(path: '/host/payout', builder: (_, _) => const PayoutScreen()),
       GoRoute(path: '/host/door', builder: (_, _) => const DoorPlannerScreen()),
       GoRoute(

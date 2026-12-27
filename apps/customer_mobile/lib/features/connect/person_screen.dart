@@ -15,6 +15,7 @@ import '../../core/widgets/report_sheet.dart';
 import 'package:bigshor_design_system/widgets/screen_header.dart';
 import 'package:bigshor_design_system/widgets/shape_chip.dart';
 import '../profile/profile_sections.dart';
+import '../profile/my_pages.dart';
 import 'connect_screen.dart';
 import 'package:bigshor_localization/words.dart';
 
@@ -204,6 +205,8 @@ class PersonScreen extends ConsumerWidget {
                   const SizedBox(height: BsSpace.lg),
                   Align(alignment: AlignmentDirectional.centerStart, child: ConnectButton(person: v, eventId: eventId)),
                   if (v['bio'] != null) ...[const SizedBox(height: BsSpace.lg), LinkedText(v['bio'] as String, foldAfter: 8)],
+                  ExtrasView(profileId: personId),
+                  if (personId != me) InCommon(personId: personId),
                   if (personId != me) _PersonNote(personId: personId),
                   for (final s in sections)
                     if (sectionItems(s).isNotEmpty) ...[

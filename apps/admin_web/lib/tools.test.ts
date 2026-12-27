@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { csv, flags, matches, rupees, until, waited } from "./tools.ts";
+import { bannerProblem, change, csv, flags, hasBlanks, matches, rupees, SUPPORT_REPLIES, total, until, waited } from "./tools.ts";
 
 const now = Date.parse("2027-01-01T00:00:00Z");
 const event = {
@@ -43,4 +43,26 @@ test("problems are flagged", () => {
 test("ordinary text isn't flagged", () => {
   const text = `${event.description} Write to hello@bigshor.com. Since 2019, 1500 people came.`;
   assert.deepEqual(flags({ ...event, description: text }, now), []);
+});
+
+test("growth compares the later half of the days with the earlier half", () => {
+  const rows = [1, 1, 2, 2].map((tickets) => ({ tickets }));
+  assert.equal(total(rows, "tickets"), 6);
+  assert.equal(change(rows, "tickets"), 100);
+  assert.equal(change([{ tickets: 9 }, ...rows], "tickets"), 100, "an odd first day is left out");
+  assert.equal(change([{ tickets: 0 }, { tickets: 5 }], "tickets"), null);
+});
+
+test("a banner needs words and a safe link", () => {
+  const b = { active: true, title: "Hello", body: "", link: "" };
+  assert.equal(bannerProblem(b), null);
+  assert.ok(bannerProblem({ ...b, title: " " }));
+  assert.equal(bannerProblem({ ...b, active: false, title: "" }), null);
+  for (const link of ["/help", "https://bigshor.com/help"]) assert.equal(bannerProblem({ ...b, link }), null, link);
+  for (const link of ["javascript:alert(1)", "http://x.in", "//evil.com", "https://", "help"]) assert.ok(bannerProblem({ ...b, link }), link);
+});
+
+test("reply templates with blanks can't go out as they are", () => {
+  assert.ok(hasBlanks(SUPPORT_REPLIES[0]));
+  assert.ok(!hasBlanks("Your refund was started on 3 January."));
 });

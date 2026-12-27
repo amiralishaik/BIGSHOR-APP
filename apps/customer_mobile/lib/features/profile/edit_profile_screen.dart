@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bigshor_localization/content.g.dart';
@@ -113,6 +114,7 @@ class _FormState extends ConsumerState<_Form> {
                   CityChips(controller: _city, onPicked: () => setState(() {})),
                   TextFormField(controller: _bio, maxLength: 500, minLines: 3, maxLines: 6, textCapitalization: TextCapitalization.sentences, decoration: InputDecoration(labelText: words.editProfileAboutYou, helperText: _bio.text.trim().isEmpty ? BsContent.aboutPrompts[DateTime.now().day % BsContent.aboutPrompts.length] : null)),
                   FilledButton(onPressed: _busy ? null : _save, child: Text(words.editProfileSave)),
+                  TextButton.icon(onPressed: () => context.push('/profile/more'), icon: const Icon(Icons.badge_outlined), label: Text(words.editProfilePronounsLanguagesAndLinks)),
                 ],
               ),
             ),

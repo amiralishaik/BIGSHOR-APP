@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { byDay, dateRange, duration, fewLeft, googleCalendar, ics, isWhen, payout, rss, searchHelp, shareText, soon } from "./discover.ts";
+import { byDay, clockAt, dateRange, duration, eventResult, fewLeft, googleCalendar, ics, isWhen, payout, roomCapacity, rss, searchHelp, shareText, soon } from "./discover.ts";
 
 // Wednesday 23 December 2026, 00:30 in India. It is still Tuesday in UTC.
 const now = Date.parse("2026-12-22T19:00:00Z");
@@ -74,4 +74,23 @@ test("agenda is grouped by Indian day", () => {
 
 test("payout matches the server's whole-paisa sums", () => {
   assert.deepEqual(payout(49900, 100), { gross: 4990000, commission: 399200, tds: 4990, net: 4585810, buyerPays: 51371 });
+});
+
+test("run sheet times wrap around midnight", () => {
+  assert.equal(clockAt("19:00", -60), "6:00 pm");
+  assert.equal(clockAt("23:30", 45), "12:15 am");
+  assert.equal(clockAt("00:15", -30), "11:45 pm");
+  assert.equal(clockAt("", 5), "–");
+});
+
+test("room size never promises more than the floor", () => {
+  assert.equal(roomCapacity(12, 8, 1), 76);
+  assert.equal(roomCapacity(10, 10, 1, 5), 100);
+  for (const [l, w, m] of [[0, 8, 1], [-3, 8, 1], [NaN, 8, 1], [5, 5, 0]]) assert.equal(roomCapacity(l, w, m), 0);
+});
+
+test("break-even tickets", () => {
+  assert.deepEqual(eventResult({ fixed: 6_000_000, perGuest: 15_000, income: 0, ticket: 45_900, guests: 100 }), { profit: -2_910_000, breakEven: 195 });
+  assert.equal(eventResult({ fixed: 100, perGuest: 50, income: 0, ticket: 50, guests: 9 }).breakEven, null);
+  assert.equal(eventResult({ fixed: 100, perGuest: 0, income: 100, ticket: 0, guests: 0 }).breakEven, 0);
 });

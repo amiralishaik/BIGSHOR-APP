@@ -127,3 +127,22 @@ export function payout(pricePaise: number, tickets: number) {
   const fee = Math.floor((pricePaise * 250) / 10_000);
   return { gross, commission, tds, net: gross - commission - tds, buyerPays: pricePaise + fee + Math.floor((fee * 1800) / 10_000) };
 }
+
+/** "19:00" and -60 is "6:00 pm". */
+export function clockAt(start: string, minutes: number): string {
+  const m = /^(\d{1,2}):(\d{2})/.exec(start);
+  if (!m) return "–";
+  const at = (((Number(m[1]) * 60 + Number(m[2]) + minutes) % 1440) + 1440) % 1440;
+  const h = Math.floor(at / 60);
+  return `${h % 12 || 12}:${String(at % 60).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+/** The same sum as the app's room tool. */
+export const roomCapacity = (length: number, width: number, metresEach: number, usable = 0.8) =>
+  length > 0 && width > 0 && metresEach > 0 && usable > 0 ? Math.floor((length * width * Math.min(usable, 1)) / metresEach) : 0;
+
+/** Profit in paise, and the tickets that cover the fixed costs. Null when no number of tickets does. */
+export function eventResult({ fixed, perGuest, income, ticket, guests }: { fixed: number; perGuest: number; income: number; ticket: number; guests: number }) {
+  const each = ticket - perGuest, gap = fixed - income;
+  return { profit: income + guests * each - fixed, breakEven: gap <= 0 ? 0 : each <= 0 ? null : Math.ceil(gap / each) };
+}

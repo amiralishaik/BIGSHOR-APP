@@ -1,6 +1,7 @@
 import 'package:bigshor_api_client/supabase.dart';
 import 'package:bigshor/features/connect/connect_screen.dart';
 import 'package:bigshor/features/connect/inbox.dart';
+import 'package:bigshor/features/events/community_repository.dart' hide Row;
 import 'package:bigshor/features/events/event_filter.dart';
 import 'package:bigshor_shared_models/event_models.dart';
 import 'package:bigshor/features/events/event_repository.dart';
@@ -203,9 +204,153 @@ class FakeOrganizerRepository implements OrganizerRepository {
   }
 
   @override
+  Future<Map<String, dynamic>> stats(String eventId) async => {
+        'views': 1250, 'saves': 54, 'waitlist': 3, 'sold': 80, 'checked_in': 0, 'cancelled': 2, 'sales_paise': 3992000, 'discounts_paise': 49900,
+        'tiers': const [{'name': 'General', 'sold': 80, 'quantity': 200, 'price_paise': 49900}],
+        'daily': [for (var i = 13; i >= 0; i--) {'day': iso(Duration(days: -i)).substring(0, 10), 'tickets': i * 2}],
+        'feedback': const {'count': 2, 'average': 8.5, 'comments': [{'best': 'The sound', 'improve': 'More water'}]},
+      };
+  @override
+  Future<List<Map<String, dynamic>>> guests(String eventId) async => [
+        {'ticket_id': 'aabbccdd-0000-0000-0000-000000000001', 'holder': 'Asha Rao', 'tier': 'General', 'status': 'checked_in', 'checked_in_at': iso(const Duration(minutes: -30)), 'booked_at': iso(const Duration(days: -3))},
+        {'ticket_id': 'aabbccdd-0000-0000-0000-000000000002', 'holder': 'Ravi Kumar', 'tier': 'General', 'status': 'valid', 'checked_in_at': null, 'booked_at': iso(const Duration(days: -3))},
+      ];
+  @override
+  Future<List<Map<String, dynamic>>> team(String organizerId) async => const [
+        {'profile_id': me, 'full_name': 'Amir Ali', 'username': 'amiralishaik', 'role': 'owner'},
+        {'profile_id': 'u2', 'full_name': 'Asha Rao', 'username': 'asha', 'role': 'scanner'},
+      ];
+  @override
+  Future<void> addTeamMember(String organizerId, String username, String role) async => calls.add('add $username $role');
+  @override
+  Future<void> removeTeamMember(String organizerId, String profileId) async => calls.add('remove $profileId');
+  @override
+  Future<void> saveDetails(String eventId, Map<String, dynamic> values) async => lastValues = values;
+  @override
+  Future<void> saveFaq(String eventId, String question, String answer, {String? id, int sort = 0}) async => calls.add('faq $id $question=$answer');
+  @override
+  Future<void> replyToReview(String reviewId, String me, String text) async => calls.add('reply $reviewId $text');
+  @override
   Future<void> cancel(String eventId, String reason) async => calls.add('cancel $eventId $reason');
   @override
   Future<FeeRates> rates() async => const FeeRates();
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// A server without the community features by default, so screens show what they did before.
+/// With [full] it has some of everything. Writes are kept in [calls].
+class FakeCommunityRepository implements CommunityRepository {
+  FakeCommunityRepository({this.full = false});
+  final bool full;
+  final calls = <String>[];
+  Map<String, dynamic>? lastValues;
+  String? myVote;
+  int waiting = 0;
+
+  Future<T> _have<T>(T some, T none) async => full ? some : none;
+
+  @override
+  Future<void> logView(String eventId) async => calls.add('view $eventId');
+  @override
+  Future<Map<String, dynamic>> social(String eventId) => _have({'going': 128, 'saved': 54, 'followers': 900, 'following': false, 'waitlisted': waiting > 0, 'organizer_events': 12, 'organizer_rating': 4.6}, const {});
+  @override
+  Future<Map<String, dynamic>> details(String eventId) => _have({'event_id': eventId, 'min_age': 18, 'doors_open_minutes': 45, 'languages': ['Hindi', 'English'], 'parking': 'Free for two-wheelers'}, const {});
+  @override
+  Future<List<Map<String, dynamic>>> faqs(String eventId) => _have([{'id': 'f1', 'question': 'Can I come late?', 'answer': 'Yes, until 9 pm.', 'sort': 0}], const []);
+  @override
+  Future<List<Map<String, dynamic>>> questions(String eventId) => _have([{'id': 'q1', 'body': 'Is there parking?', 'asked_by': 'Meera', 'answer': null, 'votes': 1, 'is_mine': false, 'voted': false}], const []);
+  @override
+  Future<List<Map<String, dynamic>>> polls(String eventId) => _have([
+        {
+          'id': 'p1', 'question': 'What time suits you best?', 'closed': false, 'closes_at': iso(const Duration(days: 2)), 'my_option': myVote, 'total': 9 + (myVote == null ? 0 : 1),
+          'options': [
+            for (final (id, label, votes) in const [('o1', '6 pm', 3), ('o2', '7 pm', 6)]) {'id': id, 'label': label, 'votes': myVote == null ? null : votes + (myVote == id ? 1 : 0)},
+          ],
+        },
+      ], const []);
+  @override
+  Future<void> vote(String optionId) async {
+    calls.add('vote $optionId');
+    myVote = optionId;
+  }
+
+  @override
+  Future<void> createPoll(String eventId, String question, List<String> options, DateTime? closesAt) async => calls.add('poll $question ${options.join('/')} ${closesAt == null ? 'open' : 'closes'}');
+  @override
+  Future<void> closePoll(String id) async => calls.add('close $id');
+  @override
+  Future<List<Map<String, dynamic>>> feed(String eventId) => _have([
+        {'id': 'x1', 'author_id': 'u7', 'author_name': 'Bangalore Builders', 'is_organizer': true, 'body': 'Doors at 6. Bring a jacket.', 'created_at': iso(const Duration(hours: -3)), 'pinned': true, 'likes': 14, 'liked': false, 'comments': 2},
+        {'id': 'x2', 'author_id': me, 'author_name': 'Amir Ali', 'is_organizer': false, 'body': 'Anyone sharing a cab?', 'created_at': iso(const Duration(minutes: -20)), 'pinned': false, 'likes': 0, 'liked': false, 'comments': 0},
+      ], const []);
+  @override
+  Future<void> toggleLike(String postId) async => calls.add('like $postId');
+  @override
+  Future<void> pin(String postId, bool pinned) async => calls.add('pin $postId $pinned');
+  @override
+  Future<List<Map<String, dynamic>>> comments(String postId) => _have([
+        {'id': 'm1', 'author_id': 'u2', 'author_name': 'Asha Rao', 'body': 'Thanks, see you there', 'created_at': iso(const Duration(hours: -1))},
+        {'id': 'm2', 'author_id': me, 'author_name': 'Amir Ali', 'body': 'Me too', 'created_at': iso(const Duration(minutes: -5))},
+      ], const []);
+  @override
+  Future<void> comment(String postId, String body) async => calls.add('comment $postId $body');
+  @override
+  Future<void> clearNotifications(List<String> ids) async => calls.add('clear ${ids.join(',')}');
+  @override
+  Future<void> setFollowing(String organizerId, String me, bool follow) async => calls.add('follow $organizerId $follow');
+  @override
+  Future<void> joinWaitlist(String eventId) async {
+    waiting++;
+    calls.add('waitlist $eventId');
+  }
+
+  @override
+  Future<Map<String, dynamic>> organizerPage(String key) => _have({'id': 'o1', 'name': 'Bangalore Builders', 'slug': 'bangalore-builders', 'kind': 'company', 'description': 'Meetups for people who make things.', 'verified': true, 'since': iso(const Duration(days: -400)), 'followers': 900, 'following': false, 'events_held': 12, 'rating': 4.6, 'reviews': 88}, const {});
+  @override
+  Future<List<Map<String, dynamic>>> followed() => _have([{'id': 'o1', 'name': 'Bangalore Builders', 'slug': 'bangalore-builders', 'upcoming': 2}], const []);
+  @override
+  Future<List<Map<String, dynamic>>?> reviews(String eventId) => _have([
+        {'id': 'r1', 'profile_id': 'u2', 'name': 'Asha', 'rating': 5, 'body': 'Best night of the year.', 'created_at': iso(const Duration(days: -1)), 'reply': 'Thank you, Asha.', 'reply_at': iso(Duration.zero)},
+        {'id': 'r2', 'profile_id': 'u3', 'name': 'Ravi', 'rating': 2, 'body': 'Too loud.', 'created_at': iso(const Duration(days: -2)), 'reply': null, 'reply_at': null},
+      ], null);
+  @override
+  Future<bool> gaveFeedback(String eventId) async => !full;
+  @override
+  Future<void> sendFeedback(String eventId, String me, {required int score, String? best, String? improve}) async => calls.add('feedback $eventId $score');
+  @override
+  Future<Map<String, dynamic>> discoverCounts() => _have({'cities': [{'name': 'Bengaluru', 'count': 6}], 'categories': const {}}, const {});
+  @override
+  Future<List<Map<String, dynamic>>> recommended({int limit = 10}) => _have([{'event_id': 'e2', 'reason': 'Matches your interests'}], const []);
+  @override
+  Future<Map<String, dynamic>> homeBanner() => _have({'active': true, 'title': 'New year, new people', 'body': 'See what is on this week.', 'link': '/explore'}, const {});
+  @override
+  Future<Map<String, dynamic>> stats() => _have({'attended': 7, 'upcoming': 2, 'connections': 31, 'cities': 3, 'reviews': 4, 'following': 5}, const {});
+  @override
+  Future<List<({int id, String name, String group})>> interests() async => const [(id: 1, name: 'Live music', group: 'Arts'), (id: 2, name: 'Hiking', group: 'Outdoors'), (id: 3, name: 'Startups', group: 'Work')];
+  @override
+  Future<Set<int>> myInterests(String me) async => {1};
+  @override
+  Future<void> setInterests(String me, Set<int> before, Set<int> after) async => calls.add('interests ${(after.toList()..sort()).join(',')}');
+  @override
+  Future<Map<String, dynamic>> extras(String profileId) => _have({'profile_id': profileId, 'pronouns': 'they/them'}, const {});
+  @override
+  Future<Map<String, dynamic>> notificationPreferences(String me) async => const {};
+  @override
+  Future<void> saveNotificationPreferences(String me, Map<String, dynamic> values) async => lastValues = values;
+  @override
+  Future<Map<String, dynamic>> personContext(String personId) async => const {};
+  @override
+  Future<String?> contactNote(String otherId) async => null;
+  @override
+  Future<Map<String, List<Map<String, dynamic>>>?> reactions(String conversationId) async => full ? const {} : null;
+  @override
+  Future<Set<String>?> silenced(String me) => _have({'k1'}, null);
+  @override
+  Future<List<Map<String, dynamic>>> mySupportRequests() => _have([{'id': 's1', 'topic': 'refund', 'body': 'Where is my refund?', 'status': 'answered', 'reply': 'It was sent on Monday.', 'created_at': iso(const Duration(days: -1))}], const []);
+  @override
+  Future<void> contactSupport(String me, {required String topic, required String body, String? orderId, required String appVersion}) async => calls.add('support $topic $body');
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
@@ -243,7 +388,8 @@ Map<String, dynamic> sampleTicket(String id, {String status = 'valid', bool cach
 }
 
 /// Everything a signed-in person's screens need.
-List<Override> signedIn(FakeEventRepository repo, {List<Map<String, dynamic>>? tickets, FakeOrganizerRepository? host}) => [
+List<Override> signedIn(FakeEventRepository repo, {List<Map<String, dynamic>>? tickets, FakeOrganizerRepository? host, FakeCommunityRepository? community}) => [
+      communityProvider.overrideWithValue(community ?? FakeCommunityRepository()),
       organizerRepositoryProvider.overrideWithValue(host ?? FakeOrganizerRepository()),
       currentUserIdProvider.overrideWithValue(me),
       eventRepositoryProvider.overrideWithValue(repo),

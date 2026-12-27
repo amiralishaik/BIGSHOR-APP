@@ -258,6 +258,7 @@ class _HostCard extends ConsumerWidget {
         Card(
           clipBehavior: Clip.antiAlias,
           child: ListTile(
+            onTap: social.isEmpty ? null : () => context.push('/o/$id'),
             leading: ShapeAvatar(seed: id, initials: ShapeAvatar.initialsOf(name)),
             title: Text(name),
             subtitle: Text([
@@ -401,15 +402,16 @@ String starterMoment(EventSummary e) => e.isPast ? 'after' : e.isLive ? 'during'
 
 /// Openers to tap when you don't know what to write. Tapping fills the box, so it can still be changed.
 class StarterChips extends StatelessWidget {
-  const StarterChips({super.key, required this.moment, required this.onPick});
+  const StarterChips({super.key, required this.moment, required this.onPick, this.more = const []});
   final String moment;
   final ValueChanged<String> onPick;
+  final List<String> more;
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(spacing: BsSpace.sm, children: [
-          for (final s in BsContent.starters[moment] ?? const <String>[]) ActionChip(label: Text(s), onPressed: () => onPick(s)),
+          for (final s in {...?BsContent.starters[moment], ...more}) ActionChip(label: Text(s), onPressed: () => onPick(s)),
         ]),
       );
 }

@@ -35,7 +35,7 @@ Future<FakeOrganizerRepository> _pump(WidgetTester t, Widget child, {double heig
   return h;
 }
 
-class _FakeCommunity implements CommunityRepository {
+class _FakeCommunity extends FakeCommunityRepository {
   final answers = <String, String>{};
   final hidden = <String>{};
 
@@ -48,8 +48,6 @@ class _FakeCommunity implements CommunityRepository {
   Future<void> answer(String id, String answer) async => answers[id] = answer;
   @override
   Future<void> hideQuestion(String id) async => hidden.add(id);
-  @override
-  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
 void main() {
@@ -197,7 +195,7 @@ void main() {
   });
 
   testWidgets('cancelling an event needs a reason and a tick', (t) async {
-    final h = await _pump(t, const HostEventScreen(eventId: 'live'));
+    final h = await _pump(t, const HostEventScreen(eventId: 'live'), height: 3600);
     await t.tap(find.text('Cancel this event'));
     await t.pumpAndSettle();
     FilledButton button() => t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Cancel the event'));

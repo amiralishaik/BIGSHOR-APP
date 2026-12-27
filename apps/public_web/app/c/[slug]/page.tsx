@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventGrid } from "@/components/event-grid";
-import { categoryGuide, content } from "@/lib/content";
+import { categoryGuide, content, etiquette, packingList } from "@/lib/content";
 import { upcomingEvents } from "@/lib/queries";
 
 export const revalidate = 300;
@@ -31,7 +31,9 @@ export default async function CategoryPage({ params }: Props) {
         <div><dt>What to expect</dt><dd>{g.expect}</dd></div>
         <div><dt>What to bring</dt><dd><ul>{g.bring.map((b) => <li key={b}>{b}</li>)}</ul></dd></div>
         <div><dt>A tip</dt><dd>{g.firstTime}</dd></div>
+        {etiquette(g.slug) && <div><dt>Good manners</dt><dd>{etiquette(g.slug)}</dd></div>}
       </dl>
+      {packingList(g.slug) && <p><Link href={`/packing/${g.slug}`}>Packing list</Link></p>}
       <h2>More things to do</h2>
       <nav className="chips wrap" aria-label="Other categories">{content.categoryGuides.filter((o) => o.slug !== g.slug).map((o) => <Link key={o.slug} href={`/c/${o.slug}`}>{o.name}</Link>)}</nav>
     </main>
